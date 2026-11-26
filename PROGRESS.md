@@ -13,10 +13,10 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | Fase | Langkah | Status |
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
-| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4-5 selesai) |
+| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4-6 selesai) |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 6**
+Langkah berikutnya: **Langkah 7**
 
 ---
 
@@ -95,13 +95,23 @@ Catatan:
 - HTML `/editor/mug-keramik` memuat tombol unggah, input `accept` yang benar, dan catatan privasi tepat di bawah tombol. `tsc`, lint, dan build lolos.
 
 ### Langkah 6: Kanvas 2D
-- [ ] Foto bisa ditambah, digeser, diperbesar, dan diputar
-- [ ] Foto bisa diurutkan (depan/belakang) dan dihapus
-- [ ] Undo membatalkan hingga 20 perubahan terakhir
-- [ ] Peringatan muncul saat menutup halaman jika ada foto di kanvas
-- [ ] Tidak ada galat SSR (Fabric hanya di browser)
+- [x] Foto bisa ditambah, digeser, diperbesar, dan diputar (dicek pengguna)
+- [x] Foto bisa diurutkan (depan/belakang) dan dihapus (dicek pengguna)
+- [x] Undo membatalkan hingga 20 perubahan terakhir (dicek pengguna)
+- [x] Peringatan muncul saat menutup halaman jika ada foto di kanvas (dicek pengguna)
+- [x] Tidak ada galat SSR (Fabric hanya di browser)
 
 Catatan:
+- File baru (disetujui pengguna): `src/hooks/useFabric.ts`, `src/components/editor/Canvas2D.tsx`, `src/components/editor/EditorWorkspace.tsx` (menghubungkan galeri dan kanvas; memuat `Canvas2D` dengan `dynamic(..., { ssr: false })`), `src/constants/theme.ts` (warna kanvas Fabric: latar `#ffffff`, seleksi = nilai `primary`). `page.tsx` editor kini hanya merender `EditorWorkspace`.
+- Kanvas Fabric memakai resolusi penuh produk (2200x1050 / 2000x707). Tampilan diperkecil dengan `setZoom(lebarWadah / canvasWidth)` + `setDimensions`, diukur dengan `ResizeObserver`. Ekspor di Langkah 10 perlu `multiplier = 1 / zoom` (atau setel zoom 1 sementara) agar resolusi penuh.
+- Elemen `<canvas>` dibuat baru di setiap inisialisasi karena `dispose()` Fabric 7 async (aman untuk React Strict Mode).
+- Foto baru: `FabricImage.fromURL`, skala seragam ~60% kanvas, di tengah. Pegangan tengah sisi (`mt/mb/ml/mr`) disembunyikan dan skew dikunci, jadi foto tidak bisa melar. `preserveObjectStacking: true`, `selection: false` (satu foto dipilih sekaligus).
+- Undo: snapshot `JSON.stringify(canvas.toObject())` setelah tambah, `object:modified` (geser/ubah ukuran/putar), urutkan, dan hapus; maksimal 21 snapshot (awal + 20). Undo memakai `loadFromJSON` lalu memasang ulang gaya pegangan (tidak tersimpan di JSON).
+- `beforeunload` aktif hanya jika kanvas berisi foto. Catatan: navigasi di dalam aplikasi (misalnya klik nama toko di navbar) tidak memicu `beforeunload`; ini perilaku browser.
+- Galeri: thumbnail kini `<button>` yang memasukkan foto ke kanvas. Blob URL tidak lagi dilepas saat foto dihapus dari galeri (undo butuh URL itu), hanya saat halaman ditutup.
+- Berkas uji: agen membuat `test-assets/foto-kotak.png` (papan catur 800x800). `foto-potret.jpg` perlu ditambahkan pengguna.
+- Pengguna mengecek semua interaksi kanvas di browser (tambah, geser, perbesar, putar, urutkan, hapus, undo, peringatan tutup halaman): semua sesuai.
+- Diuji agen: `tsc`, lint, build lolos; `fabric` hanya diimpor di file `'use client'`; `/editor/tumbler-sakura`, `/editor/mug-keramik`, `/editor/xyz` HTTP 200 di `next start`, log server bersih, HTML tidak memuat `<canvas>` (kanvas hanya dirender di browser).
 
 ### Langkah 7: Geometri 3D
 - [ ] Gelas 3D tampil dan bisa diputar 360 derajat

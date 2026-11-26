@@ -18,18 +18,23 @@ type Photo = {
   url: string; // blob URL dari URL.createObjectURL
 };
 
-export default function ImageGallery() {
+type ImageGalleryProps = {
+  // Dipanggil saat thumbnail diketuk (foto masuk ke kanvas)
+  onSelect?: (url: string) => void;
+};
+
+export default function ImageGallery({ onSelect }: ImageGalleryProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Simpan daftar terbaru agar URL bisa dilepas saat komponen dilepas
-  const photosRef = useRef<Photo[]>([]);
+  // Semua blob URL yang pernah dibuat. URL TIDAK dilepas saat foto dihapus
+  // dari galeri, karena undo kanvas memuat ulang foto dari URL-nya.
+  // Semuanya dilepas saat halaman ditutup.
+  const createdUrlsRef = useRef<string[]>([]);
   useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
-  useEffect(() => {
-    return () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url));
+    const urls = createdUrlsRef.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
   const isFull = photos.length >= MAX_PHOTOS;
@@ -57,14 +62,13 @@ export default function ImageGallery() {
       name: file.name,
       url: URL.createObjectURL(file),
     }));
+    createdUrlsRef.current.push(...newPhotos.map((p) => p.url));
 
     setPhotos((prev) => [...prev, ...newPhotos]);
     setErrors(newErrors);
   }
 
   function handleRemove(id: string) {
-    const photo = photos.find((p) => p.id === id);
-    if (photo) URL.revokeObjectURL(photo.url);
     setPhotos((prev) => prev.filter((p) => p.id !== id));
     setErrors([]);
   }
@@ -114,7 +118,13 @@ export default function ImageGallery() {
           }
           return (
             <li key={photo.id} className="flex flex-col gap-1">
-              <div className="relative aspect-square overflow-hidden rounded-xl border border-line bg-white">
+              {/* Ketuk thumbnail untuk menambahkan foto ke kanvas */}
+              <button
+                type="button"
+                onClick={() => onSelect?.(photo.url)}
+                aria-label={`Tambahkan foto ${i + 1} ke kanvas`}
+                className="relative aspect-square overflow-hidden rounded-xl border border-line bg-white hover:border-primary"
+              >
                 <Image
                   src={photo.url}
                   alt={`Foto ${i + 1}: ${photo.name}`}
@@ -122,7 +132,7 @@ export default function ImageGallery() {
                   unoptimized // blob URL tidak bisa dioptimasi server
                   className="object-cover"
                 />
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={() => handleRemove(photo.id)}
