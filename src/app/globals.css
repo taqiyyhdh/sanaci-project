@@ -1,19 +1,28 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Token tema (PRD bagian 7). Kode hex HANYA ditulis di sini.
+ * Komponen memakai nama token: bg-primary, text-muted, border-line, dst.
+ * Hanya tema terang.
+ */
+@theme {
+  --color-primary: #d6336c;
+  --color-primary-hover: #b02a5b;
+  --color-background: #fff8fa;
+  --color-foreground: #1f2937;
+  --color-muted: #6b7280;
+  --color-line: #f3d5de;
+  --color-error: #dc2626;
 }
 
+/* Font dari next/font (variabel dipasang di layout.tsx) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --font-heading: var(--font-poppins);
+  --font-body: var(--font-inter);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  /* Font sistem sementara; tanpa unduhan dari Google Fonts */
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Arial, sans-serif;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }

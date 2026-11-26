@@ -71,3 +71,11 @@ export const PRODUCT_LIST = {
 } satisfies Record<string, Product>;
 
 export type ProductId = keyof typeof PRODUCT_LIST;
+
+/** Cari produk berdasarkan id dari URL; undefined jika tidak dikenal. */
+export function getProduct(id: string): Product | undefined {
+  // Object.hasOwn mencegah id seperti "toString" dianggap produk
+  return Object.hasOwn(PRODUCT_LIST, id)
+    ? PRODUCT_LIST[id as ProductId]
+    : undefined;
+}

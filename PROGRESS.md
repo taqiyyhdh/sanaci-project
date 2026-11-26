@@ -12,11 +12,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 
 | Fase | Langkah | Status |
 | --- | --- | --- |
-| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1-2 selesai) |
+| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1-2 selesai; Langkah 3 menunggu foto dan cek tampilan oleh pengguna) |
 | 2. Editor kanvas ganda | 4-8 | Belum mulai |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 3**
+Langkah berikutnya: **Langkah 4** (setelah kriteria pertama Langkah 3 dicek pengguna)
 
 ---
 
@@ -48,12 +48,20 @@ Catatan:
 - `npx tsc --noEmit` dan `npm run lint` lolos.
 
 ### Langkah 3: Katalog
-- [ ] Katalog menampilkan dua produk (foto, nama, harga)
-- [ ] Foto diambil dari `public/images/{id}.jpg` (`tumbler-sakura.jpg`, `mug-keramik.jpg`)
-- [ ] Tombol menuju `/editor/tumbler-sakura` dan `/editor/mug-keramik`
-- [ ] `id` tidak dikenal menampilkan "Produk tidak ditemukan."
+- [ ] Katalog menampilkan dua produk (foto, nama, harga) (dicek pengguna: nama dan harga sudah tampil di HTML; kedua foto sudah ditambahkan pengguna, tampilan di browser menunggu dicek)
+- [x] Foto diambil dari `public/images/{id}.jpg` (`tumbler-sakura.jpg`, `mug-keramik.jpg`)
+- [x] Tombol menuju `/editor/tumbler-sakura` dan `/editor/mug-keramik`
+- [x] `id` tidak dikenal menampilkan "Produk tidak ditemukan."
 
 Catatan:
+- Token warna PRD bagian 7 ada di blok `@theme` di `src/app/globals.css` (satu-satunya tempat kode hex). Font: `font-heading` = Poppins 600, `font-body` = Inter 400/500 lewat `next/font/google`; `npm run build` berhasil mengunduh keduanya tanpa galat.
+- Navbar (`[NAMA TOKO]` di kiri) ditaruh di `layout.tsx` sesuai PRD bagian 5, jadi tampil juga di halaman editor. Footer belum dibuat (PRD bagian 7 tidak memberi spesifikasinya).
+- Teks judul dan kalimat beranda adalah usulan agen (PRD tidak memberi teks): "Desain Tumbler dan Mug Anda Sendiri" dan "Pilih gelas, unggah hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan lewat WhatsApp.".
+- Tombol "Desain Sekarang" memakai `text-white` (warna bawaan Tailwind, bukan hex) karena PRD tidak punya token teks di atas `primary`.
+- `getProduct(id)` ditambahkan di `products.ts` (memakai `Object.hasOwn`, jadi `/editor/toString` juga menampilkan "Produk tidak ditemukan.").
+- Diuji dengan `next start -p 3005`: `/`, `/editor/tumbler-sakura`, `/editor/mug-keramik` (HTTP 200, nama produk), `/editor/xyz` dan `/editor/toString` ("Produk tidak ditemukan."). Harga tampil "Rp 85.000" dan "Rp 45.000". Saat diuji, `/images/tumbler-sakura.jpg` masih 404 karena foto belum ada.
+- Foto katalog ditambahkan pengguna: `tumbler-sakura.jpg` 1376x768 (288 KB) dan `mug-keramik.jpg` 1408x768 (458 KB), JPEG asli. Foto melebar, jadi dipotong persegi di tengah oleh `object-cover`; produk (termasuk gagang mug) tetap utuh. Tinggi 768 px di bawah saran 1000 px, bisa diganti nanti.
+- `npx tsc --noEmit`, `npm run lint`, dan `npm run build` lolos.
 
 ---
 
@@ -139,7 +147,7 @@ Catatan:
 
 ## Masalah terbuka
 
-- (belum ada)
+- Perubahan desain katalog ditunda oleh pengguna. Jika keluar dari PRD bagian 7, perbarui PRD dulu.
 
 ## Keputusan yang diambil
 
