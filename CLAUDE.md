@@ -1,6 +1,6 @@
 # Proyek: Tumbler & Mug Mockup Generator (MVP)
 
-Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 foto, melihat preview 3D, lalu mengirim pesanan ke WhatsApp admin. File ini berisi aturan kerja agen. Isi produk dan spesifikasi ada di `PRD.md`.
+Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 foto, melihat preview 3D, lalu mengirim pesanan ke WhatsApp admin. File ini berisi aturan kerja agen. Isi produk dan spesifikasi ada di `PRD.md`. @AGENTS.md
 
 ## Sumber kebenaran
 
@@ -22,6 +22,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
   - Satu langkah PRD satu commit. Jangan menggabungkan dua langkah atau perubahan yang tidak terkait.
 - Pengguna sedang belajar (proyek akhir pelatihan). Jelaskan singkat dalam bahasa Indonesia apa yang dibuat dan alasannya. Tulis kode yang mudah dibaca dan beri komentar seperlunya.
 - Bahasa: nama variabel, fungsi, komponen, dan file dalam bahasa Inggris. Teks antarmuka dalam bahasa Indonesia sesuai PRD bagian 7. Komentar kode boleh bahasa Indonesia.
+- Jangan menambahkan baris Co-Authored-By atau atribusi lain ke pesan commit. Pesan commit hanya satu baris sesuai format di atas.
 
 ## Stack dan versi
 
@@ -30,23 +31,23 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Fabric v6 atau lebih baru: pakai impor bernama (`import { Canvas, FabricImage } from 'fabric'`), bukan gaya v5 `fabric.Canvas`.
 - @react-three/fiber v9 untuk React 19, v8 untuk React 18.
 - Catat versi terpasang setelah Langkah 1:
-  - next:
-  - react:
-  - fabric:
-  - three:
-  - @react-three/fiber:
-  - @react-three/drei:
-  - @supabase/supabase-js:
-  - tailwindcss:
+  - next: 16.4.6
+  - react: 19.3.0 (react-dom 19.3.0)
+  - fabric: 7.4.0
+  - three: 0.187.0 (@types/three 0.187.0)
+  - @react-three/fiber: 9.8.2
+  - @react-three/drei: 10.7.9
+  - @supabase/supabase-js: 2.119.2
+  - tailwindcss: 4.3.3 (v4: token tema di blok `@theme` pada `src/app/globals.css`, tanpa `tailwind.config.ts`; plugin `@tailwindcss/turbopack` 4.3.3)
+  - typescript: 5.9.3; eslint: 9.39.5; Node saat inisialisasi: 24.14.1
+- `.npmrc` berisi `save-exact=true` agar `npm install` berikutnya otomatis tanpa `^`.
 
 ## Perintah
 
-Isi setelah Langkah 1 (nama skrip bisa disesuaikan):
-
-- Jalankan dev: `npm run dev`
+- Jalankan dev: `npm run dev` (http://localhost:3000)
 - Build: `npm run build`
 - Lint: `npm run lint`
-- Cek tipe: `npx tsc --noEmit`
+- Cek tipe: `npx tsc --noEmit` (jika muncul galat `LayoutProps`/`PageProps` tidak dikenal, jalankan `npx next typegen` atau `npm run dev` sekali dulu)
 
 ## Aturan teknis wajib
 

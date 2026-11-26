@@ -12,24 +12,30 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 
 | Fase | Langkah | Status |
 | --- | --- | --- |
-| 1. Fondasi dan katalog | 1-3 | Belum mulai |
+| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1 selesai) |
 | 2. Editor kanvas ganda | 4-8 | Belum mulai |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 1**
+Langkah berikutnya: **Langkah 2**
 
 ---
 
 ## Fase 1: Fondasi dan katalog statis
 
 ### Langkah 1: Inisialisasi proyek
-- [ ] `npm run dev` berjalan tanpa galat
-- [ ] Semua paket terpasang dengan versi terkunci (tanpa `^`)
-- [ ] Versi terpasang dicatat di `CLAUDE.md`
-- [ ] `.env.example` dibuat; `.env.local` masuk `.gitignore`
-- [ ] Gaya mode gelap bawaan template dihapus (hanya tema terang)
+- [x] `npm run dev` berjalan tanpa galat
+- [x] Semua paket terpasang dengan versi terkunci (tanpa `^`)
+- [x] Versi terpasang dicatat di `CLAUDE.md`
+- [x] `.env.example` dibuat; `.env.local` masuk `.gitignore` (`.env.example` dibuat pengguna karena agen diblokir `.claude/settings.json`)
+- [x] Gaya mode gelap bawaan template dihapus (hanya tema terang)
 
 Catatan:
+- Proyek dibuat dengan `create-next-app@16.4.6` di folder sementara, lalu disalin ke sini. `.gitignore` lama dipertahankan dan hanya ditambah baris dari template (`.pnp`, `.yarn/*`, `*.pem`, `.pnpm-debug.log*`).
+- Template Next 16 tidak membuat `postcss.config.mjs`; Tailwind berjalan lewat `@tailwindcss/turbopack` di `next.config.ts`.
+- Galat `Can't resolve '@vercel/turbopack-next/internal/font/google/font'` saat `npm run dev`: impor font Google (Geist) dihapus dari `layout.tsx` dan `globals.css`, diganti font sistem sementara. Poppins/Inter (PRD bagian 7) ditambahkan saat token tema dibuat. Setelah perbaikan, pengguna menjalankan `npm run dev` sendiri: tidak ada galat.
+- `next dev` otomatis membuat `AGENTS.md` (aturan agen dari Next.js). Pengguna memutuskan menyimpannya; `CLAUDE.md` merujuk `@AGENTS.md`.
+- Aturan `Edit(./.env.*)` di `.claude/settings.json` juga memblokir `.env.example`; perubahan file itu dilakukan pengguna.
+- `npx tsc --noEmit` dan `npm run lint` lolos.
 
 ### Langkah 2: Data produk
 - [ ] `src/constants/products.ts` lolos pemeriksaan TypeScript
@@ -133,4 +139,6 @@ Catatan:
 
 ## Keputusan yang diambil
 
-- (belum ada)
+- Tailwind v4: token warna PRD bagian 7 nanti ditulis di blok `@theme` di `src/app/globals.css` (bukan `tailwind.config.ts` seperti di PRD bagian 5). Token dan font dibuat saat UI pertama (Langkah 3).
+- React 19.3.0 dan tailwindcss 4.3.3 mengikuti versi bawaan `create-next-app@16.4.6`, tidak dinaikkan ke versi npm terbaru.
+- Versi dikunci persis; `.npmrc` `save-exact=true`.
