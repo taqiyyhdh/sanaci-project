@@ -13,10 +13,10 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | Fase | Langkah | Status |
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
-| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4-6 selesai) |
+| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4-7 selesai) |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 7**
+Langkah berikutnya: **Langkah 8**
 
 ---
 
@@ -114,10 +114,17 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; `fabric` hanya diimpor di file `'use client'`; `/editor/tumbler-sakura`, `/editor/mug-keramik`, `/editor/xyz` HTTP 200 di `next start`, log server bersih, HTML tidak memuat `<canvas>` (kanvas hanya dirender di browser).
 
 ### Langkah 7: Geometri 3D
-- [ ] Gelas 3D tampil dan bisa diputar 360 derajat
-- [ ] Gagang mug berada di celah area cetak (dicek pengguna)
+- [x] Gelas 3D tampil dan bisa diputar 360 derajat (dicek pengguna)
+- [x] Gagang mug berada di celah area cetak (dicek pengguna)
 
 Catatan: nilai awal gagang `torusGeometry [0.5, 0.12, 16, 32, Math.PI]` dan `thetaStart` 135 derajat; catat nilai akhir di sini.
+- Nilai akhir (dikonfirmasi pengguna: gelas bisa diputar 360°, gagang tepat di celah): gagang `torusGeometry [0.5, 0.12, 16, 32, Math.PI]`, posisi `[radius, 0, 0]` (= `[1.2, 0, 0]`), rotasi `[0, 0, -π/2]`; `thetaStart` mug 135° (celah 45-135°, berpusat di +X), tumbler 180° (sambungan di belakang). Konstanta ada di atas `src/components/editor/Viewer3D.tsx`.
+- three.js mengukur theta dari sumbu +Z (menghadap kamera) ke arah +X.
+- `Viewer3D.tsx` dimuat `dynamic(..., { ssr: false })` di `EditorWorkspace.tsx`. Canvas R3F: kamera `[0, 1, 6]` fov 45 (PRD bagian 14), `dpr [1, 2]`, `frameloop="demand"` (gambar ulang hanya saat berubah; Langkah 8 perlu memanggil `invalidate()` setelah tekstur diperbarui), `gl.preserveDrawingBuffer: true` (untuk screenshot Langkah 10).
+- `<Environment>` drei memakai `<Lightformer>`, BUKAN `preset`: preset mengunduh HDR dari `raw.githack.com` (lambat di HP, gagal tanpa internet).
+- Area cetak sementara berwarna penanda `SCENE_THEME.printAreaPlaceholder` (`#f3d5de`) di `src/constants/theme.ts`; diganti tekstur kanvas di Langkah 8.
+- OrbitControls: tanpa geser (pan), jarak 4-9, sudut vertikal π/6 sampai π/2 + 0,3.
+- Diuji agen: `tsc`, lint, build lolos; hex hanya di `globals.css` dan `theme.ts`; three/R3F hanya di `Viewer3D.tsx`; tiga halaman editor HTTP 200 di `next start`, log bersih.
 
 ### Langkah 8: Sinkronisasi tekstur
 - [ ] Foto kotak di kanvas tampak kotak di 3D, tidak melar (dicek pengguna)

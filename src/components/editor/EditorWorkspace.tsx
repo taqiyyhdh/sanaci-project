@@ -14,7 +14,12 @@ const Canvas2D = dynamic(() => import("@/components/editor/Canvas2D"), {
   ssr: false,
 });
 
-// Kotak placeholder sementara; diganti komponen asli di Langkah 7-10.
+// three.js / WebGL juga hanya di browser
+const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
+  ssr: false,
+});
+
+// Kotak placeholder sementara; diganti komponen asli di Langkah 10.
 const placeholderClass =
   "flex items-center justify-center rounded-xl border border-dashed border-line bg-white text-muted";
 
@@ -44,7 +49,12 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
         />
       }
       viewer={
-        <div className={`${placeholderClass} aspect-square`}>Preview 3D</div>
+        <Viewer3D
+          radius={product.radius}
+          height={product.height}
+          hasHandle={product.hasHandle}
+          printArcDeg={product.printArcDeg}
+        />
       }
       gallery={<ImageGallery onSelect={handleSelectPhoto} />}
       form={<div className={`${placeholderClass} h-32`}>Form pesanan</div>}
