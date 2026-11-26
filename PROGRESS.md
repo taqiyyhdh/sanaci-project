@@ -12,11 +12,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 
 | Fase | Langkah | Status |
 | --- | --- | --- |
-| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1 selesai) |
+| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1-2 selesai) |
 | 2. Editor kanvas ganda | 4-8 | Belum mulai |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 2**
+Langkah berikutnya: **Langkah 3**
 
 ---
 
@@ -38,10 +38,14 @@ Catatan:
 - `npx tsc --noEmit` dan `npm run lint` lolos.
 
 ### Langkah 2: Data produk
-- [ ] `src/constants/products.ts` lolos pemeriksaan TypeScript
-- [ ] `canvasHeight` kedua produk sesuai rumus PRD bagian 4
+- [x] `src/constants/products.ts` lolos pemeriksaan TypeScript
+- [x] `canvasHeight` kedua produk sesuai rumus PRD bagian 4
 
 Catatan:
+- `canvasHeight` tidak ditulis manual, tetapi dihitung oleh `calcCanvasHeight` lewat `defineProduct` dari `canvasWidth`, `height`, `radius`, dan `printArcDeg` produk itu sendiri (disetujui pengguna). Hasil: tumbler 2200 x 1050 (1050,42), mug 2000 x 707 (707,36), sama dengan tabel PRD.
+- `radius` dan `height` diberi komentar "ganti dengan ukuran asli"; harga masih contoh.
+- Ekspor: `Product`, `calcCanvasHeight`, `PRODUCT_LIST`, `ProductId`. Pencarian produk dan id tidak dikenal dibuat di Langkah 3.
+- `npx tsc --noEmit` dan `npm run lint` lolos.
 
 ### Langkah 3: Katalog
 - [ ] Katalog menampilkan dua produk (foto, nama, harga)
