@@ -1,4 +1,5 @@
 import EditorLayout from "@/components/editor/EditorLayout";
+import ImageGallery from "@/components/editor/ImageGallery";
 import { getProduct } from "@/constants/products";
 
 // Kotak placeholder sementara; diganti komponen asli di Langkah 5-10.
@@ -38,14 +39,7 @@ export default async function EditorPage({
         viewer={
           <div className={`${placeholderClass} aspect-square`}>Preview 3D</div>
         }
-        gallery={
-          // Galeri 5 slot thumbnail (isi di Langkah 5)
-          <div className="grid grid-cols-5 gap-2">
-            {Array.from({ length: 5 }, (_, i) => (
-              <div key={i} className={`${placeholderClass} aspect-square`} />
-            ))}
-          </div>
-        }
+        gallery={<ImageGallery />}
         form={<div className={`${placeholderClass} h-32`}>Form pesanan</div>}
         submit={
           // Nonaktif dulu; logika kirim dibuat di Langkah 10

@@ -13,10 +13,10 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | Fase | Langkah | Status |
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
-| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4 selesai) |
+| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4-5 selesai) |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 5**
+Langkah berikutnya: **Langkah 6**
 
 ---
 
@@ -80,13 +80,19 @@ Catatan:
 - Diuji: `tsc`, lint, build lolos; HTML `/editor/tumbler-sakura` dan `/editor/mug-keramik` memuat tab, panel, dan tombol; `/editor/xyz` tetap "Produk tidak ditemukan.".
 
 ### Langkah 5: Galeri foto
-- [ ] Foto ke-6 ditolak dengan pesan galeri penuh
-- [ ] File di atas 3 MB ditolak dengan pesan
-- [ ] Format selain PNG/JPG/WEBP ditolak dengan pesan
-- [ ] Thumbnail tampil untuk foto yang lolos
-- [ ] Catatan privasi tampil di dekat tombol unggah
+- [x] Foto ke-6 ditolak dengan pesan galeri penuh
+- [x] File di atas 3 MB ditolak dengan pesan
+- [x] Format selain PNG/JPG/WEBP ditolak dengan pesan
+- [x] Thumbnail tampil untuk foto yang lolos (dicek pengguna)
+- [x] Catatan privasi tampil di dekat tombol unggah
 
 Catatan:
+- Validasi ada di `src/utils/imageValidation.ts` (file baru, disetujui pengguna): `MAX_PHOTOS = 5`, `MAX_FILE_SIZE = 3 x 1024 x 1024` (3.145.728 byte), tipe `image/png|jpeg|webp` dan ekstensi `.png/.jpg/.jpeg/.webp` (type kosong diterima jika ekstensi benar), pesan persis PRD bagian 7. Fungsi `validateNewFiles(files, currentCount)` dipakai `ImageGallery.tsx`.
+- Diuji dengan Node memakai berkas `test-assets/`: 10 dari 10 kasus lolos (6 foto sekaligus → 5 diterima + pesan penuh; foto ke-6 saat galeri berisi 5; 2.900.000 B diterima; 3.355.443 B ditolak; GIF ditolak, termasuk GIF yang diberi nama .jpg; .jpg dengan type kosong diterima; campuran).
+- Kriteria 1-3 diuji pada logika validasi; pengguna juga mengecek di browser (thumbnail, pesan penolakan, tombol Hapus, tampilan HP): semua sesuai.
+- `test-assets/` dibuat agen dengan skrip Node (foto katalog + byte kosong di ujung agar ukurannya tepat; gambar tetap tampil) dan masuk `.gitignore` (keputusan pengguna). Isi: `foto-lanskap.jpg`, `foto-besar.jpg`, `animasi.gif`, `foto-1..6.jpg`. Belum ada `foto-potret.jpg` dan `foto-kotak.png` (dibutuhkan Langkah 6 dan 8).
+- `ImageGallery.tsx`: tombol "Unggah Foto (Maks 5)" membuka input file tersembunyi; jika galeri penuh, langsung menampilkan pesan penuh. Tiap thumbnail punya tombol "Hapus" (44 px) yang melepas blob URL. Semua blob URL dilepas saat halaman ditutup. Daftar foto masih disimpan di dalam `ImageGallery`; di Langkah 6 mungkin dipindah ke komponen induk agar kanvas bisa memakainya.
+- HTML `/editor/mug-keramik` memuat tombol unggah, input `accept` yang benar, dan catatan privasi tepat di bawah tombol. `tsc`, lint, dan build lolos.
 
 ### Langkah 6: Kanvas 2D
 - [ ] Foto bisa ditambah, digeser, diperbesar, dan diputar
