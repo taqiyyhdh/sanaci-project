@@ -12,11 +12,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 
 | Fase | Langkah | Status |
 | --- | --- | --- |
-| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1-2 selesai; Langkah 3 menunggu foto dan cek tampilan oleh pengguna) |
-| 2. Editor kanvas ganda | 4-8 | Belum mulai |
+| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1-2 selesai; Langkah 3 menunggu cek tampilan oleh pengguna) |
+| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4 menunggu cek tampilan oleh pengguna) |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 4** (setelah kriteria pertama Langkah 3 dicek pengguna)
+Langkah berikutnya: **Langkah 5** (setelah tampilan Langkah 3 dan 4 dicek pengguna)
 
 ---
 
@@ -68,11 +68,16 @@ Catatan:
 ## Fase 2: Editor kanvas ganda
 
 ### Langkah 4: Layout responsif
-- [ ] Layout benar di lebar 1280 px
-- [ ] Layout benar di lebar 360 px
-- [ ] Di HP muncul tab "Desain" dan "Preview 3D"
+- [ ] Layout benar di lebar 1280 px (dicek pengguna)
+- [ ] Layout benar di lebar 360 px (dicek pengguna)
+- [ ] Di HP muncul tab "Desain" dan "Preview 3D" (dicek pengguna; HTML sudah memuat kedua tab dengan `lg:hidden`)
 
 Catatan:
+- `src/components/editor/EditorLayout.tsx` (client component, disetujui pengguna) menerima slot `canvas`, `viewer`, `gallery`, `form`, `submit`. Langkah 5-10 cukup mengganti placeholder di `src/app/editor/[id]/page.tsx` dengan komponen asli.
+- Panel tab yang tidak aktif disembunyikan dengan CSS (`hidden lg:block`), tidak di-unmount, supaya kanvas Fabric dan scene 3D tetap hidup saat tab berganti (penting untuk Langkah 8).
+- Tombol "Kirim ke WA" `fixed bottom-0` di HP, ikut alur halaman di >= 1024 px; halaman diberi `pb-24` di HP agar isi tidak tertutup. Tombol masih nonaktif (logika di Langkah 10).
+- Placeholder sementara: "Kanvas 2D" (rasio kanvas produk: 2200/1050 dan 2000/707), "Preview 3D" (persegi), 5 slot galeri, "Form pesanan". Label ini hilang saat komponen asli dibuat.
+- Diuji: `tsc`, lint, build lolos; HTML `/editor/tumbler-sakura` dan `/editor/mug-keramik` memuat tab, panel, dan tombol; `/editor/xyz` tetap "Produk tidak ditemukan.".
 
 ### Langkah 5: Galeri foto
 - [ ] Foto ke-6 ditolak dengan pesan galeri penuh
