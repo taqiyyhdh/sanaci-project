@@ -12,11 +12,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 
 | Fase | Langkah | Status |
 | --- | --- | --- |
-| 1. Fondasi dan katalog | 1-3 | Berjalan (Langkah 1-2 selesai; Langkah 3 menunggu cek tampilan oleh pengguna) |
-| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4 menunggu cek tampilan oleh pengguna) |
+| 1. Fondasi dan katalog | 1-3 | Selesai |
+| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4 selesai) |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 5** (setelah tampilan Langkah 3 dan 4 dicek pengguna)
+Langkah berikutnya: **Langkah 5**
 
 ---
 
@@ -48,7 +48,7 @@ Catatan:
 - `npx tsc --noEmit` dan `npm run lint` lolos.
 
 ### Langkah 3: Katalog
-- [ ] Katalog menampilkan dua produk (foto, nama, harga) (dicek pengguna: nama dan harga sudah tampil di HTML; kedua foto sudah ditambahkan pengguna, tampilan di browser menunggu dicek)
+- [x] Katalog menampilkan dua produk (foto, nama, harga) (dicek pengguna di browser)
 - [x] Foto diambil dari `public/images/{id}.jpg` (`tumbler-sakura.jpg`, `mug-keramik.jpg`)
 - [x] Tombol menuju `/editor/tumbler-sakura` dan `/editor/mug-keramik`
 - [x] `id` tidak dikenal menampilkan "Produk tidak ditemukan."
@@ -68,9 +68,9 @@ Catatan:
 ## Fase 2: Editor kanvas ganda
 
 ### Langkah 4: Layout responsif
-- [ ] Layout benar di lebar 1280 px (dicek pengguna)
-- [ ] Layout benar di lebar 360 px (dicek pengguna)
-- [ ] Di HP muncul tab "Desain" dan "Preview 3D" (dicek pengguna; HTML sudah memuat kedua tab dengan `lg:hidden`)
+- [x] Layout benar di lebar 1280 px (dicek pengguna)
+- [x] Layout benar di lebar 360 px (dicek pengguna)
+- [x] Di HP muncul tab "Desain" dan "Preview 3D" (dicek pengguna)
 
 Catatan:
 - `src/components/editor/EditorLayout.tsx` (client component, disetujui pengguna) menerima slot `canvas`, `viewer`, `gallery`, `form`, `submit`. Langkah 5-10 cukup mengganti placeholder di `src/app/editor/[id]/page.tsx` dengan komponen asli.
