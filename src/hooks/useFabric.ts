@@ -14,6 +14,9 @@ const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
   height: number; // canvasHeight produk (px)
+  // Dipanggil setiap kanvas selesai digambar, dengan elemen kanvas bawah
+  // (hanya foto + latar, tanpa garis seleksi). Dipakai untuk tekstur 3D.
+  onAfterRender?: (canvasEl: HTMLCanvasElement) => void;
 };
 
 // Gaya pegangan objek. Pegangan tengah sisi disembunyikan agar foto
@@ -32,8 +35,14 @@ function styleObject(obj: FabricObject) {
   obj.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false });
 }
 
-export function useFabric({ width, height }: UseFabricOptions) {
+export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // Simpan callback terbaru tanpa membuat ulang kanvas
+  const onAfterRenderRef = useRef(onAfterRender);
+  useEffect(() => {
+    onAfterRenderRef.current = onAfterRender;
+  }, [onAfterRender]);
   const canvasRef = useRef<Canvas | null>(null);
   const historyRef = useRef<string[]>([]); // snapshot JSON kanvas
   const isRestoringRef = useRef(false);
@@ -94,6 +103,10 @@ export function useFabric({ width, height }: UseFabricOptions) {
     canvas.on("selection:cleared", updateSelection);
     // geser, ubah ukuran, putar
     canvas.on("object:modified", saveHistory);
+    // Setiap selesai menggambar: kirim isi kanvas ke tekstur 3D
+    canvas.on("after:render", () => {
+      onAfterRenderRef.current?.(canvas.getElement());
+    });
 
     return () => {
       observer.disconnect();

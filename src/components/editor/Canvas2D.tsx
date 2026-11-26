@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useFabric } from "@/hooks/useFabric";
+import type { TextureBridge } from "@/utils/textureBridge";
 
 // Kanvas 2D Fabric.js (Langkah 6). Hanya berjalan di browser:
 // dimuat lewat dynamic(..., { ssr: false }) di EditorWorkspace.
@@ -14,12 +15,18 @@ type Canvas2DProps = {
   width: number; // canvasWidth produk
   height: number; // canvasHeight produk
   onReady: (api: Canvas2DApi) => void;
+  textureBridge: TextureBridge; // penyalur gambar kanvas ke 3D
 };
 
 const toolButtonClass =
   "min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-medium text-foreground enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function Canvas2D({ width, height, onReady }: Canvas2DProps) {
+export default function Canvas2D({
+  width,
+  height,
+  onReady,
+  textureBridge,
+}: Canvas2DProps) {
   const {
     wrapperRef,
     addImage,
@@ -29,7 +36,7 @@ export default function Canvas2D({ width, height, onReady }: Canvas2DProps) {
     undo,
     hasSelection,
     canUndo,
-  } = useFabric({ width, height });
+  } = useFabric({ width, height, onAfterRender: textureBridge.push });
 
   // Beri tahu komponen induk cara menambah foto ke kanvas
   useEffect(() => {

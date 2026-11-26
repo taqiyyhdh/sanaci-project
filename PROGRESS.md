@@ -13,10 +13,10 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | Fase | Langkah | Status |
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
-| 2. Editor kanvas ganda | 4-8 | Berjalan (Langkah 4-7 selesai) |
+| 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Belum mulai |
 
-Langkah berikutnya: **Langkah 8**
+Langkah berikutnya: **Langkah 9**
 
 ---
 
@@ -127,10 +127,16 @@ Catatan: nilai awal gagang `torusGeometry [0.5, 0.12, 16, 32, Math.PI]` dan `the
 - Diuji agen: `tsc`, lint, build lolos; hex hanya di `globals.css` dan `theme.ts`; three/R3F hanya di `Viewer3D.tsx`; tiga halaman editor HTTP 200 di `next start`, log bersih.
 
 ### Langkah 8: Sinkronisasi tekstur
-- [ ] Foto kotak di kanvas tampak kotak di 3D, tidak melar (dicek pengguna)
-- [ ] Pembaruan terlihat di bawah 1 detik (dicek di HP)
+- [x] Foto kotak di kanvas tampak kotak di 3D, tidak melar (dicek pengguna)
+- [x] Pembaruan terlihat di bawah 1 detik (dicek di HP)
 
 Catatan:
+- File baru `src/utils/textureBridge.ts` (disetujui pengguna): kanvas tekstur berukuran tetap, lebar `TEXTURE_WIDTH = 1024` px, tinggi mengikuti rasio kanvas produk (tumbler 1024x489, mug 1024x362). Alasan: kanvas tampilan Fabric berubah ukuran (zoom, retina), sedangkan sumber tekstur WebGL sebaiknya tetap.
+- Alur: Fabric `after:render` → `canvas.getElement()` (kanvas bawah: foto + latar, tanpa garis seleksi) → `bridge.push` → setelah `THROTTLE_MS = 100` disalin dengan `drawImage` → `texture.needsUpdate = true` + `invalidate()` (karena `frameloop="demand"`). Banyak render beruntun digabung jadi satu pembaruan, dan gambar terakhir selalu terkirim.
+- `Viewer3D.tsx`: komponen `PrintArea` membuat `CanvasTexture` dengan `colorSpace = SRGBColorSpace`, `dispose()` saat dilepas. Warna penanda `printAreaPlaceholder` dihapus dari `theme.ts`.
+- Arah tekstur: tegak dan tidak terbalik cermin. Tumbler: tengah desain di depan, sambungan di belakang. Mug: tepi kiri dan kanan desain bertemu di gagang, tengah desain di sisi seberang gagang; tampilan awal (depan) memperlihatkan bagian kanan desain (akibat `thetaStart` 135°).
+- Diuji agen: `tsc`, lint, build lolos; uji Node `createTextureBridge` dengan kanvas tiruan 8/8 lolos (rasio tekstur = rasio kanvas untuk kedua produk; 50 render beruntun → 1 pembaruan berisi gambar terakhir, ~160 ms; kanvas berukuran 0 dilewati; berhenti berlangganan berfungsi); tiga halaman editor HTTP 200 di `next start`, log bersih.
+- Pengguna mengonfirmasi kedua kriteria visual (foto kotak tidak melar di 3D, pembaruan di bawah 1 detik).
 
 ---
 

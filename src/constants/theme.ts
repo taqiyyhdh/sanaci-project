@@ -13,7 +13,4 @@ export const CANVAS_THEME = {
 export const SCENE_THEME = {
   body: "#ffffff", // badan gelas
   handle: "#ffffff", // gagang mug, sama dengan badan
-  // Penanda area cetak sementara (nilai token line) sampai tekstur
-  // kanvas dipasang di Langkah 8
-  printAreaPlaceholder: "#f3d5de",
 } as const;

@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import EditorLayout from "@/components/editor/EditorLayout";
 import ImageGallery from "@/components/editor/ImageGallery";
 import type { Canvas2DApi } from "@/components/editor/Canvas2D";
 import type { Product } from "@/constants/products";
+import { createTextureBridge } from "@/utils/textureBridge";
 
 // Menghubungkan galeri dan kanvas 2D di halaman editor.
 
@@ -30,6 +31,11 @@ type EditorWorkspaceProps = {
 export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   const canvasApiRef = useRef<Canvas2DApi | null>(null);
 
+  // Satu jembatan tekstur dipakai bersama: kanvas 2D mengisi, 3D membaca
+  const [textureBridge] = useState(() =>
+    createTextureBridge(product.canvasWidth, product.canvasHeight),
+  );
+
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
   }, []);
@@ -46,6 +52,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
           width={product.canvasWidth}
           height={product.canvasHeight}
           onReady={handleCanvasReady}
+          textureBridge={textureBridge}
         />
       }
       viewer={
@@ -54,6 +61,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
           height={product.height}
           hasHandle={product.hasHandle}
           printArcDeg={product.printArcDeg}
+          textureBridge={textureBridge}
         />
       }
       gallery={<ImageGallery onSelect={handleSelectPhoto} />}

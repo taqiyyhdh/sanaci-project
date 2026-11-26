@@ -1,8 +1,11 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { CanvasTexture, SRGBColorSpace } from "three";
 import { SCENE_THEME } from "@/constants/theme";
+import type { TextureBridge } from "@/utils/textureBridge";
 
 // Preview 3D gelas (PRD bagian 4 dan 8, Langkah 7).
 // Hanya berjalan di browser: dimuat lewat dynamic(..., { ssr: false }).
@@ -32,11 +35,70 @@ const HANDLE_ARGS: [number, number, number, number, number] = [
 // Setengah cincin diputar -90 derajat pada sumbu Z agar menghadap ke kanan (+X)
 const HANDLE_ROTATION: [number, number, number] = [0, 0, -Math.PI / 2];
 
+type PrintAreaProps = {
+  radius: number;
+  height: number;
+  thetaStart: number;
+  thetaLength: number;
+  textureBridge: TextureBridge;
+};
+
+// Area cetak: silinder terbuka selebar sudut cetak, berlapis tekstur
+// dari kanvas 2D (Langkah 8)
+function PrintArea({
+  radius,
+  height,
+  thetaStart,
+  thetaLength,
+  textureBridge,
+}: PrintAreaProps) {
+  // frameloop="demand": scene digambar ulang hanya jika diminta
+  const invalidate = useThree((state) => state.invalidate);
+
+  const texture = useMemo(() => {
+    const tex = new CanvasTexture(textureBridge.getCanvas());
+    tex.colorSpace = SRGBColorSpace; // warna foto tidak pudar
+    return tex;
+  }, [textureBridge]);
+
+  // Setiap kanvas 2D selesai dirender (sudah di-throttle oleh bridge):
+  // tandai tekstur perlu diunggah ulang, lalu gambar ulang scene
+  useEffect(() => {
+    const unsubscribe = textureBridge.subscribe(() => {
+      texture.needsUpdate = true;
+      invalidate();
+    });
+    return () => {
+      unsubscribe();
+      texture.dispose();
+    };
+  }, [textureBridge, texture, invalidate]);
+
+  return (
+    <mesh>
+      <cylinderGeometry
+        args={[
+          radius,
+          radius,
+          height,
+          SEGMENTS,
+          1,
+          true,
+          thetaStart,
+          thetaLength,
+        ]}
+      />
+      <meshStandardMaterial map={texture} roughness={0.35} />
+    </mesh>
+  );
+}
+
 type Viewer3DProps = {
   radius: number;
   height: number;
   hasHandle: boolean;
   printArcDeg: number;
+  textureBridge: TextureBridge; // sumber tekstur dari kanvas 2D
 };
 
 export default function Viewer3D({
@@ -44,6 +106,7 @@ export default function Viewer3D({
   height,
   hasHandle,
   printArcDeg,
+  textureBridge,
 }: Viewer3DProps) {
   const printRadius = radius * PRINT_RADIUS_SCALE;
   const printArc = printArcDeg * DEG;
@@ -73,25 +136,13 @@ export default function Viewer3D({
           <meshStandardMaterial color={SCENE_THEME.body} roughness={0.35} />
         </mesh>
 
-        {/* Area cetak: silinder terbuka selebar sudut cetak (tekstur di Langkah 8) */}
-        <mesh>
-          <cylinderGeometry
-            args={[
-              printRadius,
-              printRadius,
-              height,
-              SEGMENTS,
-              1,
-              true,
-              thetaStart,
-              printArc,
-            ]}
-          />
-          <meshStandardMaterial
-            color={SCENE_THEME.printAreaPlaceholder}
-            roughness={0.35}
-          />
-        </mesh>
+        <PrintArea
+          radius={printRadius}
+          height={height}
+          thetaStart={thetaStart}
+          thetaLength={printArc}
+          textureBridge={textureBridge}
+        />
 
         {/* Gagang mug di tengah celah area cetak */}
         {hasHandle && (
