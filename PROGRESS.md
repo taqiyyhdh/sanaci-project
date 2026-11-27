@@ -14,9 +14,9 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
-| 3. Awan dan WhatsApp | 9-12 | Belum mulai |
+| 3. Awan dan WhatsApp | 9-12 | Sedang berjalan (9 selesai) |
 
-Langkah berikutnya: **Langkah 9**
+Langkah berikutnya: **Langkah 10**
 
 ---
 
@@ -143,11 +143,17 @@ Catatan:
 ## Fase 3: Penyimpanan awan dan WhatsApp
 
 ### Langkah 9: Siapkan Supabase
-- [ ] Bucket `custom-orders` ada, publik, batas MIME dan 5 MB aktif
-- [ ] Unggahan langsung tanpa signed URL ditolak
-- [ ] Variabel lingkungan terisi (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+- [x] Bucket `custom-orders` ada, publik, batas MIME dan 5 MB aktif
+- [x] Unggahan langsung tanpa signed URL ditolak
+- [x] Variabel lingkungan terisi (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
 
 Catatan:
+- Proyek Supabase dibuat pengguna di organization yang sudah ada (tier gratis). Bucket `custom-orders`: publik, `file_size_limit` 5242880 byte (5 MiB; validasi server di Langkah 10 tetap 5.000.000 byte sesuai PRD bagian 6), MIME `image/png`, `image/jpeg`, `image/webp`. Tidak ada policy INSERT/UPDATE di `storage.objects`.
+- Dashboard Supabase baru memakai format kunci `sb_publishable_...` (diisi ke `NEXT_PUBLIC_SUPABASE_ANON_KEY`) dan `sb_secret_...` (diisi ke `SUPABASE_SERVICE_ROLE_KEY`). Keduanya berfungsi dengan `@supabase/supabase-js` 2.119.2.
+- `NEXT_PUBLIC_SUPABASE_URL` harus domain saja (`https://xxxx.supabase.co`), tanpa `/rest/v1/` dan tanpa garis miring di akhir. Sempat salah salin, lalu diperbaiki pengguna.
+- Diuji agen dengan skrip Node sementara di scratchpad (tidak masuk repo, tidak mencetak kunci) lewat `node --env-file=.env.local`: 12/12 lolos. Variabel terisi; bucket publik, 5 MB, MIME benar; unggahan langsung dengan anon key ditolak ("new row violates row-level security policy"); PNG lewat signed URL berhasil dan URL publik HTTP 200 `image/png`; GIF lewat signed URL ditolak; file 6 MB ditolak. File uji dihapus otomatis.
+- Sempat muncul `fetch failed` (timeout jaringan sesaat), hilang saat diulang. Jika muncul saat demo, cek koneksi dan status proyek (proyek gratis bisa dijeda).
+- `NEXT_PUBLIC_ADMIN_WA_NUMBER` dan `CRON_SECRET` belum wajib (Langkah 11 dan 12). `src/lib/supabase-server.ts` dibuat di Langkah 10.
 
 ### Langkah 10: Form pesanan, ekspor, dan upload
 - [ ] Form mengikuti aturan PRD bagian 9 (nama, jumlah, catatan; pesan galat per field)
