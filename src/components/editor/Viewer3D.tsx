@@ -18,6 +18,10 @@ export type Viewer3DApi = {
 const DEG = Math.PI / 180;
 const SEGMENTS = 64; // kehalusan keliling silinder
 
+// Posisi kamera awal (PRD bagian 14). Jarak dan tingginya juga dipakai
+// untuk keempat sudut gambar preview yang dikirim ke admin.
+const CAMERA_POSITION = [0, 1, 6] as const;
+
 // Area cetak sedikit lebih besar dari badan agar tidak bertumpuk (PRD bagian 4)
 const PRINT_RADIUS_SCALE = 1.002;
 
@@ -110,7 +114,12 @@ function PreviewCapture({ onReady }: { onReady: (api: Viewer3DApi) => void }) {
     onReady({
       capturePreview: async () => {
         try {
-          return await capturePreview({ gl, scene, camera });
+          return await capturePreview({
+            gl,
+            scene,
+            camera,
+            cameraPosition: CAMERA_POSITION,
+          });
         } finally {
           invalidate(); // gambar ulang tampilan dengan ukuran semula
         }
@@ -145,7 +154,7 @@ export default function Viewer3D({
   return (
     <div className="aspect-square w-full overflow-hidden rounded-xl border border-line bg-white">
       <Canvas
-        camera={{ position: [0, 1, 6], fov: 45 }} // PRD bagian 14
+        camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
         dpr={[1, 2]}
         frameloop="demand" // gambar ulang hanya saat ada perubahan (hemat baterai)
         gl={{ preserveDrawingBuffer: true }} // agar screenshot (Langkah 10) tidak hitam

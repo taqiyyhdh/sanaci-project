@@ -301,7 +301,7 @@ Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu 
 **Fase 3: Penyimpanan awan dan WhatsApp**
 
 9. **Siapkan Supabase.** Buat proyek dan bucket `custom-orders`, atur batas tipe dan ukuran file, lalu siapkan variabel lingkungan.
-10. **Form pesanan, ekspor, dan upload.** Buat `OrderForm.tsx` sesuai aturan form di bagian 9. Tombol "Kirim ke WA" nonaktif sampai form valid dan ada minimal satu foto di kanvas. Saat tombol ditekan: kunci layar dengan loading, ekspor kanvas Fabric dalam resolusi penuh (`toDataURL` dengan `multiplier`), lalu ambil screenshot 3D (aktifkan `gl={{ preserveDrawingBuffer: true }}` pada `<Canvas>` R3F agar tidak hitam). Minta dua signed upload URL ke `/api/upload-url`, unggah kedua file langsung ke Storage dengan `uploadToSignedUrl`, dan pakai URL publik dari respons untuk pesan WhatsApp.
+10. **Form pesanan, ekspor, dan upload.** Buat `OrderForm.tsx` sesuai aturan form di bagian 9. Tombol "Kirim ke WA" nonaktif sampai form valid dan ada minimal satu foto di kanvas. Saat tombol ditekan: kunci layar dengan loading, ekspor kanvas Fabric dalam resolusi penuh (`toDataURL` dengan `multiplier`), lalu ambil screenshot 3D dari empat sudut tetap (Depan, Kanan, Belakang, Kiri) yang disusun dalam satu PNG grid 2x2 berlabel (aktifkan `gl={{ preserveDrawingBuffer: true }}` pada `<Canvas>` R3F agar tidak hitam). Minta dua signed upload URL ke `/api/upload-url`, unggah kedua file langsung ke Storage dengan `uploadToSignedUrl`, dan pakai URL publik dari respons untuk pesan WhatsApp.
 11. **Tautan WhatsApp.** `whatsappGenerator.ts` menyusun pesan (format di bagian 9), meng-encode dengan `encodeURIComponent`, lalu membuka `wa.me/<nomor>?text=...`.
 12. **Pembersihan, pengujian, dan deploy.** Buat `/api/cleanup` dan jadwalnya di `vercel.json`, uji di HP asli, lalu deploy ke Vercel.
 
@@ -365,7 +365,7 @@ File cetak: https://.../cetakan-produksi.png
 
 Baris Catatan berisi "-" jika kosong. Harga diformat dengan `Intl.NumberFormat('id-ID')`. Total belum termasuk ongkos kirim; admin mengonfirmasi harga akhir di WhatsApp.
 
-- **Preview 3D** membantu admin melihat posisi hasil di gelas jadi.
+- **Preview 3D** membantu admin melihat posisi hasil di gelas jadi dari empat sisi (Depan, Kanan, Belakang, Kiri) dalam satu gambar.
 - **File cetak** adalah gambar datar resolusi tinggi yang langsung bisa dikirim ke printer sublimasi.
 
 ## 10. Skenario Pasca-Klik
@@ -382,7 +382,7 @@ Halaman editor tetap terbuka setelah WhatsApp dibuka, sehingga revisi dan pengir
 
 **Proses produksi admin**
 
-- **Link 1, preview mockup 3D** (`preview-mockup.png`): dibuka penuh di browser sebagai acuan posisi pada gelas jadi.
+- **Link 1, preview mockup 3D** (`preview-mockup.png`): grid 2x2 berisi gelas dari empat sudut berlabel; dibuka penuh di browser sebagai acuan posisi pada gelas jadi.
 - **Link 2, cetakan 2D** (`cetakan-produksi.png`): diunduh admin dan langsung dikirim ke printer sublimasi tanpa menata ulang foto.
 - Tautan kedaluwarsa setelah 7 hari. Admin sebaiknya mengunduh file cetak segera setelah pesanan dikonfirmasi.
 
