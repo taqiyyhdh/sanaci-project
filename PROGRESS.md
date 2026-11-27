@@ -14,9 +14,9 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
-| 3. Awan dan WhatsApp | 9-12 | Sedang berjalan (9-10 selesai) |
+| 3. Awan dan WhatsApp | 9-12 | Sedang berjalan (9-11 selesai) |
 
-Langkah berikutnya: **Langkah 11**
+Langkah berikutnya: **Langkah 12**
 
 ---
 
@@ -175,12 +175,17 @@ Catatan:
 - Catatan Langkah 11: `window.open` setelah proses async bisa diblokir pop-up blocker (terutama Safari iOS); pertimbangkan `location.href` ke wa.me.
 
 ### Langkah 11: Tautan WhatsApp
-- [ ] Pesan sesuai format PRD bagian 9 (produk, harga satuan, jumlah, total, nama, catatan, dua tautan)
-- [ ] Catatan kosong ditulis "-"; harga berformat Rupiah
-- [ ] Karakter spesial (spasi, `&`, baris baru) ter-encode benar
-- [ ] Nomor admin dibaca dari `NEXT_PUBLIC_ADMIN_WA_NUMBER`
+- [x] Pesan sesuai format PRD bagian 9 (produk, harga satuan, jumlah, total, nama, catatan, dua tautan)
+- [x] Catatan kosong ditulis "-"; harga berformat Rupiah
+- [x] Karakter spesial (spasi, `&`, baris baru) ter-encode benar
+- [x] Nomor admin dibaca dari `NEXT_PUBLIC_ADMIN_WA_NUMBER`
+- [x] WhatsApp terbuka dengan pesan benar; editor tetap utuh setelah kembali dari WhatsApp (dicek pengguna)
 
 Catatan:
+- File baru `src/utils/whatsappGenerator.ts`: `formatRupiah` (`"Rp" + Intl.NumberFormat('id-ID')` = `Rp85.000`, tanpa NBSP; katalog tetap "Rp 85.000" di `ProductCard.tsx`), `buildOrderMessage`, `parseAdminNumber`/`getAdminNumber` (angka 8-15 digit, tidak diawali 0 atau `+`), `buildWhatsAppUrl` (`encodeURIComponent`).
+- `EditorWorkspace.handleSubmit`: nomor admin dicek SEBELUM upload (jika salah: `console.error` + kotak "Gagal mengirim desain…" + "Coba lagi"). Setelah upload: susun pesan, lalu `window.open(url, "_blank", "noopener")`. Kotak sementara Langkah 10 (dua tautan) diganti kotak "Desain berhasil dikirim. Jika WhatsApp tidak terbuka, tekan tombol di bawah." + tautan "Buka WhatsApp" (teks usulan agen) sebagai cadangan jika pop-up diblokir (Safari iOS). Dengan `noopener`, `window.open` selalu mengembalikan null, jadi kotak cadangan selalu tampil.
+- Diuji agen: `tsc`, lint, build lolos. Uji Node 22/22 lolos: pesan contoh PRD bagian 9 (diambil langsung dari PRD.md) sama persis; Rp45.000, Rp4.500.000; catatan kosong/spasi → "-"; nama di-trim; catatan berisi `& ? # + %`, emoji, dan baris baru ter-encode (`%20`, `%26`, `%0A`) dan kembali utuh saat di-decode; 10 kasus `parseAdminNumber`. `NEXT_PUBLIC_ADMIN_WA_NUMBER` di `.env.local` terisi dan formatnya benar (nilai tidak ditampilkan); nomor tertanam di bundle browser, kunci secret tidak.
+- Nomor sempat "tidak terdeteksi" di browser: formatnya sudah benar, penyebabnya server dev belum di-restart (variabel `NEXT_PUBLIC_` ditanam saat `npm run dev` dimulai). Setelah restart, pengguna mengonfirmasi WhatsApp terbuka dan editor tetap utuh.
 
 ### Langkah 12: Pembersihan, pengujian, dan deploy
 - [ ] `/api/cleanup` menghapus file di atas 7 hari

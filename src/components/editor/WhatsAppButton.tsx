@@ -1,7 +1,8 @@
 "use client";
 
 // Tombol "Kirim ke WA" (PRD bagian 7).
-// Langkah 10: memicu ekspor + upload. Langkah 11: membuka WhatsApp.
+// Hanya tampilan; alurnya (ekspor, upload, lalu membuka WhatsApp)
+// ada di handleSubmit pada EditorWorkspace.
 
 type WhatsAppButtonProps = {
   disabled: boolean;

@@ -16,7 +16,12 @@ import type { Canvas2DApi } from "@/components/editor/Canvas2D";
 import type { Viewer3DApi } from "@/components/editor/Viewer3D";
 import type { Product } from "@/constants/products";
 import { createTextureBridge, THROTTLE_MS } from "@/utils/textureBridge";
-import { uploadDesign, type UploadedDesign } from "@/utils/uploadDesign";
+import { uploadDesign } from "@/utils/uploadDesign";
+import {
+  buildOrderMessage,
+  buildWhatsAppUrl,
+  getAdminNumber,
+} from "@/utils/whatsappGenerator";
 
 // Menghubungkan galeri, kanvas 2D, preview 3D, form, dan tombol kirim.
 
@@ -55,7 +60,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   const [order, setOrder] = useState<OrderValues>(INITIAL_ORDER);
   const [objectCount, setObjectCount] = useState(0);
   const [status, setStatus] = useState<SubmitStatus>("idle");
-  const [result, setResult] = useState<UploadedDesign | null>(null);
+  // URL wa.me terakhir (untuk tombol cadangan "Buka WhatsApp")
+  const [waUrl, setWaUrl] = useState<string | null>(null);
 
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
@@ -83,27 +89,56 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
       ? "Lengkapi form pesanan terlebih dahulu."
       : undefined;
 
-  // Ekspor dua gambar lalu unggah. Dipakai juga oleh tombol "Coba lagi".
+  // Ekspor dua gambar, unggah, lalu buka WhatsApp.
+  // Dipakai juga oleh tombol "Coba lagi".
   const handleSubmit = useCallback(async () => {
     const canvasApi = canvasApiRef.current;
     const viewerApi = viewerApiRef.current;
     if (!canvasApi || !viewerApi) return;
 
     setStatus("processing");
-    setResult(null);
+    setWaUrl(null);
     try {
+      // Cek nomor admin SEBELUM upload agar file tidak terunggah percuma
+      const adminNumber = getAdminNumber();
+      if (!adminNumber) {
+        throw new Error(
+          "NEXT_PUBLIC_ADMIN_WA_NUMBER kosong atau salah format (contoh: 62812xxxxxxx)",
+        );
+      }
+
       const print = await canvasApi.exportPrint();
       // Pastikan perubahan terakhir di kanvas sudah sampai ke tekstur 3D
       await wait(THROTTLE_MS * 2);
       const preview = await viewerApi.capturePreview();
-      const uploaded = await uploadDesign(product.id, preview, print);
-      setResult(uploaded);
+      const { previewUrl, printUrl } = await uploadDesign(
+        product.id,
+        preview,
+        print,
+      );
+
+      const message = buildOrderMessage({
+        productName: product.name,
+        unitPrice: product.price,
+        quantity: Number(order.quantity),
+        name: order.name,
+        note: order.note,
+        previewUrl,
+        printUrl,
+      });
+      const url = buildWhatsAppUrl(adminNumber, message);
+      setWaUrl(url);
       setStatus("done");
+
+      // Buka WhatsApp di jendela/aplikasi terpisah; editor tetap utuh
+      // (PRD bagian 10). Bisa diblokir pop-up blocker karena dipanggil
+      // setelah proses async, jadi tombol cadangan tetap ditampilkan.
+      window.open(url, "_blank", "noopener");
     } catch (error) {
       console.error("[kirim desain] gagal:", error);
       setStatus("error");
     }
-  }, [product.id]);
+  }, [product.id, product.name, product.price, order]);
 
   return (
     <>
@@ -149,29 +184,24 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
               </div>
             )}
 
-            {/* Sementara (Langkah 10): tampilkan tautan hasil upload.
-                Di Langkah 11 diganti dengan membuka WhatsApp. */}
-            {status === "done" && result && (
+            {/* Cadangan jika WhatsApp tidak terbuka otomatis (pop-up diblokir).
+                Ketukan langsung pada tautan tidak pernah diblokir. */}
+            {status === "done" && waUrl && (
               <div
                 role="status"
-                className="flex flex-col gap-2 rounded-xl border border-line bg-white p-4 text-sm"
+                className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4"
               >
-                <p className="font-medium">Desain berhasil diunggah.</p>
+                <p className="text-sm text-foreground">
+                  Desain berhasil dikirim. Jika WhatsApp tidak terbuka, tekan
+                  tombol di bawah.
+                </p>
                 <a
-                  href={result.previewUrl}
+                  href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="break-all text-primary underline"
+                  className="flex min-h-11 items-center justify-center self-start rounded-lg border border-primary bg-white px-4 font-medium text-primary hover:bg-background"
                 >
-                  Preview 3D
-                </a>
-                <a
-                  href={result.printUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="break-all text-primary underline"
-                >
-                  File cetak
+                  Buka WhatsApp
                 </a>
               </div>
             )}
