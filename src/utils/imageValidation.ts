@@ -8,6 +8,10 @@ export const MAX_PHOTOS = 5;
 export const MAX_FILE_SIZE = 3 * 1024 * 1024;
 
 export const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+// Batas file HASIL EKSPOR (preview 3D dan file cetak), PRD bagian 6 dan 11.
+// Dipakai di browser (sebelum upload) dan di server (/api/upload-url).
+export const MAX_EXPORT_SIZE = 5_000_000;
 export const ALLOWED_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp"];
 
 // Nilai atribut accept pada <input type="file">

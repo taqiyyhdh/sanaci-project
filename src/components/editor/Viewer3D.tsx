@@ -5,7 +5,12 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { SCENE_THEME } from "@/constants/theme";
+import { capturePreview } from "@/utils/canvasExport";
 import type { TextureBridge } from "@/utils/textureBridge";
+
+export type Viewer3DApi = {
+  capturePreview: () => Promise<Blob>; // screenshot gelas 3D (PNG)
+};
 
 // Preview 3D gelas (PRD bagian 4 dan 8, Langkah 7).
 // Hanya berjalan di browser: dimuat lewat dynamic(..., { ssr: false }).
@@ -93,12 +98,36 @@ function PrintArea({
   );
 }
 
+// Komponen tanpa tampilan di dalam <Canvas>: memberi komponen induk
+// fungsi untuk mengambil screenshot 3D (Langkah 10)
+function PreviewCapture({ onReady }: { onReady: (api: Viewer3DApi) => void }) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    onReady({
+      capturePreview: async () => {
+        try {
+          return await capturePreview({ gl, scene, camera });
+        } finally {
+          invalidate(); // gambar ulang tampilan dengan ukuran semula
+        }
+      },
+    });
+  }, [onReady, gl, scene, camera, invalidate]);
+
+  return null;
+}
+
 type Viewer3DProps = {
   radius: number;
   height: number;
   hasHandle: boolean;
   printArcDeg: number;
   textureBridge: TextureBridge; // sumber tekstur dari kanvas 2D
+  onReady: (api: Viewer3DApi) => void;
 };
 
 export default function Viewer3D({
@@ -107,6 +136,7 @@ export default function Viewer3D({
   hasHandle,
   printArcDeg,
   textureBridge,
+  onReady,
 }: Viewer3DProps) {
   const printRadius = radius * PRINT_RADIUS_SCALE;
   const printArc = printArcDeg * DEG;
@@ -159,6 +189,8 @@ export default function Viewer3D({
           minPolarAngle={Math.PI / 6} // tidak terlalu dari atas
           maxPolarAngle={Math.PI / 2 + 0.3} // tidak melihat dari bawah
         />
+
+        <PreviewCapture onReady={onReady} />
       </Canvas>
     </div>
   );

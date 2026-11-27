@@ -14,9 +14,9 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
-| 3. Awan dan WhatsApp | 9-12 | Sedang berjalan (9 selesai) |
+| 3. Awan dan WhatsApp | 9-12 | Sedang berjalan (9-10 selesai) |
 
-Langkah berikutnya: **Langkah 10**
+Langkah berikutnya: **Langkah 11**
 
 ---
 
@@ -156,13 +156,23 @@ Catatan:
 - `NEXT_PUBLIC_ADMIN_WA_NUMBER` dan `CRON_SECRET` belum wajib (Langkah 11 dan 12). `src/lib/supabase-server.ts` dibuat di Langkah 10.
 
 ### Langkah 10: Form pesanan, ekspor, dan upload
-- [ ] Form mengikuti aturan PRD bagian 9 (nama, jumlah, catatan; pesan galat per field)
-- [ ] Tombol "Kirim ke WA" nonaktif saat form tidak valid atau kanvas kosong
-- [ ] `/api/upload-url` sesuai kontrak PRD bagian 6 (validasi dan kode galat)
-- [ ] Dua file terunggah dan kedua URL terbuka dengan gambar benar (bukan kosong atau hitam)
-- [ ] Tombol nonaktif selama proses; kegagalan memunculkan "Coba lagi"
+- [x] Form mengikuti aturan PRD bagian 9 (nama, jumlah, catatan; pesan galat per field) (logika diuji agen; tampilan galat dicek pengguna)
+- [x] Tombol "Kirim ke WA" nonaktif saat form tidak valid atau kanvas kosong (dicek pengguna)
+- [x] `/api/upload-url` sesuai kontrak PRD bagian 6 (validasi dan kode galat)
+- [x] Dua file terunggah dan kedua URL terbuka dengan gambar benar (bukan kosong atau hitam) (dicek pengguna)
+- [x] Tombol nonaktif selama proses; kegagalan memunculkan "Coba lagi" (dicek pengguna)
 
 Catatan:
+- Keputusan pengguna (PRD bagian 9 diperbarui): tombol "Kirim ke WA" NONAKTIF selama form tidak valid atau kanvas kosong; galat field tampil setelah field disentuh (blur). Di bawah tombol tampil alasan: "Tambahkan minimal satu foto ke desain." (PRD) atau "Lengkapi form pesanan terlebih dahulu." (usulan agen).
+- Sementara (sampai Langkah 11): setelah upload berhasil tampil kotak "Desain berhasil diunggah." dengan tautan "Preview 3D" dan "File cetak". Di Langkah 11 kotak ini diganti dengan membuka WhatsApp.
+- File baru: `src/lib/supabase-server.ts` (klien service role, hanya server), `src/app/api/upload-url/route.ts`, `src/utils/canvasExport.ts`, `src/utils/uploadDesign.ts` (di luar struktur PRD, disetujui pengguna; klien Supabase browser dengan anon key), `src/components/editor/OrderForm.tsx` (`validateOrder`, `ORDER_MESSAGES`), `src/components/editor/WhatsAppButton.tsx`, `src/components/ui/Loader.tsx`. `MAX_EXPORT_SIZE = 5_000_000` ditambahkan di `src/utils/imageValidation.ts`. Paket `server-only` tidak dipasang.
+- Route: urutan cek = bentuk/productId/kind (400) → type (415) → size (413) → Supabase (500 `STORAGE_ERROR`, pesan dicatat di log tanpa kunci). `orderKey` = `{detik unix}-{6 hex}`; path `{orderKey}/preview-mockup.png` dan `{orderKey}/cetakan-produksi.png` (ekstensi mengikuti type). Tipe kontrak diekspor dari `route.ts` dan diimpor browser dengan `import type`.
+- Ekspor cetak: `toDataURL({ format: 'png', multiplier: 1 / zoom })` = resolusi penuh produk; jika > 5 MB diulang dengan skala 0,85 lalu 0,7 (tetap PNG). Garis seleksi tidak ikut.
+- Screenshot 3D: render sekali pada 1024x1024 (pixelRatio 1, aspek kamera 1), `toBlob`, lalu ukuran dikembalikan dan `invalidate()`. Jadi tetap berfungsi walau tab "Preview 3D" di HP tersembunyi. Sudut pandang = posisi kamera saat tombol ditekan. Sebelum screenshot ditunggu `2 x THROTTLE_MS` agar tekstur memuat perubahan terakhir.
+- Diuji agen: `tsc`, lint, build lolos. Kunci secret asli tidak ada di `.next/static` (teks `sb_secret_` di bundle hanya kode pengecek awalan dari supabase-js). Uji `/api/upload-url` di `next start` (25/25 lolos): bukan JSON, body array, productId salah/`toString`, files hilang, tiga file, dua preview, size teks/pecahan → 400; gif → 415; 5.000.001 dan 6.000.000 → 413; GET → 405; tepat 5.000.000 → 200; permintaan valid → 200 dengan path benar, `uploadToSignedUrl` dengan anon key berhasil, kedua URL publik HTTP 200 `image/png`, token yang sama tidak bisa menimpa file. File uji dihapus. `validateOrder` di Node 15/15 lolos (trim nama, 2-50, jumlah bulat 1-100 termasuk 1.5/-1/kosong/1e1, catatan 300/301). Halaman editor memuat form dan tombol; `/editor/xyz` tetap "Produk tidak ditemukan.".
+- Masalah jaringan berulang: permintaan PERTAMA ke Supabase dari mesin ini kadang `fetch failed` (juga terjadi di Langkah 9), percobaan berikutnya berhasil. Di aplikasi ini muncul sebagai pesan galat + "Coba lagi". Pantau lagi setelah deploy ke Vercel (Langkah 12).
+- Pengguna mengecek semua kriteria di browser (form, tombol nonaktif, dua tautan dengan gambar benar, "Coba lagi" saat offline): semua sesuai. Pengamatan: gelas 3D tampak agak abu-abu, bukan putih bersih (lihat "Masalah terbuka").
+- Catatan Langkah 11: `window.open` setelah proses async bisa diblokir pop-up blocker (terutama Safari iOS); pertimbangkan `location.href` ke wa.me.
 
 ### Langkah 11: Tautan WhatsApp
 - [ ] Pesan sesuai format PRD bagian 9 (produk, harga satuan, jumlah, total, nama, catatan, dua tautan)
@@ -188,6 +198,7 @@ Catatan:
 ## Masalah terbuka
 
 - Perubahan desain katalog ditunda oleh pengguna. Jika keluar dari PRD bagian 7, perbarui PRD dulu.
+- Gelas 3D tampak agak abu-abu walau `SCENE_THEME.body` = `#ffffff`. Penyebab utama: tone mapping bawaan R3F (ACES Filmic) meredupkan warna terang; ditambah bayangan dari pencahayaan. Usulan perbaikan: prop `flat` pada `<Canvas>` (tanpa tone mapping) dan/atau setel intensitas cahaya. Belum dikerjakan; menunggu keputusan pengguna.
 
 ## Keputusan yang diambil
 

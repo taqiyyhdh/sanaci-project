@@ -9,12 +9,15 @@ import type { TextureBridge } from "@/utils/textureBridge";
 
 export type Canvas2DApi = {
   addImage: (url: string) => Promise<void>;
+  exportPrint: () => Promise<Blob>; // file cetak resolusi penuh (PNG)
 };
 
 type Canvas2DProps = {
   width: number; // canvasWidth produk
   height: number; // canvasHeight produk
   onReady: (api: Canvas2DApi) => void;
+  // Jumlah foto di kanvas berubah (untuk mengaktifkan tombol kirim)
+  onObjectCountChange: (count: number) => void;
   textureBridge: TextureBridge; // penyalur gambar kanvas ke 3D
 };
 
@@ -25,6 +28,7 @@ export default function Canvas2D({
   width,
   height,
   onReady,
+  onObjectCountChange,
   textureBridge,
 }: Canvas2DProps) {
   const {
@@ -34,14 +38,20 @@ export default function Canvas2D({
     bringToFront,
     sendToBack,
     undo,
+    exportPrint,
     hasSelection,
     canUndo,
+    objectCount,
   } = useFabric({ width, height, onAfterRender: textureBridge.push });
 
-  // Beri tahu komponen induk cara menambah foto ke kanvas
+  // Beri tahu komponen induk cara menambah foto dan mengekspor kanvas
   useEffect(() => {
-    onReady({ addImage });
-  }, [onReady, addImage]);
+    onReady({ addImage, exportPrint });
+  }, [onReady, addImage, exportPrint]);
+
+  useEffect(() => {
+    onObjectCountChange(objectCount);
+  }, [onObjectCountChange, objectCount]);
 
   return (
     <div className="flex flex-col gap-2">

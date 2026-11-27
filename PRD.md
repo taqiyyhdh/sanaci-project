@@ -345,7 +345,7 @@ Pelanggan tidak perlu mendaftar; seluruh alur berjalan dari katalog sampai Whats
 | Catatan | Opsional, maksimal 300 karakter | Catatan maksimal 300 karakter. |
 | Desain | Minimal satu foto di kanvas | Tambahkan minimal satu foto ke desain. |
 
-Pesan galat tampil di bawah field setelah field disentuh, atau untuk semua field saat tombol ditekan. Validasi cukup di browser karena data form tidak dikirim ke server, hanya ke WhatsApp.
+Pesan galat tampil di bawah field setelah field disentuh. Tombol "Kirim ke WA" nonaktif selama form tidak valid atau kanvas kosong, dengan keterangan singkat alasannya di bawah tombol. Validasi cukup di browser karena data form tidak dikirim ke server, hanya ke WhatsApp.
 
 **Format pesan WhatsApp**
 

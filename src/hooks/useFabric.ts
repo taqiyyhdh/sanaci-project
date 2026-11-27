@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, FabricImage, type FabricObject } from "fabric";
 import { CANVAS_THEME } from "@/constants/theme";
+import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 
 // Inisialisasi dan event Fabric.js (PRD bagian 5 dan 8, Langkah 6).
 // Kanvas memakai resolusi penuh produk; tampilannya diperkecil dengan zoom
@@ -197,6 +198,13 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     setObjectCount(canvas.getObjects().length);
   }, []);
 
+  // File cetak resolusi penuh (Langkah 10)
+  const exportPrint = useCallback(async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) throw new Error("Kanvas belum siap.");
+    return exportCanvasPrint(canvas);
+  }, []);
+
   return {
     wrapperRef,
     addImage,
@@ -204,7 +212,9 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     bringToFront,
     sendToBack,
     undo,
+    exportPrint,
     hasSelection,
     canUndo,
+    objectCount,
   };
 }
