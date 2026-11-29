@@ -14,9 +14,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | --- | --- | --- |
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
-| 3. Awan dan WhatsApp | 9-12 | Sedang berjalan (9-11 selesai; 12 kode selesai, menunggu deploy dan uji HP) |
+| 3. Awan dan WhatsApp | 9-12 | Selesai |
 
-Langkah berikutnya: **Langkah 12, deploy ke Vercel dan uji di HP asli** (lalu perbaiki gelas 3D abu-abu dan perubahan UI)
+MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
+
+Langkah berikutnya: **perbaiki gelas 3D yang tampak abu-abu** (lihat "Masalah terbuka"), lalu perubahan UI (perbarui PRD bagian 7 dulu)
 
 ---
 
@@ -191,10 +193,10 @@ Catatan:
 - [x] `/api/cleanup` menghapus file di atas 7 hari
 - [x] `/api/cleanup` menolak permintaan tanpa `CRON_SECRET` (401)
 - [x] `vercel.json` berisi jadwal cron
-- [ ] Semua variabel lingkungan, termasuk `CRON_SECRET`, terisi di Vercel (dicek pengguna)
-- [ ] Semua berkas uji di `test-assets/` lolos (PRD bagian 14) (validasi otomatis lolos; `foto-potret.jpg` dan uji browser dicek pengguna)
-- [ ] Diuji di HP asli (dicek pengguna)
-- [ ] Deploy Vercel berjalan (dicek pengguna)
+- [x] Semua variabel lingkungan, termasuk `CRON_SECRET`, terisi di Vercel (dicek pengguna)
+- [x] Semua berkas uji di `test-assets/` lolos (PRD bagian 14) (validasi otomatis lolos; `foto-potret.jpg` dan uji browser dicek pengguna)
+- [x] Diuji di HP asli (dicek pengguna)
+- [x] Deploy Vercel berjalan (dicek pengguna)
 
 Catatan:
 - File baru: `src/app/api/cleanup/route.ts` dan `vercel.json` (keduanya ada di PRD bagian 5). Jadwal `0 17 * * *` = 17.00 UTC = 00.00 WIB, sekali sehari (batas Vercel Hobby; waktu bisa meleset dalam jam itu). Cron hanya berjalan setelah deploy, tidak di `npm run dev`.
@@ -204,6 +206,8 @@ Catatan:
 - Uji `test-assets/` dengan `validateNewFiles` di Node 5/5 lolos (kotak dan lanskap diterima; `foto-besar.jpg` → "Ukuran foto maksimal 3 MB."; `animasi.gif` → pesan format; enam foto → 5 diterima + pesan galeri penuh). `foto-potret.jpg` belum ada.
 - `fetch failed` muncul lagi (pengguna: ~3 dari 10 kirim gagal di `npm run dev`; agen: permintaan pertama skrip uji). Kegagalan memakan ~11 detik = batas waktu koneksi bawaan Node (10 detik), artinya Supabase tidak terjangkau, bukan galat kode atau kunci. Tidak bisa direproduksi dalam 34 uji koneksi agen (77 ms-1,8 detik, DNS IPv4/IPv6 normal). Dugaan: jaringan lokal tidak stabil. Kode tidak diubah; amati di log Vercel setelah deploy. Jika tetap terjadi di Vercel, tambahkan percobaan ulang di server (perbaikan terpisah).
 - Peringatan di log dev yang bukan galat: LCP `tumbler-sakura.jpg` (saran `loading="eager"` di `ProductCard.tsx`, bisa ikut perubahan UI) dan `THREE.Clock deprecated` (dari dalam R3F, abaikan).
+- Hasil deploy (dicek pengguna): aplikasi di-deploy ke Vercel; alur lengkap (katalog → editor → kirim → WhatsApp) berhasil di HP asli untuk tumbler dan mug lewat URL Vercel. `CRON_SECRET` terisi di Vercel: Run cron manual di Settings → Cron Jobs menjawab 200. Foto potret tidak melar di 3D. Pengguna tidak melaporkan `fetch failed` saat uji di Vercel.
+- Catatan Vercel: perubahan variabel lingkungan baru berlaku setelah Redeploy.
 - Urutan setelah langkah ini (keputusan pengguna): deploy dulu, lalu perbaiki gelas 3D abu-abu, lalu perubahan UI (perbarui PRD bagian 7 dulu).
 
 ---
