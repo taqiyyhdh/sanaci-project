@@ -147,20 +147,34 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
           <Canvas2D
             width={product.canvasWidth}
             height={product.canvasHeight}
+            printArcDeg={product.printArcDeg}
             onReady={handleCanvasReady}
             onObjectCountChange={setObjectCount}
             textureBridge={textureBridge}
           />
         }
         viewer={
-          <Viewer3D
-            radius={product.radius}
-            height={product.height}
-            hasHandle={product.hasHandle}
-            printArcDeg={product.printArcDeg}
-            textureBridge={textureBridge}
-            onReady={handleViewerReady}
-          />
+          // Kartu "Preview 3D" (DESIGN.md bagian 5.2 dan 5.3)
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 lg:gap-4 lg:p-5">
+            {/* Judul hanya di layar lebar; di HP sudah ada tab "Preview 3D" */}
+            <h2 className="hidden font-heading text-lg font-semibold lg:block">
+              Preview 3D
+            </h2>
+            <Viewer3D
+              radius={product.radius}
+              height={product.height}
+              hasHandle={product.hasHandle}
+              printArcDeg={product.printArcDeg}
+              textureBridge={textureBridge}
+              onReady={handleViewerReady}
+            />
+            <p className="text-[13px] text-muted">
+              <span className="hidden lg:inline">
+                Seret untuk memutar 360 derajat.
+              </span>
+              <span className="lg:hidden">Geser untuk memutar 360 derajat.</span>
+            </p>
+          </div>
         }
         gallery={<ImageGallery onSelect={handleSelectPhoto} />}
         form={

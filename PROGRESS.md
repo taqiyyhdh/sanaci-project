@@ -15,11 +15,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13-15 selesai) |
+| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13-16 selesai) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: **Langkah 16 (tata letak studio)** di branch `feat/ui-baru`. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer (selesai) → katalog (selesai) → tata letak studio → drawer form.
+Langkah berikutnya: **Langkah 17 (drawer form pesanan)** di branch `feat/ui-baru`. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer (selesai) → katalog (selesai) → tata letak studio (selesai) → drawer form.
 
 ---
 
@@ -269,17 +269,27 @@ Catatan:
 - Pengguna mengonfirmasi katalog sesuai `katalog-desktop.png` dan `katalog-hp.png` di 1280 px dan 360 px, termasuk guliran "Lihat produk".
 
 ### Langkah 16: Tata letak studio
-- [ ] Studio sesuai `studio-desktop.png` di 1280 px, kecuali kartu harga (Langkah 17) (dicek pengguna)
-- [ ] Studio sesuai `studio-hp.png` di 360 px, kecuali bar bawah (Langkah 17) (dicek pengguna)
-- [ ] Kartu Foto Anda di bawah kanvas; Preview 3D persegi dan menempel saat digulir (dicek pengguna)
-- [ ] Toolbar berurutan Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus); fungsinya tetap
-- [ ] Tombol "Hapus" di bawah tiap thumbnail (44 px, `aria-label="Hapus foto {n}"`); thumbnail tanpa garis tepi khusus
-- [ ] Form pesanan dan "Kirim ke WA" sementara di bawah kartu Foto Anda, tidak menempel, dan tetap berfungsi (dicek pengguna)
-- [ ] Tampilan kanvas kosong muncul dan hilang dengan benar (dicek pengguna)
-- [ ] Tab Desain/Preview 3D tetap tidak meng-unmount kanvas dan 3D
-- [ ] Fungsi Langkah 5-8 (galeri, kanvas, undo, sinkron 3D) tetap berjalan (dicek pengguna)
+- [x] Studio sesuai `studio-desktop.png` di 1280 px, kecuali kartu harga (Langkah 17) (dicek pengguna)
+- [x] Studio sesuai `studio-hp.png` di 360 px, kecuali bar bawah (Langkah 17) (dicek pengguna)
+- [x] Kartu Foto Anda di bawah kanvas; Preview 3D persegi dan menempel saat digulir (dicek pengguna)
+- [x] Toolbar berurutan Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus); fungsinya tetap (urutan dan handler diperiksa di kode)
+- [x] Tombol "Hapus" di bawah tiap thumbnail (44 px, `aria-label="Hapus foto {n}"`); thumbnail tanpa garis tepi khusus
+- [x] Form pesanan dan "Kirim ke WA" sementara di bawah kartu Foto Anda, tidak menempel, dan tetap berfungsi (dicek pengguna)
+- [x] Tampilan kanvas kosong muncul dan hilang dengan benar (dicek pengguna)
+- [x] Tab Desain/Preview 3D tetap tidak meng-unmount kanvas dan 3D (`panelClass` `hidden`/`block` tidak diubah; diperiksa di kode)
+- [x] Fungsi Langkah 5-8 (galeri, kanvas, undo, sinkron 3D) tetap berjalan (dicek pengguna)
 
 Catatan:
+- File diubah: `EditorLayout.tsx`, `Canvas2D.tsx`, `ImageGallery.tsx`, `EditorWorkspace.tsx`, `Viewer3D.tsx` (hanya kelas wadah: `rounded-lg bg-soft`). Tidak ada file baru. `useFabric.ts`, `src/utils/*`, `OrderForm.tsx`, `WhatsAppButton.tsx`, `Loader.tsx` tidak disentuh; `handleSubmit` tidak berubah.
+- Tata letak memakai SATU CSS grid, bukan dua kolom flex-wrap seperti tertulis di DESIGN.md 5.2 (disetujui pengguna di rencana). Alasan: di HP urutannya harus panel tab → Foto Anda → form; jika Preview 3D ada di kolom kanan terpisah, di HP ia jatuh ke bawah. ≥ 1024 px: `grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6`; panel Preview `col-start-2 row-span-3`, kartunya `sticky top-6`. Kolom kiri: Desain (baris 1), Foto Anda (baris 2), form + "Kirim ke WA" (baris 3).
+- Chip langkah hanya ≥ 1024 px (tidak ada di `studio-hp.png`). Judul kartu "Desain" dan "Preview 3D" hanya ≥ 1024 px (di HP sudah ada tab). Titik pecah studio 1024 px (`lg`).
+- Label pendek/panjang (toolbar, keterangan kanvas, keterangan galeri, keterangan 3D, kanvas kosong) ditulis sebagai dua elemen yang disembunyikan bergantian dengan CSS.
+- `Canvas2D` mendapat prop `printArcDeg` (untuk keterangan). Bingkai putus-putus `line-strong` membungkus `div ref={wrapperRef}`; ukuran kanvas tetap diukur dari div itu. Tampilan kanvas kosong = `objectCount === 0`, lapisan `pointer-events-none`. Keterangan memakai "x" (PRD), bukan "×" di gambar.
+- Galeri: catatan privasi kini "Foto disimpan sementara…" (PRD bagian 7), digabung dengan keterangan format dalam satu paragraf. Tombol unggah "+ Unggah foto" memakai ikon plus SVG.
+- Tombol kirim tidak lagi `fixed` di HP; `pb-24` dihapus. Bar bawah dan "Pesan sekarang" dibuat di Langkah 17.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Di `next start`: kedua halaman editor HTTP 200 dan memuat chip, tab, "Foto Anda", "0 dari 5", "Unggah foto", keterangan galeri, keterangan 3D (versi lebar dan HP), tombol "Kirim ke WA"; tidak ada lagi `fixed inset-x-0`, `pb-24`, atau "Unggah Foto (Maks 5)"; `/editor/xyz` tetap "Produk tidak ditemukan.". Isi `Canvas2D` (toolbar, kanvas kosong, keterangan kanvas) dimuat `ssr: false`, jadi hanya bisa dicek di browser.
+- Uji server: `curl` tanpa `--max-time` sempat menggantung; dipakai `curl --max-time 15`.
+- Pengguna mengecek studio di 1280 px dan 360 px: tampilan, kanvas kosong, dan fungsi Langkah 5-8 sesuai. Saat uji kirim di `npm run dev`, `fetch failed` muncul lagi berulang kali (`POST /api/upload-url` 500 setelah ~8 detik: server tidak tersambung ke Supabase); kode upload tidak diubah di langkah ini. Setelah beberapa waktu pengiriman berhasil. Penyebab pasti tidak diketahui (skrip uji koneksi tidak dijalankan); dugaan tetap jaringan lokal atau proyek Supabase tier gratis yang sempat dijeda. Lihat "Masalah terbuka".
 
 ### Langkah 17: Drawer form pesanan
 - [ ] "Pesan sekarang" membuka drawer (desktop) dan bottom sheet (HP); nonaktif saat kanvas kosong (dicek pengguna)
@@ -298,6 +308,7 @@ Catatan:
 ## Masalah terbuka
 
 - Vercel Cron Jobs berstatus "legacy" dan diganti fitur Schedules. Cron `/api/cleanup` masih berjalan; migrasi ke Schedules jadi tugas terpisah setelah Fase UI.
+- `fetch failed` saat server menghubungi Supabase (`/api/upload-url` 500) masih kambuh di `npm run dev` lokal (Langkah 9, 10, 12, dan 16), kadang berulang beberapa kali sebelum berhasil. Belum pernah dilaporkan di Vercel. Jika kambuh lagi: cek status proyek di dashboard Supabase (proyek gratis bisa dijeda), coba lewat URL Vercel atau hotspot HP. Opsi perbaikan terpisah (perlu izin): percobaan ulang di server.
 
 ## Keputusan yang diambil
 

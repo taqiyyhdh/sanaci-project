@@ -159,7 +159,7 @@ export default function Viewer3D({
   const thetaStart = hasHandle ? MUG_THETA_START : TUMBLER_THETA_START;
 
   return (
-    <div className="aspect-square w-full overflow-hidden rounded-xl border border-line bg-white">
+    <div className="aspect-square w-full overflow-hidden rounded-lg bg-soft">
       <Canvas
         camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
         dpr={[1, 2]}
