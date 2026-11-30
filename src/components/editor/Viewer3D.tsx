@@ -22,6 +22,13 @@ const SEGMENTS = 64; // kehalusan keliling silinder
 // untuk keempat sudut gambar preview yang dikirim ke admin.
 const CAMERA_POSITION = [0, 1, 6] as const;
 
+// Intensitas cahaya. three.js (sejak r155) memakai satuan cahaya fisik:
+// permukaan putih hanya menerima sekitar 1/π dari intensitas lampu,
+// jadi nilai kecil (misalnya 0.4) membuat gelas putih tampak abu-abu.
+// Naikkan jika gelas masih abu-abu; turunkan jika foto tampak terlalu terang.
+const AMBIENT_INTENSITY = 2; // cahaya rata dari segala arah (semula 0.4)
+const KEY_LIGHT_INTENSITY = 1.5; // lampu utama dari kanan atas depan (semula 1)
+
 // Area cetak sedikit lebih besar dari badan agar tidak bertumpuk (PRD bagian 4)
 const PRINT_RADIUS_SCALE = 1.002;
 
@@ -158,9 +165,12 @@ export default function Viewer3D({
         dpr={[1, 2]}
         frameloop="demand" // gambar ulang hanya saat ada perubahan (hemat baterai)
         gl={{ preserveDrawingBuffer: true }} // agar screenshot (Langkah 10) tidak hitam
+        // Tanpa tone mapping: bawaan R3F (ACES Filmic) meredupkan warna terang,
+        // sehingga gelas putih tampak abu-abu dan foto ikut pudar
+        flat
       >
-        <ambientLight intensity={0.4} />
-        <directionalLight position={[3, 5, 4]} intensity={1} />
+        <ambientLight intensity={AMBIENT_INTENSITY} />
+        <directionalLight position={[3, 5, 4]} intensity={KEY_LIGHT_INTENSITY} />
 
         {/* Pantulan studio buatan sendiri; tanpa preset agar tidak mengunduh file HDR */}
         <Environment resolution={256}>
