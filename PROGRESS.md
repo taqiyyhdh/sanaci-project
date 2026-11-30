@@ -1,6 +1,6 @@
 # PROGRESS.md
 
-Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah dan Definition of Done).
+Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah dan Definition of Done). Acuan tampilan Fase UI: `design/DESIGN.md`.
 
 ## Cara memakai
 
@@ -15,10 +15,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
+| UI. Tampilan baru Sanaci Project | 13-17 | Belum mulai |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: **perubahan UI** (header, katalog, footer, studio/editor). Perbarui PRD bagian 7 dulu dengan palet dan desain dari Claude Design, lalu kerjakan bertahap: token warna dan font → header dan footer → katalog → studio.
+Langkah berikutnya: **Langkah 13 (token, font, dan logo)** di branch `feat/ui-baru`. PRD sudah diperbarui ke v6.3 dan acuan tampilan ada di `design/DESIGN.md`. Urutan: token → header dan footer → katalog → tata letak studio → drawer form.
 
 ---
 
@@ -212,9 +213,71 @@ Catatan:
 
 ---
 
+## Fase UI: Tampilan baru Sanaci Project
+
+Acuan: `design/DESIGN.md` dan gambar di `design/`. Branch: `feat/ui-baru`. Definition of Done lengkap di PRD bagian 8.
+
+### Langkah 13: Token, font, dan logo
+- [ ] Semua token `DESIGN.md` bagian 1 ada di `@theme` dengan nilai persis
+- [ ] Tidak ada warna pink lama di kode; hex hanya di `globals.css` dan `theme.ts`
+- [ ] Garis seleksi Fabric hijau; latar file cetak tetap putih
+- [ ] Poppins 700 dan Inter 600 termuat
+- [ ] Logo `public/images/logo-sanaci.jpg` ada
+- [ ] `tsc`, lint, dan build lolos
+- [ ] Semua halaman tampil dengan palet baru (dicek pengguna)
+
+Catatan:
+
+### Langkah 14: Header dan footer
+- [ ] Header katalog sesuai `DESIGN.md` bagian 4 (dicek pengguna di 1280 px dan 360 px)
+- [ ] Header studio sesuai `DESIGN.md` bagian 5.1; tombol kembali menuju `/`, minimal 44 px (dicek pengguna)
+- [ ] Logo dan nama toko di header menuju `/`
+- [ ] Footer hanya tampil di katalog
+- [ ] Navbar `[NAMA TOKO]` dilepas dari `layout.tsx`; tidak ada header ganda
+- [ ] Judul tab browser "Sanaci Project"
+- [ ] Halaman "Produk tidak ditemukan." memakai header dan footer katalog serta tombol "Kembali ke katalog" menuju `/`
+
+Catatan:
+
+### Langkah 15: Katalog
+- [ ] Hero, tiga langkah, dan grid produk sesuai `katalog-desktop.png` dan `katalog-hp.png` (dicek pengguna)
+- [ ] Harga memakai `formatRupiah` (`Rp85.000`)
+- [ ] "Desain Sekarang" tetap menuju `/editor/[id]`; "Lihat produk" menggulir ke daftar produk
+- [ ] `id` tidak dikenal tetap menampilkan "Produk tidak ditemukan."
+
+Catatan:
+
+### Langkah 16: Tata letak studio
+- [ ] Studio sesuai `studio-desktop.png` di 1280 px, kecuali kartu harga (Langkah 17) (dicek pengguna)
+- [ ] Studio sesuai `studio-hp.png` di 360 px, kecuali bar bawah (Langkah 17) (dicek pengguna)
+- [ ] Kartu Foto Anda di bawah kanvas; Preview 3D persegi dan menempel saat digulir (dicek pengguna)
+- [ ] Toolbar berurutan Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus); fungsinya tetap
+- [ ] Tombol "Hapus" di bawah tiap thumbnail (44 px, `aria-label="Hapus foto {n}"`); thumbnail tanpa garis tepi khusus
+- [ ] Form pesanan dan "Kirim ke WA" sementara di bawah kartu Foto Anda, tidak menempel, dan tetap berfungsi (dicek pengguna)
+- [ ] Tampilan kanvas kosong muncul dan hilang dengan benar (dicek pengguna)
+- [ ] Tab Desain/Preview 3D tetap tidak meng-unmount kanvas dan 3D
+- [ ] Fungsi Langkah 5-8 (galeri, kanvas, undo, sinkron 3D) tetap berjalan (dicek pengguna)
+
+Catatan:
+
+### Langkah 17: Drawer form pesanan
+- [ ] "Pesan sekarang" membuka drawer (desktop) dan bottom sheet (HP); nonaktif saat kanvas kosong (dicek pengguna)
+- [ ] Tertutup lewat ×, lapisan gelap, Esc, dan "Ubah desain"; tidak bisa ditutup saat proses kirim
+- [ ] Isian tetap ada setelah drawer ditutup dan dibuka lagi (dicek pengguna)
+- [ ] Stepper jumlah membatasi 1-100; validasi form tidak berubah
+- [ ] Fokus masuk ke drawer saat dibuka dan kembali ke "Pesan sekarang" saat ditutup
+- [ ] Di HP, tombol "Kirim ke WA" tetap terlihat saat keyboard muncul (dicek pengguna di HP asli)
+- [ ] Alur Kirim ke WA tetap sesuai DoD Langkah 10-11 (dicek pengguna)
+- [ ] Diuji di URL preview Vercel dari branch `feat/ui-baru` di HP asli (dicek pengguna)
+
+Catatan:
+
+---
+
 ## Masalah terbuka
 
-- Perubahan desain katalog ditunda oleh pengguna. Jika keluar dari PRD bagian 7, perbarui PRD dulu.
+- Vercel Cron Jobs berstatus "legacy" dan diganti fitur Schedules. Cron `/api/cleanup` masih berjalan; migrasi ke Schedules jadi tugas terpisah setelah Fase UI.
+- Peringatan LCP `tumbler-sakura.jpg` (Langkah 12): ditangani di Langkah 15 dengan `loading="eager"` pada foto kartu produk.
 
 ## Keputusan yang diambil
 
@@ -223,3 +286,5 @@ Catatan:
 - Versi dikunci persis; `.npmrc` `save-exact=true`.
 - Preview mockup empat sudut (permintaan pengguna setelah Langkah 11; PRD bagian 8 Langkah 10, bagian 9, dan bagian 10 diperbarui). `preview-mockup.png` = grid 2x2, 2048x2048 (kotak 1024; turun ke 768 jika > 5 MB): Depan | Kanan / Belakang | Kiri, masing-masing berlabel. Kamera di 0/90/180/270 derajat sumbu Y dengan jarak dan tinggi `CAMERA_POSITION` [0, 1, 6] di `Viewer3D.tsx`, menghadap pusat; tidak bergantung sudut pandang pelanggan, lalu posisi kamera dikembalikan. "Kanan" (kamera di +X) memperlihatkan gagang mug. Warna gambar di `PREVIEW_THEME` (`src/constants/theme.ts`). API, nama file, dan bucket tidak berubah. Halaman viewer 3D interaktif untuk admin (pilihan 3) belum dikerjakan; kandidat roadmap. Diuji agen: `tsc`, lint, build. Pengguna mengonfirmasi keempat sudut tampil benar.
 - Gelas 3D putih (perbaikan setelah deploy, di branch `fix/gelas-putih`). Gelas sempat tampak abu-abu walau `SCENE_THEME.body` = `#ffffff`. Dua penyebab: tone mapping bawaan R3F (ACES Filmic) meredupkan warna terang, dan cahaya terlalu lemah untuk satuan cahaya fisik three.js (sejak r155, permukaan putih menerima sekitar 1/π intensitas lampu). Perbaikan di `Viewer3D.tsx`: prop `flat` pada `<Canvas>` (tanpa tone mapping) dan konstanta `AMBIENT_INTENSITY` 0.4 → 2, `KEY_LIGHT_INTENSITY` 1 → 1.5. `flat` saja belum cukup; baru putih setelah cahaya dinaikkan (dicek pengguna di `npm run dev`). Gambar preview 4 sudut memakai renderer yang sama. Diuji agen: `tsc`, lint, build lolos. Branch dipakai karena `main` sudah ter-deploy; cek URL preview Vercel sebelum merge.
+- Desain baru (setelah MVP, v6.3 PRD): identitas Sanaci Project dengan palet hijau tua #0A341B, hijau #2C6443, krem #F6F7EC, dan aksen emas champagne #C9A86A (teks emas di latar terang #8A6A2F). Nama token lama dipertahankan, hanya nilainya diganti, ditambah token baru. Tampilan diatur `design/DESIGN.md`; PRD bagian 7 hanya memegang teks. Prototipe dibuat dan disetujui pengguna di Claude Design (kanvas "Prototipe UI Sanaci - Versi 4").
+- Form pesanan dipindah ke drawer (desktop) dan bottom sheet (HP) yang dibuka tombol "Pesan sekarang". Tombol "Kirim ke WA" ada di dalam drawer dan tidak lagi menempel di bawah layar HP; yang menempel adalah bar "Pesan sekarang".

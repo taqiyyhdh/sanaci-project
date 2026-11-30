@@ -5,7 +5,9 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 ## Sumber kebenaran
 
 - Baca `PRD.md` sebelum mengerjakan apa pun. Jika PRD dan kode bertentangan, tanyakan ke pengguna; jangan memilih sendiri.
-- Cakupan MVP: Fase 1-3 (Langkah 1-12 di PRD bagian 8).
+- Tampilan (warna, font, tata letak, perilaku komponen UI) mengikuti `design/DESIGN.md` dan gambar di folder `design/`. Isi dan aturan (teks antarmuka, pesan galat, validasi, alur, format WhatsApp) mengikuti `PRD.md`. Jika bertentangan soal tampilan, `DESIGN.md` yang berlaku; soal teks dan aturan, `PRD.md`. Jika ragu, tanyakan.
+- Gambar di `design/` menunjukkan tata letak. Ambil nilai pasti (warna, ukuran, jarak) dari `DESIGN.md`, jangan ditebak dari gambar.
+- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy) dan Fase UI (Langkah 13-17) di PRD bagian 8.
 - Di luar cakupan, jangan dibuat: login, register, member, poin, pembayaran, ongkir, dashboard admin (PRD bagian 16).
 
 ## Cara kerja
@@ -16,6 +18,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Langkah dianggap selesai hanya jika semua kriteria "Definition of Done" langkah itu (PRD bagian 8) terpenuhi. Di akhir, laporkan tiap kriteria: lolos, belum lolos, atau perlu dicek pengguna.
 - Jangan menambah fitur, paket, atau file di luar langkah yang diminta. Jangan mengubah struktur folder (PRD bagian 5) tanpa bertanya.
 - Jangan menjalankan `git commit` atau `git push` kecuali diminta. Di akhir langkah, sarankan satu pesan commit.
+- Fase UI dikerjakan di branch `feat/ui-baru` yang dibuat pengguna. Jangan merge ke `main`; pengguna yang melakukannya setelah mengecek URL preview Vercel.
 - Format pesan commit: `tipe: ringkasan singkat`, misalnya `feat: tambah galeri foto dengan validasi`. Tanpa nomor langkah dan tanpa tanda kurung.
   - Tipe: `feat` (fitur baru), `fix` (perbaikan), `docs` (PRD, CLAUDE.md, PROGRESS.md), `chore` (konfigurasi dan dependensi), `refactor` (merapikan kode tanpa mengubah perilaku).
   - Ringkasan: bahasa Indonesia, kalimat perintah, maksimal sekitar 70 karakter, tanpa titik di akhir.
@@ -59,10 +62,12 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Upload: browser TIDAK menulis ke Storage secara langsung. Alurnya `POST /api/upload-url` (server membuat signed upload URL), lalu browser memanggil `uploadToSignedUrl`. Kontrak endpoint ada di PRD bagian 6.
 - Jangan membuat endpoint yang menerima file gambar lewat body request fungsi Vercel (batas sekitar 4,5 MB).
 - Batas input: maksimal 5 foto, 3 MB per file, format png/jpg/jpeg/webp. Batas output: 5 MB per file. Periksa di browser DAN di server.
-- Teks antarmuka, warna, dan tata letak mengikuti PRD bagian 7 (bahasa Indonesia, menyapa dengan "Anda"). Jangan mengarang desain di luar bagian itu.
-- Warna didefinisikan sebagai token tema Tailwind sesuai tabel PRD bagian 7 (kolom "Nama token"). Jangan menulis kode hex langsung di komponen; pakai nama token (`bg-primary`, `text-muted`).
+- Teks antarmuka mengikuti PRD bagian 7 (bahasa Indonesia, menyapa dengan "Anda"). Warna, font, dan tata letak mengikuti `design/DESIGN.md`. Jangan mengarang desain di luar keduanya.
+- Warna didefinisikan sebagai token tema Tailwind di blok `@theme` pada `src/app/globals.css`, sesuai tabel `DESIGN.md` bagian 1. Jangan menulis kode hex langsung di komponen; pakai nama token (`bg-primary`, `text-muted`, `bg-brand/50`). Teks putih boleh `text-white`.
 - Warna di kanvas Fabric.js dan scene 3D disimpan di satu file konstanta tema, bukan tersebar di komponen. Latar kanvas ekspor file cetak tetap putih atau transparan dan tidak mengikuti palet situs.
 - Hanya tema terang. Hapus gaya mode gelap bawaan template `create-next-app` (blok `prefers-color-scheme: dark`).
+- Perubahan tampilan tidak boleh mengubah logika: validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tetap sama (`DESIGN.md` bagian 8). Jika perubahan tampilan ternyata butuh mengubah logika, berhenti dan tanyakan.
+- Di HP, panel tab "Desain" dan "Preview 3D" disembunyikan dengan CSS, tidak di-unmount. `Canvas2D` dan `Viewer3D` juga tidak boleh di-unmount saat drawer form terbuka.
 - Foto katalog: `public/images/{id}.jpg`, sama dengan id produk (`tumbler-sakura.jpg`, `mug-keramik.jpg`).
 - Form pesanan dan format pesan WhatsApp (termasuk harga satuan dan total, format `Intl.NumberFormat('id-ID')`) mengikuti PRD bagian 9.
 - MVP TIDAK memakai batas frekuensi upload (tanpa Upstash dan tanpa galat 429). Jangan menambahkannya.
@@ -79,11 +84,12 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 
 - Uji dengan berkas di `test-assets/` (PRD bagian 14).
 - Kamu tidak bisa melihat hasil 3D di layar. Untuk hal visual (foto tidak melar, gagang mug pas, tampilan di HP), katakan jelas bahwa pengguna perlu memeriksa; jangan menyatakan "sudah benar".
+- Untuk langkah Fase UI, bandingkan hasil dengan gambar di `design/` dan sebutkan bagian yang perlu dicek pengguna di 1280 px dan 360 px.
 - Jalankan `npx tsc --noEmit` dan lint sebelum menyatakan sebuah langkah selesai.
 
 ## Jangan
 
 - Membuat fitur Fase 4 ke atas.
-- Menambah library di luar PRD tanpa izin pengguna.
+- Menambah library di luar PRD tanpa izin pengguna, termasuk library ikon, animasi, atau komponen dialog/drawer.
 - Mengubah atau menghapus file yang tidak terkait dengan langkah yang sedang dikerjakan.
 - Memakai `any` berlebihan atau `// @ts-ignore` tanpa alasan tertulis.
