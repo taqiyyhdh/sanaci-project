@@ -15,11 +15,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13 selesai) |
+| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13-14 selesai) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: **Langkah 14 (header dan footer)** di branch `feat/ui-baru`, setelah pengguna mengecek palet Langkah 13. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer → katalog → tata letak studio → drawer form.
+Langkah berikutnya: **Langkah 15 (katalog)** di branch `feat/ui-baru`. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer (selesai) → katalog → tata letak studio → drawer form.
 
 ---
 
@@ -234,15 +234,24 @@ Catatan:
 - Peringatan `next/font` "Failed to download Poppins" sempat muncul di dev setelah berat 700 ditambah: gangguan jaringan sesaat (Google Fonts bisa dijangkau saat dites, build berhasil mengunduh). Hilang setelah `npm run dev` di-restart. Jika sering terulang, opsi permanen: `next/font/local` (perlu izin pengguna).
 
 ### Langkah 14: Header dan footer
-- [ ] Header katalog sesuai `DESIGN.md` bagian 4 (dicek pengguna di 1280 px dan 360 px)
-- [ ] Header studio sesuai `DESIGN.md` bagian 5.1; tombol kembali menuju `/`, minimal 44 px (dicek pengguna)
-- [ ] Logo dan nama toko di header menuju `/`
-- [ ] Footer hanya tampil di katalog
-- [ ] Navbar `[NAMA TOKO]` dilepas dari `layout.tsx`; tidak ada header ganda
-- [ ] Judul tab browser "Sanaci Project"
-- [ ] Halaman "Produk tidak ditemukan." memakai header dan footer katalog serta tombol "Kembali ke katalog" menuju `/`
+- [x] Header katalog sesuai `DESIGN.md` bagian 4 (dicek pengguna di 1280 px dan 360 px)
+- [x] Header studio sesuai `DESIGN.md` bagian 5.1; tombol kembali menuju `/`, minimal 44 px (dicek pengguna)
+- [x] Logo dan nama toko di header menuju `/`
+- [x] Footer hanya tampil di katalog
+- [x] Navbar `[NAMA TOKO]` dilepas dari `layout.tsx`; tidak ada header ganda
+- [x] Judul tab browser "Sanaci Project"
+- [x] Halaman "Produk tidak ditemukan." memakai header dan footer katalog serta tombol "Kembali ke katalog" menuju `/`
 
 Catatan:
+- File baru (disetujui lewat DESIGN.md bagian 7): `src/components/layout/SiteHeader.tsx`, `src/components/layout/SiteFooter.tsx`, `src/components/editor/StudioHeader.tsx` (ketiganya server component, tanpa `'use client'`).
+- `layout.tsx`: navbar dan impor `Link` dihapus, `metadata.title` = "Sanaci Project". Header kini dipasang per halaman.
+- Titik pecah: header dan footer katalog berganti di 768 px (`md`), sesuai aturan katalog DESIGN.md bagian 4. Header studio berganti di 1024 px (`lg`), sama dengan batas desktop/HP studio.
+- Tombol kembali studio dibuat dua tautan: versi ikon (`lg:hidden`, `aria-label="Kembali ke katalog"`, 44x44 px) dan versi teks "← Katalog" (`hidden lg:flex`, tinggi 44 px), karena `aria-label` tidak bisa diatur per lebar layar. Nama produk di header adalah `<h1>` halaman studio (dengan `truncate` untuk nama panjang di HP). `<h1>` lama di `main` dihapus.
+- Logo memakai `next/image` dengan `loading="eager"` (Next 16: `priority` sudah usang, diganti `preload`/`loading`).
+- `main` studio kini `max-w-[1200px] px-4 lg:px-8 py-6`. Isi katalog dan `EditorWorkspace` tidak diubah (Langkah 15 dan 16).
+- Halaman "Produk tidak ditemukan." tetap HTTP 200 (tidak memakai `notFound()`), supaya perilaku lama tidak berubah.
+- Diuji agen: `tsc`, lint, build lolos; tidak ada hex di komponen. Di `next start`: keempat halaman HTTP 200, judul "Sanaci Project", tepat satu `<header>` per halaman, tanpa teks `[NAMA TOKO]`; footer ada di `/` dan `/editor/xyz`, tidak ada di dua halaman editor; `/editor/xyz` memuat "Produk tidak ditemukan." dan tombol "Kembali ke katalog"; semua tautan logo, nama toko, dan tombol kembali menuju `/`.
+- Pengguna mengonfirmasi header katalog, header studio, dan footer sesuai gambar `design/` di 1280 px dan 360 px.
 
 ### Langkah 15: Katalog
 - [ ] Hero, tiga langkah, dan grid produk sesuai `katalog-desktop.png` dan `katalog-hp.png` (dicek pengguna)
