@@ -1,42 +1,57 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/constants/products";
-
-// Format Rupiah, misalnya 85000 -> "Rp 85.000"
-const rupiah = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
+import { formatRupiah } from "@/utils/whatsappGenerator";
 
 type ProductCardProps = {
   product: Product;
+  /** true untuk foto yang langsung terlihat (dua kartu pertama), agar tidak ditunda */
+  eager?: boolean;
 };
 
-export default function ProductCard({ product }: ProductCardProps) {
+// Keterangan area cetak dari data produk, tanpa menambah field baru
+function printDescription(product: Product): string {
+  return product.hasHandle
+    ? `Cetak ${product.printArcDeg} derajat, bebas gagang`
+    : `Cetak keliling ${product.printArcDeg} derajat`;
+}
+
+// Kartu produk katalog (DESIGN.md bagian 4.3)
+export default function ProductCard({ product, eager = false }: ProductCardProps) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
+    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
       {/* Foto katalog: public/images/{id}.jpg */}
-      <div className="relative aspect-square">
+      <div className="relative aspect-square bg-soft">
         <Image
           src={`/images/${product.id}.jpg`}
           alt={product.name}
           fill
-          sizes="(min-width: 768px) 50vw, 100vw"
+          loading={eager ? "eager" : "lazy"}
+          sizes="(min-width: 768px) 280px, 50vw"
           className="object-cover"
         />
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <h2 className="font-heading text-lg">{product.name}</h2>
-        <p className="text-muted">{rupiah.format(product.price)}</p>
+      <div className="flex flex-1 flex-col gap-1 p-3 md:p-4">
+        <h3 className="font-heading font-semibold md:text-lg">{product.name}</h3>
+        {/* Keterangan disembunyikan di HP */}
+        <p className="hidden text-[13px] text-muted md:block">
+          {printDescription(product)}
+        </p>
+        <p className="font-semibold text-accent-strong md:text-lg">
+          {formatRupiah(product.price)}
+        </p>
 
-        <Link
-          href={`/editor/${product.id}`}
-          className="mt-auto flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-medium text-white hover:bg-primary-hover"
-        >
-          Desain Sekarang
-        </Link>
+        {/* mt-auto: tombol menempel di dasar kartu walau nama produk beda panjang */}
+        <div className="mt-auto pt-2 md:pt-3">
+          <Link
+            href={`/editor/${product.id}`}
+            className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-white hover:bg-primary-hover"
+          >
+            <span className="md:hidden">Desain</span>
+            <span className="hidden md:inline">Desain Sekarang</span>
+          </Link>
+        </div>
       </div>
     </article>
   );

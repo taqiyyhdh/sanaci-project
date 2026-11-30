@@ -15,11 +15,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13-14 selesai) |
+| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13-15 selesai) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: **Langkah 15 (katalog)** di branch `feat/ui-baru`. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer (selesai) → katalog → tata letak studio → drawer form.
+Langkah berikutnya: **Langkah 16 (tata letak studio)** di branch `feat/ui-baru`. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer (selesai) → katalog (selesai) → tata letak studio → drawer form.
 
 ---
 
@@ -254,12 +254,19 @@ Catatan:
 - Pengguna mengonfirmasi header katalog, header studio, dan footer sesuai gambar `design/` di 1280 px dan 360 px.
 
 ### Langkah 15: Katalog
-- [ ] Hero, tiga langkah, dan grid produk sesuai `katalog-desktop.png` dan `katalog-hp.png` (dicek pengguna)
-- [ ] Harga memakai `formatRupiah` (`Rp85.000`)
-- [ ] "Desain Sekarang" tetap menuju `/editor/[id]`; "Lihat produk" menggulir ke daftar produk
-- [ ] `id` tidak dikenal tetap menampilkan "Produk tidak ditemukan."
+- [x] Hero, tiga langkah, dan grid produk sesuai `katalog-desktop.png` dan `katalog-hp.png` (dicek pengguna)
+- [x] Harga memakai `formatRupiah` (`Rp85.000`)
+- [x] "Desain Sekarang" tetap menuju `/editor/[id]`; "Lihat produk" menggulir ke daftar produk (tautan `#produk` diperiksa di HTML; guliran dicek pengguna)
+- [x] `id` tidak dikenal tetap menampilkan "Produk tidak ditemukan."
 
 Catatan:
+- File diubah: `src/app/page.tsx` (hero, tiga langkah, daftar produk) dan `src/components/catalog/ProductCard.tsx`. Tidak ada file baru; `products.ts` dan `whatsappGenerator.ts` tidak diubah.
+- Titik pecah katalog 768 px (`md`), sama dengan header/footer. Di bawahnya: tombol "Lihat produk" disembunyikan, tiga langkah jadi 3 kotak sejajar dengan label pendek, grid 2 kolom jarak 12 px, keterangan kartu disembunyikan, tombol "Desain". Di atasnya: hero 2 kolom, langkah tersusun ke bawah, grid `auto-fill minmax(240px, 1fr)` jarak 20 px, tombol "Desain Sekarang".
+- Label pendek/panjang (langkah dan tombol kartu) ditulis sebagai dua `<span>` yang disembunyikan bergantian dengan CSS.
+- Kartu: harga dari `formatRupiah` (`Rp85.000`, sama dengan pesan WhatsApp); formatter lokal "Rp 85.000" dihapus. Keterangan dari `hasHandle` + `printArcDeg`. Nama produk kini `<h3>` (di bawah `<h2>` "Pilih produk"). Tombol dibungkus `div` `mt-auto` agar tetap di dasar kartu.
+- Prop baru `eager` di `ProductCard`: dua kartu pertama memakai `loading="eager"` (menyelesaikan peringatan LCP Langkah 12).
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Di `next start`: `/` HTTP 200, semua teks PRD bagian 7 untuk beranda ada (eyebrow, judul, kalimat, "Lihat produk" `href="#produk"`, label langkah pendek dan panjang, "Pilih produk", "2 produk", kedua keterangan cetak); harga `Rp85.000`/`Rp45.000`, tidak ada "Rp 85.000"; tautan `/editor/tumbler-sakura` dan `/editor/mug-keramik`; kedua foto `loading="eager"`; `/editor/xyz` tetap "Produk tidak ditemukan.". Server uji dijalankan dengan `timeout 60` (mematikan proses lewat PowerShell ditolak izin auto mode).
+- Pengguna mengonfirmasi katalog sesuai `katalog-desktop.png` dan `katalog-hp.png` di 1280 px dan 360 px, termasuk guliran "Lihat produk".
 
 ### Langkah 16: Tata letak studio
 - [ ] Studio sesuai `studio-desktop.png` di 1280 px, kecuali kartu harga (Langkah 17) (dicek pengguna)
@@ -291,7 +298,6 @@ Catatan:
 ## Masalah terbuka
 
 - Vercel Cron Jobs berstatus "legacy" dan diganti fitur Schedules. Cron `/api/cleanup` masih berjalan; migrasi ke Schedules jadi tugas terpisah setelah Fase UI.
-- Peringatan LCP `tumbler-sakura.jpg` (Langkah 12): ditangani di Langkah 15 dengan `loading="eager"` pada foto kartu produk.
 
 ## Keputusan yang diambil
 
