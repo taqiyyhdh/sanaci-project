@@ -15,11 +15,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Belum mulai |
+| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13 selesai) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: **Langkah 13 (token, font, dan logo)** di branch `feat/ui-baru`. PRD sudah diperbarui ke v6.3 dan acuan tampilan ada di `design/DESIGN.md`. Urutan: token → header dan footer → katalog → tata letak studio → drawer form.
+Langkah berikutnya: **Langkah 14 (header dan footer)** di branch `feat/ui-baru`, setelah pengguna mengecek palet Langkah 13. Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer → katalog → tata letak studio → drawer form.
 
 ---
 
@@ -218,15 +218,20 @@ Catatan:
 Acuan: `design/DESIGN.md` dan gambar di `design/`. Branch: `feat/ui-baru`. Definition of Done lengkap di PRD bagian 8.
 
 ### Langkah 13: Token, font, dan logo
-- [ ] Semua token `DESIGN.md` bagian 1 ada di `@theme` dengan nilai persis
-- [ ] Tidak ada warna pink lama di kode; hex hanya di `globals.css` dan `theme.ts`
-- [ ] Garis seleksi Fabric hijau; latar file cetak tetap putih
-- [ ] Poppins 700 dan Inter 600 termuat
-- [ ] Logo `public/images/logo-sanaci.jpg` ada
-- [ ] `tsc`, lint, dan build lolos
-- [ ] Semua halaman tampil dengan palet baru (dicek pengguna)
+- [x] Semua token `DESIGN.md` bagian 1 ada di `@theme` dengan nilai persis
+- [x] Tidak ada warna pink lama di kode; hex hanya di `globals.css` dan `theme.ts`
+- [x] Garis seleksi Fabric hijau; latar file cetak tetap putih (diperiksa di kode; tampilan dicek pengguna)
+- [x] Poppins 700 dan Inter 600 termuat
+- [x] Logo `public/images/logo-sanaci.jpg` ada
+- [x] `tsc`, lint, dan build lolos
+- [x] Semua halaman tampil dengan palet baru (dicek pengguna)
 
 Catatan:
+- File diubah: `src/app/globals.css` (7 token lama diberi nilai baru, 10 token baru: `brand`, `brand-raised`, `on-brand-muted`, `accent`, `accent-strong`, `surface`, `soft`, `soft-strong`, `line-strong`, `error-soft`), `src/app/layout.tsx` (hanya berat font: Poppins 600/700, Inter 400/500/600), `src/constants/theme.ts` (`CANVAS_THEME.selection` #2C6443; `PREVIEW_THEME.divider` #DCE3D1 dan `labelText` #14261B; latar kanvas cetak dan `SCENE_THEME` tetap putih).
+- Nama token lama dipertahankan, jadi komponen lama otomatis hijau tanpa disentuh. Tata letak belum berubah (Langkah 14-17). Navbar `[NAMA TOKO]` dan judul tab masih lama (Langkah 14). Wadah `Viewer3D` masih `bg-white` (diganti `bg-soft` di Langkah 16).
+- Diuji agen: grep `src/` tanpa `#D6336C/#B02A5B/#FFF8FA/#F3D5DE`; hex hanya di `globals.css` dan `theme.ts`; 17 token di `@theme` sama persis dengan DESIGN.md bagian 1 (dibandingkan otomatis); CSS hasil build berisi `@font-face` Poppins 600/700 dan Inter 400/500/600; `tsc`, lint, build lolos; `next start`: `/`, `/editor/mug-keramik`, `/editor/tumbler-sakura`, `/editor/xyz` HTTP 200, `/editor/xyz` tetap "Produk tidak ditemukan.".
+- Pengguna mengonfirmasi di `npm run dev`: katalog dan studio hijau-krem tanpa pink, garis seleksi kanvas hijau, file cetak tetap putih, gambar preview 4 sudut bergaris hijau muda.
+- Peringatan `next/font` "Failed to download Poppins" sempat muncul di dev setelah berat 700 ditambah: gangguan jaringan sesaat (Google Fonts bisa dijangkau saat dites, build berhasil mengunduh). Hilang setelah `npm run dev` di-restart. Jika sering terulang, opsi permanen: `next/font/local` (perlu izin pengguna).
 
 ### Langkah 14: Header dan footer
 - [ ] Header katalog sesuai `DESIGN.md` bagian 4 (dicek pengguna di 1280 px dan 360 px)

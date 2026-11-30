@@ -1,18 +1,32 @@
 @import "tailwindcss";
 
 /*
- * Token tema (PRD bagian 7). Kode hex HANYA ditulis di sini.
+ * Token tema (design/DESIGN.md bagian 1). Kode hex HANYA ditulis di sini
+ * (dan di src/constants/theme.ts untuk Fabric dan 3D).
  * Komponen memakai nama token: bg-primary, text-muted, border-line, dst.
  * Hanya tema terang.
  */
 @theme {
-  --color-primary: #d6336c;
-  --color-primary-hover: #b02a5b;
-  --color-background: #fff8fa;
-  --color-foreground: #1f2937;
-  --color-muted: #6b7280;
-  --color-line: #f3d5de;
-  --color-error: #dc2626;
+  /* Token lama, nilai baru (nama tetap agar komponen lama ikut berubah) */
+  --color-primary: #2C6443; /* tombol utama, tab aktif */
+  --color-primary-hover: #245238; /* tombol utama saat hover/ditekan */
+  --color-background: #F6F7EC; /* latar halaman (krem) */
+  --color-foreground: #14261B; /* teks utama */
+  --color-muted: #56665B; /* teks keterangan */
+  --color-line: #DCE3D1; /* garis tepi kartu dan input */
+  --color-error: #B42318; /* teks galat, tombol Hapus */
+
+  /* Token baru */
+  --color-brand: #0A341B; /* header, hero, footer, bar bawah HP */
+  --color-brand-raised: #14482A; /* kotak di atas latar brand */
+  --color-on-brand-muted: #D3E0C8; /* teks sekunder di atas brand */
+  --color-accent: #C9A86A; /* emas champagne: aksen di atas brand */
+  --color-accent-strong: #8A6A2F; /* teks emas di atas latar terang */
+  --color-surface: #FFFFFF; /* kartu, drawer, input */
+  --color-soft: #E6EDDD; /* latar foto produk dan Preview 3D */
+  --color-soft-strong: #D3E0C8; /* placeholder foto, chip langkah selesai */
+  --color-line-strong: #A9C4A0; /* garis putus-putus area kanvas */
+  --color-error-soft: #F0C9C4; /* garis tepi tombol Hapus */
 }
 
 /* Font dari next/font (variabel dipasang di layout.tsx) */

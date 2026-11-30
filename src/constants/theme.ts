@@ -5,7 +5,7 @@ export const CANVAS_THEME = {
   // Latar kanvas = latar file cetak. Tetap putih, tidak mengikuti palet situs.
   background: "#ffffff",
   // Garis seleksi dan pegangan objek (sama dengan token primary)
-  selection: "#d6336c",
+  selection: "#2C6443",
   handleFill: "#ffffff",
 } as const;
 
@@ -18,7 +18,7 @@ export const SCENE_THEME = {
 // Gambar preview 3D empat sudut yang dikirim ke admin (canvasExport)
 export const PREVIEW_THEME = {
   background: "#ffffff", // latar gambar, tetap putih
-  divider: "#f3d5de", // garis antarkotak dan tepi label (sama dengan token line)
+  divider: "#DCE3D1", // garis antarkotak dan tepi label (sama dengan token line)
   labelBackground: "#ffffff",
-  labelText: "#1f2937", // teks label sudut (sama dengan token foreground)
+  labelText: "#14261B", // teks label sudut (sama dengan token foreground)
 } as const;
