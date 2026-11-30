@@ -18,7 +18,7 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: **perbaiki gelas 3D yang tampak abu-abu** (lihat "Masalah terbuka"), lalu perubahan UI (perbarui PRD bagian 7 dulu)
+Langkah berikutnya: **perubahan UI** (header, katalog, footer, studio/editor). Perbarui PRD bagian 7 dulu dengan palet dan desain dari Claude Design, lalu kerjakan bertahap: token warna dan font → header dan footer → katalog → studio.
 
 ---
 
@@ -215,7 +215,6 @@ Catatan:
 ## Masalah terbuka
 
 - Perubahan desain katalog ditunda oleh pengguna. Jika keluar dari PRD bagian 7, perbarui PRD dulu.
-- Gelas 3D tampak agak abu-abu walau `SCENE_THEME.body` = `#ffffff`. Penyebab utama: tone mapping bawaan R3F (ACES Filmic) meredupkan warna terang; ditambah bayangan dari pencahayaan. Usulan perbaikan: prop `flat` pada `<Canvas>` (tanpa tone mapping) dan/atau setel intensitas cahaya. Belum dikerjakan; menunggu keputusan pengguna.
 
 ## Keputusan yang diambil
 
@@ -223,3 +222,4 @@ Catatan:
 - React 19.3.0 dan tailwindcss 4.3.3 mengikuti versi bawaan `create-next-app@16.4.6`, tidak dinaikkan ke versi npm terbaru.
 - Versi dikunci persis; `.npmrc` `save-exact=true`.
 - Preview mockup empat sudut (permintaan pengguna setelah Langkah 11; PRD bagian 8 Langkah 10, bagian 9, dan bagian 10 diperbarui). `preview-mockup.png` = grid 2x2, 2048x2048 (kotak 1024; turun ke 768 jika > 5 MB): Depan | Kanan / Belakang | Kiri, masing-masing berlabel. Kamera di 0/90/180/270 derajat sumbu Y dengan jarak dan tinggi `CAMERA_POSITION` [0, 1, 6] di `Viewer3D.tsx`, menghadap pusat; tidak bergantung sudut pandang pelanggan, lalu posisi kamera dikembalikan. "Kanan" (kamera di +X) memperlihatkan gagang mug. Warna gambar di `PREVIEW_THEME` (`src/constants/theme.ts`). API, nama file, dan bucket tidak berubah. Halaman viewer 3D interaktif untuk admin (pilihan 3) belum dikerjakan; kandidat roadmap. Diuji agen: `tsc`, lint, build. Pengguna mengonfirmasi keempat sudut tampil benar.
+- Gelas 3D putih (perbaikan setelah deploy, di branch `fix/gelas-putih`). Gelas sempat tampak abu-abu walau `SCENE_THEME.body` = `#ffffff`. Dua penyebab: tone mapping bawaan R3F (ACES Filmic) meredupkan warna terang, dan cahaya terlalu lemah untuk satuan cahaya fisik three.js (sejak r155, permukaan putih menerima sekitar 1/π intensitas lampu). Perbaikan di `Viewer3D.tsx`: prop `flat` pada `<Canvas>` (tanpa tone mapping) dan konstanta `AMBIENT_INTENSITY` 0.4 → 2, `KEY_LIGHT_INTENSITY` 1 → 1.5. `flat` saja belum cukup; baru putih setelah cahaya dinaikkan (dicek pengguna di `npm run dev`). Gambar preview 4 sudut memakai renderer yang sama. Diuji agen: `tsc`, lint, build lolos. Branch dipakai karena `main` sudah ter-deploy; cek URL preview Vercel sebelum merge.
