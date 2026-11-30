@@ -11,6 +11,7 @@ import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 
 const MAX_UNDO = 20; // undo hingga 20 perubahan terakhir
 const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
+const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
 
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
@@ -205,6 +206,17 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     return exportCanvasPrint(canvas);
   }, []);
 
+  // Gambar kecil untuk ringkasan desain di drawer (Langkah 17).
+  // Garis seleksi tidak ikut (digambar di kanvas atas). Kosong jika kanvas belum siap.
+  const exportThumbnail = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || canvas.getWidth() === 0) return "";
+    return canvas.toDataURL({
+      format: "png",
+      multiplier: THUMBNAIL_WIDTH / canvas.getWidth(),
+    });
+  }, []);
+
   return {
     wrapperRef,
     addImage,
@@ -213,6 +225,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     sendToBack,
     undo,
     exportPrint,
+    exportThumbnail,
     hasSelection,
     canUndo,
     objectCount,

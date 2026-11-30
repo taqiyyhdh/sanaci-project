@@ -57,14 +57,39 @@ export function validateOrder(values: OrderValues): OrderErrors {
   return errors;
 }
 
+/**
+ * Nilai jumlah setelah tombol stepper ditekan (DESIGN.md bagian 6.2).
+ * Isian kosong atau tidak valid dianggap 1 lebih dulu, lalu ditambah/dikurangi
+ * dan dibatasi 1-100. Validasi form tetap memakai validateOrder.
+ */
+export function stepQuantity(current: string, delta: number): string {
+  const text = current.trim();
+  const value = Number(text);
+  const isValid =
+    /^\d+$/.test(text) && value >= QUANTITY_MIN && value <= QUANTITY_MAX;
+  const base = isValid ? value : QUANTITY_MIN;
+  const next = Math.min(QUANTITY_MAX, Math.max(QUANTITY_MIN, base + delta));
+  return String(next);
+}
+
 type OrderFormProps = {
   values: OrderValues;
   onChange: (values: OrderValues) => void;
   disabled?: boolean;
 };
 
+// Input 48 px, teks 16 px (mencegah zoom otomatis di iPhone), DESIGN.md bagian 3
 const inputClass =
-  "min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-foreground focus:border-primary focus:outline-none disabled:opacity-50";
+  "min-h-12 rounded-lg border bg-surface px-3 py-2 text-base text-foreground focus:border-primary focus:outline-none disabled:opacity-50";
+
+// Tombol − dan + pada stepper jumlah (48 px)
+const stepButtonClass =
+  "flex size-12 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-foreground enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-50";
+
+const labelClass = "mb-1 block text-sm font-medium";
+
+const QUANTITY_INPUT_CLASS =
+  "w-[72px] text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 export default function OrderForm({ values, onChange, disabled }: OrderFormProps) {
   const id = useId();
@@ -80,14 +105,15 @@ export default function OrderForm({ values, onChange, disabled }: OrderFormProps
   const visibleError = (field: keyof OrderValues) =>
     touched[field] ? errors[field] : undefined;
 
-  // Atribut aksesibilitas dan warna batas untuk tiap field
-  const fieldProps = (field: keyof OrderValues) => {
+  // Atribut aksesibilitas dan warna batas untuk tiap field.
+  // extraClass: lebar dan gaya tambahan (bawaan selebar form).
+  const fieldProps = (field: keyof OrderValues, extraClass = "w-full") => {
     const error = visibleError(field);
     return {
       id: `${id}-${field}`,
       "aria-invalid": error ? true : undefined,
       "aria-describedby": error ? `${id}-${field}-error` : undefined,
-      className: `${inputClass} ${error ? "border-error" : "border-line"}`,
+      className: `${inputClass} ${extraClass} ${error ? "border-error" : "border-line"}`,
       onBlur: () => touch(field),
       disabled,
     };
@@ -102,14 +128,18 @@ export default function OrderForm({ values, onChange, disabled }: OrderFormProps
     ) : null;
   };
 
+  const quantityNumber = Number(values.quantity);
+  const atMin = values.quantity.trim() !== "" && quantityNumber <= QUANTITY_MIN;
+  const atMax = quantityNumber >= QUANTITY_MAX;
+
   return (
     <form
-      className="flex flex-col gap-4 rounded-xl border border-line bg-white p-4"
+      className="flex flex-col gap-4"
       noValidate
       onSubmit={(event) => event.preventDefault()} // tombol kirim ada di luar form
     >
       <div>
-        <label htmlFor={`${id}-name`} className="mb-1 block font-medium">
+        <label htmlFor={`${id}-name`} className={labelClass}>
           Nama
         </label>
         <input
@@ -123,24 +153,50 @@ export default function OrderForm({ values, onChange, disabled }: OrderFormProps
       </div>
 
       <div>
-        <label htmlFor={`${id}-quantity`} className="mb-1 block font-medium">
+        <label htmlFor={`${id}-quantity`} className={labelClass}>
           Jumlah
         </label>
-        <input
-          {...fieldProps("quantity")}
-          type="number"
-          inputMode="numeric"
-          min={QUANTITY_MIN}
-          max={QUANTITY_MAX}
-          step={1}
-          value={values.quantity}
-          onChange={(event) => update("quantity", event.target.value)}
-        />
+        {/* Stepper: − [angka] +; angka tetap bisa diketik */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Kurangi jumlah"
+            onClick={() => update("quantity", stepQuantity(values.quantity, -1))}
+            disabled={disabled || atMin}
+            className={stepButtonClass}
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          {/* Lebar 72 px rata tengah; spinner bawaan browser disembunyikan */}
+          <input
+            {...fieldProps("quantity", QUANTITY_INPUT_CLASS)}
+            type="number"
+            inputMode="numeric"
+            min={QUANTITY_MIN}
+            max={QUANTITY_MAX}
+            step={1}
+            value={values.quantity}
+            onChange={(event) => update("quantity", event.target.value)}
+          />
+          <button
+            type="button"
+            aria-label="Tambah jumlah"
+            onClick={() => update("quantity", stepQuantity(values.quantity, 1))}
+            disabled={disabled || atMax}
+            className={stepButtonClass}
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
         {errorText("quantity")}
       </div>
 
       <div>
-        <label htmlFor={`${id}-note`} className="mb-1 block font-medium">
+        <label htmlFor={`${id}-note`} className={labelClass}>
           Catatan (opsional)
         </label>
         <textarea

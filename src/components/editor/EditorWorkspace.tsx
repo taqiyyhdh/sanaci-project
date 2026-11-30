@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 import EditorLayout from "@/components/editor/EditorLayout";
 import ImageGallery from "@/components/editor/ImageGallery";
+import OrderDrawer from "@/components/editor/OrderDrawer";
 import OrderForm, {
   INITIAL_ORDER,
   ORDER_MESSAGES,
@@ -20,10 +21,12 @@ import { uploadDesign } from "@/utils/uploadDesign";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
+  formatRupiah,
   getAdminNumber,
 } from "@/utils/whatsappGenerator";
 
-// Menghubungkan galeri, kanvas 2D, preview 3D, form, dan tombol kirim.
+// Menghubungkan galeri, kanvas 2D, preview 3D, kartu harga / bar bawah,
+// dan drawer form pesanan dengan tombol kirim.
 
 // Fabric.js hanya berjalan di browser (CLAUDE.md): tanpa SSR
 const Canvas2D = dynamic(() => import("@/components/editor/Canvas2D"), {
@@ -39,6 +42,10 @@ const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
 const LOADING_TEXT = "Sedang memproses desain Anda...";
 const UPLOAD_FAILED_TEXT =
   "Gagal mengirim desain. Periksa koneksi Anda lalu coba lagi.";
+const EMPTY_CANVAS_ORDER_HINT =
+  "Tambahkan minimal 1 foto ke kanvas untuk memesan.";
+const SHIPPING_NOTE =
+  "Belum termasuk ongkos kirim. Admin akan mengonfirmasi harga akhir di WhatsApp.";
 
 type SubmitStatus = "idle" | "processing" | "error" | "done";
 
@@ -62,6 +69,9 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   const [status, setStatus] = useState<SubmitStatus>("idle");
   // URL wa.me terakhir (untuk tombol cadangan "Buka WhatsApp")
   const [waUrl, setWaUrl] = useState<string | null>(null);
+  // Drawer form pesanan (Langkah 17)
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [thumbnailUrl, setThumbnailUrl] = useState("");
 
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
@@ -76,7 +86,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
     void canvasApiRef.current?.addImage(url);
   }, []);
 
-  const isFormValid = Object.keys(validateOrder(order)).length === 0;
+  const orderErrors = validateOrder(order);
+  const isFormValid = Object.keys(orderErrors).length === 0;
   const hasDesign = objectCount > 0;
   const isProcessing = status === "processing";
   const canSubmit = isFormValid && hasDesign && !isProcessing;
@@ -88,6 +99,22 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
     : !isFormValid
       ? "Lengkapi form pesanan terlebih dahulu."
       : undefined;
+
+  // Total di kaki drawer; "-" selama jumlah belum valid
+  const quantity = orderErrors.quantity ? null : Number(order.quantity);
+  const unitPriceText = formatRupiah(product.price);
+  const totalText =
+    quantity === null ? "-" : formatRupiah(product.price * quantity);
+
+  // Buka drawer: buat thumbnail ringkasan dari kanvas saat itu
+  const openDrawer = () => {
+    setThumbnailUrl(canvasApiRef.current?.exportThumbnail() ?? "");
+    setDrawerOpen(true);
+  };
+  // Tidak bisa ditutup selama proses kirim
+  const closeDrawer = () => {
+    if (!isProcessing) setDrawerOpen(false);
+  };
 
   // Ekspor dua gambar, unggah, lalu buka WhatsApp.
   // Dipakai juga oleh tombol "Coba lagi".
@@ -177,21 +204,117 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
           </div>
         }
         gallery={<ImageGallery onSelect={handleSelectPhoto} />}
+        priceCard={
+          // Kartu harga (desktop), DESIGN.md bagian 5.2
+          <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-muted">Harga per pcs</p>
+              <p className="font-heading text-xl font-semibold text-accent-strong">
+                {unitPriceText}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openDrawer}
+              disabled={!hasDesign}
+              aria-describedby={hasDesign ? undefined : "order-open-hint"}
+              className="min-h-[52px] w-full rounded-lg bg-primary px-4 font-semibold text-white enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+            >
+              Pesan sekarang →
+            </button>
+            {!hasDesign && (
+              <p id="order-open-hint" className="-mt-2 text-[13px] text-muted">
+                {EMPTY_CANVAS_ORDER_HINT}
+              </p>
+            )}
+          </div>
+        }
+        bottomBar={
+          // Bar bawah menempel (HP), DESIGN.md bagian 5.3. Tanpa teks tambahan
+          // saat nonaktif; petunjuk kanvas kosong sudah menjelaskan.
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t-2 border-accent bg-brand px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+            <div>
+              <p className="text-xs text-accent">Harga per pcs</p>
+              <p className="font-heading text-lg font-semibold text-white">
+                {unitPriceText}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openDrawer}
+              disabled={!hasDesign}
+              className="min-h-[52px] flex-1 rounded-lg bg-accent px-4 font-semibold text-brand disabled:cursor-not-allowed disabled:bg-brand-raised disabled:text-on-brand-muted"
+            >
+              Pesan sekarang
+            </button>
+          </div>
+        }
+      />
+
+      <OrderDrawer
+        open={drawerOpen}
+        onClose={closeDrawer}
+        locked={isProcessing}
+        productName={product.name}
+        photoCount={objectCount}
+        thumbnailUrl={thumbnailUrl}
+        canvasWidth={product.canvasWidth}
+        canvasHeight={product.canvasHeight}
         form={
-          <div className="flex flex-col gap-4">
-            <OrderForm values={order} onChange={setOrder} disabled={isProcessing} />
+          <OrderForm values={order} onChange={setOrder} disabled={isProcessing} />
+        }
+        footer={
+          <div className="flex flex-col gap-3">
+            {/* Desktop: rincian harga, total, tombol, catatan ongkos kirim */}
+            <div className="hidden flex-col gap-3 lg:flex">
+              <div className="flex justify-between gap-3 text-sm text-muted">
+                <span>
+                  {unitPriceText} x {quantity ?? "-"}
+                </span>
+                <span>{totalText}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold">Total</span>
+                <span className="font-heading text-xl font-semibold text-accent-strong">
+                  {totalText}
+                </span>
+              </div>
+              <WhatsAppButton
+                disabled={!canSubmit}
+                onClick={() => void handleSubmit()}
+                hint={isProcessing ? undefined : hint}
+              />
+              <p className="text-xs text-muted">{SHIPPING_NOTE}</p>
+            </div>
+
+            {/* HP: satu baris total + tombol (catatan ongkos kirim ada di badan) */}
+            <div className="flex items-start gap-4 lg:hidden">
+              <div className="flex min-h-[52px] flex-col justify-center">
+                <span className="text-xs text-muted">Total</span>
+                <span className="font-heading font-semibold text-accent-strong">
+                  {totalText}
+                </span>
+              </div>
+              <div className="flex-1">
+                <WhatsAppButton
+                  disabled={!canSubmit}
+                  onClick={() => void handleSubmit()}
+                  hint={isProcessing ? undefined : hint}
+                />
+              </div>
+            </div>
 
             {status === "error" && (
               <div
                 role="alert"
-                className="flex flex-col gap-3 rounded-xl border border-error bg-white p-4"
+                className="flex flex-col gap-3 rounded-xl border border-error bg-surface p-3"
               >
                 <p className="text-sm text-error">{UPLOAD_FAILED_TEXT}</p>
                 <button
                   type="button"
                   onClick={() => void handleSubmit()}
                   disabled={!canSubmit}
-                  className="min-h-11 self-start rounded-lg border border-line bg-white px-4 font-medium text-foreground enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-11 self-start rounded-lg border border-line bg-surface px-4 font-medium text-foreground enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Coba lagi
                 </button>
@@ -203,7 +326,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             {status === "done" && waUrl && (
               <div
                 role="status"
-                className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4"
+                className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3"
               >
                 <p className="text-sm text-foreground">
                   Desain berhasil dikirim. Jika WhatsApp tidak terbuka, tekan
@@ -213,7 +336,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-11 items-center justify-center self-start rounded-lg border border-primary bg-white px-4 font-medium text-primary hover:bg-background"
+                  className="flex min-h-11 items-center justify-center self-start rounded-lg border border-primary bg-surface px-4 font-medium text-primary hover:bg-background"
                 >
                   Buka WhatsApp
                 </a>
@@ -221,15 +344,9 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             )}
           </div>
         }
-        submit={
-          <WhatsAppButton
-            disabled={!canSubmit}
-            onClick={() => void handleSubmit()}
-            hint={isProcessing ? undefined : hint}
-          />
-        }
       />
 
+      {/* Di atas drawer (z-50 vs z-40) */}
       {isProcessing && <Loader message={LOADING_TEXT} />}
     </>
   );

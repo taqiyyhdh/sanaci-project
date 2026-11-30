@@ -10,6 +10,7 @@ import type { TextureBridge } from "@/utils/textureBridge";
 export type Canvas2DApi = {
   addImage: (url: string) => Promise<void>;
   exportPrint: () => Promise<Blob>; // file cetak resolusi penuh (PNG)
+  exportThumbnail: () => string; // data URL kecil untuk ringkasan di drawer
 };
 
 type Canvas2DProps = {
@@ -44,6 +45,7 @@ export default function Canvas2D({
     sendToBack,
     undo,
     exportPrint,
+    exportThumbnail,
     hasSelection,
     canUndo,
     objectCount,
@@ -51,8 +53,8 @@ export default function Canvas2D({
 
   // Beri tahu komponen induk cara menambah foto dan mengekspor kanvas
   useEffect(() => {
-    onReady({ addImage, exportPrint });
-  }, [onReady, addImage, exportPrint]);
+    onReady({ addImage, exportPrint, exportThumbnail });
+  }, [onReady, addImage, exportPrint, exportThumbnail]);
 
   useEffect(() => {
     onObjectCountChange(objectCount);

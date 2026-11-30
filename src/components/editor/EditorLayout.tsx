@@ -4,10 +4,11 @@ import { useState, type ReactNode } from "react";
 
 // Kerangka tata letak studio (DESIGN.md bagian 5).
 // - Layar >= 1024 px: chip langkah, lalu grid 60:40. Kolom kiri: kartu Desain,
-//   kartu Foto Anda, form + tombol kirim. Kolom kanan: Preview 3D yang menempel.
-// - Layar < 1024 px: tab "Desain" / "Preview 3D", lalu Foto Anda dan form.
+//   kartu Foto Anda. Kolom kanan (menempel): Preview 3D dan kartu harga.
+// - Layar < 1024 px: tab "Desain" / "Preview 3D", lalu Foto Anda, dan bar
+//   bawah yang menempel berisi harga dan "Pesan sekarang".
 // Dipakai SATU grid (bukan dua kolom terpisah) supaya urutan di HP tetap
-// panel tab → Foto Anda → form, tanpa me-render panel dua kali.
+// panel tab → Foto Anda, tanpa me-render panel dua kali.
 
 type Tab = "design" | "preview";
 
@@ -15,8 +16,8 @@ type EditorLayoutProps = {
   canvas: ReactNode;
   viewer: ReactNode;
   gallery: ReactNode;
-  form: ReactNode;
-  submit: ReactNode;
+  priceCard: ReactNode; // kartu harga, hanya >= 1024 px
+  bottomBar: ReactNode; // bar bawah menempel, hanya < 1024 px
 };
 
 const TABS: { id: Tab; label: string }[] = [
@@ -61,8 +62,8 @@ export default function EditorLayout({
   canvas,
   viewer,
   gallery,
-  form,
-  submit,
+  priceCard,
+  bottomBar,
 }: EditorLayoutProps) {
   const [activeTab, setActiveTab] = useState<Tab>("design");
 
@@ -72,7 +73,8 @@ export default function EditorLayout({
     `${activeTab === tab ? "block" : "hidden"} lg:block`;
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
+    // Ruang bawah di HP agar isi terakhir tidak tertutup bar bawah
+    <div className="flex flex-col gap-4 pb-28 lg:gap-6 lg:pb-0">
       <StepChips />
 
       {/* Tab hanya tampil di bawah 1024 px */}
@@ -112,24 +114,23 @@ export default function EditorLayout({
           {canvas}
         </section>
 
-        {/* Kolom kanan membentang 3 baris; kartu di dalamnya menempel saat digulir */}
+        {/* Kolom kanan membentang 2 baris; Preview 3D + kartu harga menempel saat digulir */}
         <section
           id="panel-preview"
           role="tabpanel"
           aria-labelledby="tab-preview"
-          className={`${panelClass("preview")} lg:col-start-2 lg:row-span-3 lg:row-start-1`}
+          className={`${panelClass("preview")} lg:col-start-2 lg:row-span-2 lg:row-start-1`}
         >
-          <div className="lg:sticky lg:top-6">{viewer}</div>
+          <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+            {viewer}
+            <div className="hidden lg:block">{priceCard}</div>
+          </div>
         </section>
 
         <div className="lg:col-start-1 lg:row-start-2">{gallery}</div>
-
-        {/* Sementara sampai Langkah 17: form dan tombol kirim di bawah Foto Anda, tidak menempel */}
-        <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-3">
-          {form}
-          {submit}
-        </div>
       </div>
+
+      <div className="lg:hidden">{bottomBar}</div>
     </div>
   );
 }
