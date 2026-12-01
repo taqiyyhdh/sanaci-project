@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, FabricImage, Point, type FabricObject } from "fabric";
+import {
+  Canvas,
+  FabricImage,
+  Point,
+  type FabricObject,
+  type InteractiveFabricObject,
+  type TMat2D,
+} from "fabric";
 import { CANVAS_THEME } from "@/constants/theme";
 import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 import type { CleanRender } from "@/utils/textureBridge";
@@ -23,20 +30,117 @@ type UseFabricOptions = {
   onAfterRender?: (render: CleanRender) => void;
 };
 
+// Ukuran kontrol seleksi (px layar, tidak ikut zoom kanvas)
+const ROTATE_SIZE = 28; // diameter pegangan putar
+const ROTATE_TOUCH_SIZE = 44; // area sentuh pegangan putar
+const ROTATE_OFFSET = 40; // jarak pegangan putar dari tepi foto
+const CORNER_SIZE = 14; // pegangan sudut (mouse)
+const CORNER_SIZE_TOUCH = 18; // pegangan sudut di layar sentuh
+const CORNER_TOUCH_AREA = 40; // area sentuh pegangan sudut
+
+// Pegangan putar: lingkaran primary berisi ikon panah melingkar putih.
+// Digambar dengan Canvas 2D biasa (tanpa library ikon).
+function renderRotateControl(
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+) {
+  const radius = ROTATE_SIZE / 2;
+  const iconRadius = 6;
+  const start = -Math.PI / 2; // mulai dari atas
+  const end = start + Math.PI * 1.5; // busur 270 derajat
+
+  ctx.save();
+  ctx.translate(left, top);
+
+  // Lingkaran latar
+  ctx.fillStyle = CANVAS_THEME.selection;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Busur panah
+  ctx.strokeStyle = CANVAS_THEME.handleFill;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(0, 0, iconRadius, start, end);
+  ctx.stroke();
+
+  // Kepala panah (segitiga) di ujung busur, menghadap searah putaran.
+  // dir = arah garis singgung busur, normal = arah keluar dari pusat.
+  const endX = iconRadius * Math.cos(end);
+  const endY = iconRadius * Math.sin(end);
+  const dirX = -Math.sin(end);
+  const dirY = Math.cos(end);
+  const normX = Math.cos(end);
+  const normY = Math.sin(end);
+  ctx.fillStyle = CANVAS_THEME.handleFill;
+  ctx.beginPath();
+  ctx.moveTo(endX + dirX * 3.5, endY + dirY * 3.5); // ujung lancip
+  ctx.lineTo(endX - dirX * 2 + normX * 3.5, endY - dirY * 2 + normY * 3.5);
+  ctx.lineTo(endX - dirX * 2 - normX * 3.5, endY - dirY * 2 - normY * 3.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Posisi pegangan putar. Bawaannya di atas foto; jika itu keluar dari
+// kanvas (foto dekat tepi atas), pindah ke bawah foto. Jika masih keluar
+// (foto lebih besar dari kanvas), posisi atas dijepit ke dalam kanvas.
+function rotatePositionHandler(
+  dim: Point,
+  finalMatrix: TMat2D,
+  obj: InteractiveFabricObject,
+) {
+  const above = new Point(0, -0.5 * dim.y - ROTATE_OFFSET).transform(finalMatrix);
+  const canvas = obj.canvas;
+  if (!canvas) return above;
+
+  const margin = ROTATE_SIZE / 2;
+  const maxX = canvas.getWidth() - margin;
+  const maxY = canvas.getHeight() - margin;
+  const isInside = (p: Point) =>
+    p.x >= margin && p.x <= maxX && p.y >= margin && p.y <= maxY;
+
+  if (isInside(above)) return above;
+  const below = new Point(0, 0.5 * dim.y + ROTATE_OFFSET).transform(finalMatrix);
+  if (isInside(below)) return below;
+  return new Point(
+    Math.min(Math.max(above.x, margin), maxX),
+    Math.min(Math.max(above.y, margin), maxY),
+  );
+}
+
 // Gaya pegangan objek. Pegangan tengah sisi disembunyikan agar foto
 // hanya bisa diperbesar secara seragam (tidak melar).
+// Dipanggil saat foto ditambah DAN setelah undo (gaya tidak ikut di JSON).
 function styleObject(obj: FabricObject) {
+  const isTouch = window.matchMedia("(pointer: coarse)").matches;
   obj.set({
     borderColor: CANVAS_THEME.selection,
+    cornerStyle: "circle",
     cornerColor: CANVAS_THEME.handleFill,
     cornerStrokeColor: CANVAS_THEME.selection,
     transparentCorners: false,
-    cornerSize: 14,
-    touchCornerSize: 32,
+    cornerSize: isTouch ? CORNER_SIZE_TOUCH : CORNER_SIZE,
+    touchCornerSize: CORNER_TOUCH_AREA,
     lockSkewingX: true,
     lockSkewingY: true,
   });
   obj.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false });
+
+  // Tiap objek punya salinan kontrolnya sendiri, jadi aman diubah di sini.
+  // Aksi putar (dan snapping) bawaan Fabric tidak diubah.
+  const rotate = obj.controls.mtr;
+  rotate.sizeX = ROTATE_SIZE;
+  rotate.sizeY = ROTATE_SIZE;
+  rotate.touchSizeX = ROTATE_TOUCH_SIZE;
+  rotate.touchSizeY = ROTATE_TOUCH_SIZE;
+  rotate.withConnection = false; // garis penghubung selalu ke atas; tidak cocok saat pindah ke bawah
+  rotate.render = renderRotateControl;
+  rotate.positionHandler = rotatePositionHandler;
 }
 
 export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {

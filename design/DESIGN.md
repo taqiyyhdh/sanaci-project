@@ -64,6 +64,11 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
 ### Warna di luar Tailwind (`src/constants/theme.ts`)
 
 - Garis seleksi Fabric = nilai `primary` baru (`#2C6443`).
+- Kontrol seleksi Fabric (`styleObject` di `useFabric.ts`; warna dari `CANVAS_THEME.selection` dan `handleFill`):
+  - Pegangan sudut: lingkaran putih bertepi `primary`, 14 px (18 px di layar sentuh, `pointer: coarse`); area sentuh (`touchCornerSize`) 40 px. Pegangan tengah sisi tetap disembunyikan.
+  - Pegangan putar (`mtr`): lingkaran `primary` 28 px berisi ikon panah melingkar putih (digambar dengan Canvas 2D, tanpa library); area sentuh 44 px; tanpa garis penghubung.
+  - Pegangan putar berada 40 px di atas foto. Jika keluar dari kanvas (foto dekat tepi atas), pindah ke bawah foto; jika masih keluar, dijepit ke dalam kanvas.
+  - Gaya dipasang lagi setelah undo. Kontrol tidak pernah ikut ke tekstur 3D, gambar preview 4 sudut, atau file cetak.
 - Latar 3D: kanvas R3F tetap transparan; cukup ganti wadahnya menjadi `bg-soft`. **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
 - `PREVIEW_THEME` (gambar preview 4 sudut untuk admin): `divider` diganti `#DCE3D1` (nilai `line` baru) dan `labelText` diganti `#14261B` (nilai `foreground` baru). Tidak boleh ada sisa warna pink lama.

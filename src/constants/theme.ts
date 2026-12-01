@@ -4,8 +4,10 @@
 export const CANVAS_THEME = {
   // Latar kanvas = latar file cetak. Tetap putih, tidak mengikuti palet situs.
   background: "#ffffff",
-  // Garis seleksi dan pegangan objek (sama dengan token primary)
+  // Garis seleksi, tepi pegangan sudut, dan lingkaran pegangan putar
+  // (sama dengan token primary)
   selection: "#2C6443",
+  // Isi pegangan sudut dan ikon panah di pegangan putar
   handleFill: "#ffffff",
 } as const;
 
