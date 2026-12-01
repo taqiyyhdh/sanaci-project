@@ -103,15 +103,30 @@ export default function Home() {
         {/* Daftar produk: tujuan tombol "Lihat produk" */}
         <section id="produk" className="scroll-mt-4">
           <div className="mx-auto w-full max-w-[1120px] px-4 py-8 md:px-8 md:py-12">
-            <div className="mb-4 flex items-baseline justify-between gap-4 md:mb-6">
-              <h2 className="font-heading text-lg font-semibold md:text-2xl">
-                Pilih produk
-              </h2>
-              <p className="text-sm text-muted">{products.length} produk</p>
+            {/* Judul rata tengah: simbol emas kecil, judul diapit garis, kalimat */}
+            <div className="mb-6 flex flex-col items-center text-center md:mb-8">
+              <HeroSymbol className="w-[30px] text-accent-strong md:w-10" />
+              <div className="mt-2 flex w-full items-center justify-center gap-3 md:gap-4">
+                <span
+                  aria-hidden="true"
+                  className="h-px max-w-14 flex-1 bg-accent md:max-w-24"
+                />
+                <h2 className="font-heading text-lg font-semibold md:text-[28px]">
+                  Pilih produk
+                </h2>
+                <span
+                  aria-hidden="true"
+                  className="h-px max-w-14 flex-1 bg-accent md:max-w-24"
+                />
+              </div>
+              <p className="mt-1 text-[13px] text-muted md:mt-2 md:text-sm">
+                Setiap gelas dicetak khusus dari desain Anda
+              </p>
             </div>
 
-            {/* HP: 2 kolom jarak 12 px; >= 768 px: auto-fill min 240 px jarak 20 px */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-5">
+            {/* HP: 2 kolom jarak 12 px; >= 768 px: kolom tetap 240 px, rata
+                tengah, jarak 20 px (maks 4 kolom di lebar isi 1056 px) */}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,240px)] md:justify-center md:gap-5">
               {products.map((product, index) => (
                 <ProductCard
                   key={product.id}

@@ -129,9 +129,13 @@ Gambar: `katalog-desktop.png`, `katalog-hp.png` (daftar produk); hero mengikuti 
    - Langkah minimalis: "01 Pilih produk — 02 Tata foto — 03 Kirim ke WhatsApp" (HP: "Kirim ke WA"). Angka Poppins 600 13 px `accent`, label 14 px `on-brand-muted`, pemisah garis 28 x 1 px `accent` opacity 0.6 (`aria-hidden`). HP: angka di atas label.
    - Ilustrasi (`HeroIllustration`, dari `hero-produk.svg`, inline SVG `aria-hidden`; tumbler berfoto + mug berlogo `logo-sanaci-hijau.png`; id gradien/clipPath unik lewat `useId`): desktop kolom kanan lebar ±420 px; HP lebar ±250 px di atas eyebrow.
    - Desktop (≥ 768 px): 2 kolom, teks kiri rata kiri. HP: satu kolom, semua rata tengah.
-3. **Daftar produk** (`id="produk"`, latar `background`):
-   - Baris judul: "Pilih produk" (Poppins 600, 24 px desktop / 18 px HP) di kiri, "{n} produk" (`muted`) di kanan.
-   - Grid: `repeat(auto-fill, minmax(240px, 1fr))` desktop, 2 kolom di HP. Jarak 20 px desktop, 12 px HP.
+3. **Daftar produk** (`id="produk"`, latar `background`). Acuan judul: `katalog-judul-desktop.png`, `katalog-judul-hp.png`.
+   - Judul rata tengah, dari atas ke bawah:
+     - Simbol logo kecil bergaris (`HeroSymbol`), lebar 40 px desktop / 30 px HP, warna `accent-strong`.
+     - "Pilih produk" (Poppins 600, 28 px desktop / 18 px HP), diapit garis tipis 1 px `accent` di kiri dan kanan (lebar maks 96 px desktop / 56 px HP, `aria-hidden`).
+     - "Setiap gelas dicetak khusus dari desain Anda" (`muted`, 14 px desktop / 13 px HP).
+     - Tanpa "{n} produk".
+   - Grid: desktop `grid-template-columns: repeat(auto-fit, 240px)` + `justify-content: center`, jarak 20 px (kolom tetap 240 px, kartu rata tengah, maks 4 kolom di lebar isi 1056 px). HP 2 kolom, jarak 12 px.
    - **Kartu produk**: foto persegi (`aspect-square`, `object-cover`, latar `soft`, `loading="eager"` untuk dua foto pertama), nama (Poppins 600; 13 px HP, 16 px desktop), keterangan (`muted`, 12 px; **disembunyikan di HP**): produk tanpa gagang "Cetak keliling {printArcDeg} derajat", produk bergagang "Cetak {printArcDeg} derajat, bebas gagang" (dari `hasHandle`, tanpa menambah data), harga `accent-strong` 600 (13 px HP, 16 px desktop), tombol `primary` selebar kartu (tinggi 44 px, teks 13 px HP / 14 px desktop), menempel di dasar kartu: "Desain Sekarang" di ≥ 768 px, "Desain" di HP.
    - Harga memakai `formatRupiah` dari `whatsappGenerator.ts` agar sama dengan pesan WhatsApp (`Rp85.000`, tanpa spasi).
 4. **Footer** (`bg-brand`): "Sanaci Project" (`accent`, 600) dan "Foto pesanan disimpan sementara 7 hari." (`on-brand-muted`). Desktop satu baris kiri-kanan, HP bertumpuk.
@@ -263,6 +267,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `public/images/logo-sanaci-hijau.png` | baru | Logo hijau di mug ilustrasi hero; disalin pengguna |
 | `design/hero-produk.svg`, `design/hero-simbol.svg` | baru | Sumber ilustrasi dan simbol latar hero (acuan, tidak dimuat langsung) |
 | `design/hero-desktop.png`, `design/hero-hp.png` | baru | Gambar acuan hero |
+| `design/katalog-judul-desktop.png`, `design/katalog-judul-hp.png` | baru | Gambar acuan judul daftar produk |
 
 File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tetap harus ditanyakan dulu.
 

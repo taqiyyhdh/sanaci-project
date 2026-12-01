@@ -281,6 +281,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Tombol hero (desktop) | Lihat produk |
 | Tiga langkah | 01 Pilih produk · 02 Tata foto · 03 Kirim ke WhatsApp (HP: langkah ketiga "Kirim ke WA") |
 | Judul daftar produk | Pilih produk |
+| Kalimat daftar produk | Setiap gelas dicetak khusus dari desain Anda |
 | Keterangan kartu produk (layar lebar) | Cetak keliling {sudut} derajat (produk tanpa gagang) · Cetak {sudut} derajat, bebas gagang (produk bergagang) |
 | Tombol katalog | Desain Sekarang (HP: Desain) |
 | Footer | Sanaci Project · Foto pesanan disimpan sementara 7 hari. |
