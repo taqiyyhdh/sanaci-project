@@ -1,9 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, FabricImage, type FabricObject } from "fabric";
+import {
+  Canvas,
+  FabricImage,
+  Point,
+  type FabricObject,
+  type InteractiveFabricObject,
+  type TMat2D,
+} from "fabric";
 import { CANVAS_THEME } from "@/constants/theme";
 import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
+import type { CleanRender } from "@/utils/textureBridge";
 
 // Inisialisasi dan event Fabric.js (PRD bagian 5 dan 8, Langkah 6).
 // Kanvas memakai resolusi penuh produk; tampilannya diperkecil dengan zoom
@@ -11,29 +19,245 @@ import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 
 const MAX_UNDO = 20; // undo hingga 20 perubahan terakhir
 const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
+const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
 
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
   height: number; // canvasHeight produk (px)
-  // Dipanggil setiap kanvas selesai digambar, dengan elemen kanvas bawah
-  // (hanya foto + latar, tanpa garis seleksi). Dipakai untuk tekstur 3D.
-  onAfterRender?: (canvasEl: HTMLCanvasElement) => void;
+  // Dipanggil setiap kanvas tampilan selesai digambar, dengan fungsi yang
+  // menggambar salinan bersih (latar + foto, tanpa garis seleksi).
+  // Dipakai untuk tekstur 3D.
+  onAfterRender?: (render: CleanRender) => void;
 };
+
+// Ukuran kontrol seleksi (px layar, tidak ikut zoom kanvas)
+const ROTATE_SIZE = 28; // diameter pegangan putar
+const ROTATE_TOUCH_SIZE = 44; // area sentuh pegangan putar
+const ROTATE_OFFSET = 40; // jarak pegangan putar dari tepi foto
+const CORNER_SIZE = 14; // pegangan sudut (mouse)
+const CORNER_SIZE_TOUCH = 18; // pegangan sudut di layar sentuh
+const CORNER_TOUCH_AREA = 40; // area sentuh pegangan sudut
+
+// Pegangan putar: lingkaran primary berisi ikon panah melingkar putih.
+// Digambar dengan Canvas 2D biasa (tanpa library ikon).
+function renderRotateControl(
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+) {
+  const radius = ROTATE_SIZE / 2;
+  const iconRadius = 6;
+  const start = -Math.PI / 2; // mulai dari atas
+  const end = start + Math.PI * 1.5; // busur 270 derajat
+
+  ctx.save();
+  ctx.translate(left, top);
+
+  // Lingkaran latar
+  ctx.fillStyle = CANVAS_THEME.selection;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Busur panah
+  ctx.strokeStyle = CANVAS_THEME.handleFill;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(0, 0, iconRadius, start, end);
+  ctx.stroke();
+
+  // Kepala panah (segitiga) di ujung busur, menghadap searah putaran.
+  // dir = arah garis singgung busur, normal = arah keluar dari pusat.
+  const endX = iconRadius * Math.cos(end);
+  const endY = iconRadius * Math.sin(end);
+  const dirX = -Math.sin(end);
+  const dirY = Math.cos(end);
+  const normX = Math.cos(end);
+  const normY = Math.sin(end);
+  ctx.fillStyle = CANVAS_THEME.handleFill;
+  ctx.beginPath();
+  ctx.moveTo(endX + dirX * 3.5, endY + dirY * 3.5); // ujung lancip
+  ctx.lineTo(endX - dirX * 2 + normX * 3.5, endY - dirY * 2 + normY * 3.5);
+  ctx.lineTo(endX - dirX * 2 - normX * 3.5, endY - dirY * 2 - normY * 3.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Posisi pegangan putar. Bawaannya di atas foto; jika itu keluar dari
+// kanvas (foto dekat tepi atas), pindah ke bawah foto. Jika masih keluar
+// (foto lebih besar dari kanvas), posisi atas dijepit ke dalam kanvas.
+function rotatePositionHandler(
+  dim: Point,
+  finalMatrix: TMat2D,
+  obj: InteractiveFabricObject,
+) {
+  const above = new Point(0, -0.5 * dim.y - ROTATE_OFFSET).transform(finalMatrix);
+  const canvas = obj.canvas;
+  if (!canvas) return above;
+
+  const margin = ROTATE_SIZE / 2;
+  const maxX = canvas.getWidth() - margin;
+  const maxY = canvas.getHeight() - margin;
+  const isInside = (p: Point) =>
+    p.x >= margin && p.x <= maxX && p.y >= margin && p.y <= maxY;
+
+  if (isInside(above)) return above;
+  const below = new Point(0, 0.5 * dim.y + ROTATE_OFFSET).transform(finalMatrix);
+  if (isInside(below)) return below;
+  return new Point(
+    Math.min(Math.max(above.x, margin), maxX),
+    Math.min(Math.max(above.y, margin), maxY),
+  );
+}
 
 // Gaya pegangan objek. Pegangan tengah sisi disembunyikan agar foto
 // hanya bisa diperbesar secara seragam (tidak melar).
+// Dipanggil saat foto ditambah DAN setelah undo (gaya tidak ikut di JSON).
 function styleObject(obj: FabricObject) {
+  const isTouch = window.matchMedia("(pointer: coarse)").matches;
   obj.set({
     borderColor: CANVAS_THEME.selection,
+    cornerStyle: "circle",
     cornerColor: CANVAS_THEME.handleFill,
     cornerStrokeColor: CANVAS_THEME.selection,
     transparentCorners: false,
-    cornerSize: 14,
-    touchCornerSize: 32,
+    cornerSize: isTouch ? CORNER_SIZE_TOUCH : CORNER_SIZE,
+    touchCornerSize: CORNER_TOUCH_AREA,
     lockSkewingX: true,
     lockSkewingY: true,
   });
   obj.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false });
+
+  // Tiap objek punya salinan kontrolnya sendiri, jadi aman diubah di sini.
+  // Aksi putar (dan snapping) bawaan Fabric tidak diubah.
+  const rotate = obj.controls.mtr;
+  rotate.sizeX = ROTATE_SIZE;
+  rotate.sizeY = ROTATE_SIZE;
+  rotate.touchSizeX = ROTATE_TOUCH_SIZE;
+  rotate.touchSizeY = ROTATE_TOUCH_SIZE;
+  rotate.withConnection = false; // garis penghubung selalu ke atas; tidak cocok saat pindah ke bawah
+  rotate.render = renderRotateControl;
+  rotate.positionHandler = rotatePositionHandler;
+}
+
+// Batas ukuran saat dicubit: sisi terpanjang foto 10% s.d. 4x sisi
+// terpanjang kanvas produk
+const PINCH_MIN_RATIO = 0.1;
+const PINCH_MAX_RATIO = 4;
+
+type TwoFingerOptions = {
+  productWidth: number;
+  productHeight: number;
+  onGestureEnd: () => void; // dipanggil sekali jika foto berubah
+};
+
+// Cubit (ubah ukuran), putar, dan geser foto terpilih dengan dua jari.
+// Fabric hanya mengikuti jari pertama, jadi gerakan dua jari dibaca sendiri.
+// Listener dipasang di pembungkus kanvas dengan mode capture sehingga
+// berjalan SEBELUM Fabric; selama gerakan, event jari tidak diteruskan ke
+// Fabric agar seret satu jari bawaan tidak ikut jalan.
+// Mengembalikan fungsi untuk melepas listener.
+function attachTwoFingerGesture(
+  wrapper: HTMLElement,
+  canvas: Canvas,
+  { productWidth, productHeight, onGestureEnd }: TwoFingerOptions,
+) {
+  type Start = {
+    target: FabricObject | null;
+    distance: number;
+    angle: number; // radian
+    midX: number;
+    midY: number;
+    scale: number;
+    objectAngle: number; // derajat
+    center: Point;
+  };
+  let start: Start | null = null; // null = tidak sedang gerakan dua jari
+  let changed = false;
+
+  const measure = (touches: TouchList) => {
+    const [a, b] = [touches[0], touches[1]];
+    const dx = b.clientX - a.clientX;
+    const dy = b.clientY - a.clientY;
+    return {
+      distance: Math.hypot(dx, dy),
+      angle: Math.atan2(dy, dx),
+      midX: (a.clientX + b.clientX) / 2,
+      midY: (a.clientY + b.clientY) / 2,
+    };
+  };
+
+  const onTouchStart = (e: TouchEvent) => {
+    if (e.touches.length < 2) return; // satu jari: biarkan Fabric
+    e.stopPropagation(); // jari kedua tidak dianggap seret baru oleh Fabric
+    if (start) return; // jari ketiga dst. diabaikan
+    const target = canvas.getActiveObject() ?? null;
+    const m = measure(e.touches);
+    start = {
+      target,
+      ...m,
+      scale: target?.scaleX ?? 1,
+      objectAngle: target?.angle ?? 0,
+      center: target?.getCenterPoint() ?? new Point(0, 0),
+    };
+    changed = false;
+  };
+
+  const onTouchMove = (e: TouchEvent) => {
+    if (!start) return;
+    e.stopPropagation(); // seret satu jari Fabric tidak ikut jalan
+    e.preventDefault();
+    const { target } = start;
+    // Satu jari sudah diangkat: abaikan sampai semua jari lepas
+    if (!target || e.touches.length < 2 || start.distance === 0) return;
+
+    const m = measure(e.touches);
+    const longestSide = Math.max(target.width, target.height);
+    const longestProduct = Math.max(productWidth, productHeight);
+    const minScale = (longestProduct * PINCH_MIN_RATIO) / longestSide;
+    const maxScale = (longestProduct * PINCH_MAX_RATIO) / longestSide;
+    const scale = Math.min(
+      Math.max(start.scale * (m.distance / start.distance), minScale),
+      maxScale,
+    );
+    const angle =
+      (start.objectAngle + ((m.angle - start.angle) * 180) / Math.PI) % 360;
+    // Geseran jari (px layar) dibagi zoom = geseran di koordinat produk
+    const zoom = canvas.getZoom();
+    const center = new Point(
+      start.center.x + (m.midX - start.midX) / zoom,
+      start.center.y + (m.midY - start.midY) / zoom,
+    );
+
+    target.set({ scaleX: scale, scaleY: scale, angle });
+    target.setPositionByOrigin(center, "center", "center");
+    target.setCoords();
+    canvas.requestRenderAll();
+    changed = true;
+  };
+
+  const onTouchEnd = (e: TouchEvent) => {
+    if (!start || e.touches.length > 0) return;
+    // Semua jari lepas. Event ini tetap diteruskan agar Fabric
+    // membereskan seret jari pertamanya.
+    start = null;
+    if (changed) onGestureEnd();
+  };
+
+  const options = { capture: true, passive: false } as const;
+  wrapper.addEventListener("touchstart", onTouchStart, options);
+  wrapper.addEventListener("touchmove", onTouchMove, options);
+  wrapper.addEventListener("touchend", onTouchEnd, options);
+  wrapper.addEventListener("touchcancel", onTouchEnd, options);
+  return () => {
+    wrapper.removeEventListener("touchstart", onTouchStart, options);
+    wrapper.removeEventListener("touchmove", onTouchMove, options);
+    wrapper.removeEventListener("touchend", onTouchEnd, options);
+    wrapper.removeEventListener("touchcancel", onTouchEnd, options);
+  };
 }
 
 export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
@@ -103,14 +327,47 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     canvas.on("selection:updated", updateSelection);
     canvas.on("selection:cleared", updateSelection);
     // geser, ubah ukuran, putar
-    canvas.on("object:modified", saveHistory);
-    // Setiap selesai menggambar: kirim isi kanvas ke tekstur 3D
-    canvas.on("after:render", () => {
-      onAfterRenderRef.current?.(canvas.getElement());
+    let ignoreModified = false;
+    canvas.on("object:modified", () => {
+      if (!ignoreModified) saveHistory();
+    });
+
+    // Gerakan dua jari di layar sentuh. Saat selesai, undo disimpan SEKALI;
+    // "object:modified" dari seret jari pertama yang dibereskan Fabric pada
+    // event yang sama diabaikan agar tidak tercatat dua kali.
+    const detachGesture = attachTwoFingerGesture(wrapper, canvas, {
+      productWidth: width,
+      productHeight: height,
+      onGestureEnd: () => {
+        saveHistory();
+        ignoreModified = true;
+        setTimeout(() => {
+          ignoreModified = false;
+        }, 0);
+      },
+    });
+    // Fabric menggambar garis seleksi dan pegangan di kanvas yang SAMA
+    // dengan foto, jadi elemen kanvas tidak boleh disalin langsung ke 3D.
+    // toCanvasElement() menggambar salinan tanpa kontrol (dipakai juga
+    // oleh ekspor). Dipanggil oleh textureBridge setelah throttle.
+    const renderClean: CleanRender = (targetWidth) => {
+      if (canvasRef.current !== canvas) return null; // kanvas sudah dibuang
+      const displayWidth = canvas.getWidth();
+      if (displayWidth === 0) return null;
+      return canvas.toCanvasElement(targetWidth / displayWidth);
+    };
+
+    // Setiap kanvas tampilan selesai digambar: kabari tekstur 3D.
+    // toCanvasElement() juga memicu "after:render" (ke kanvas lain);
+    // itu diabaikan agar tidak berputar tanpa henti.
+    canvas.on("after:render", ({ ctx }) => {
+      if (ctx !== canvas.getContext()) return;
+      onAfterRenderRef.current?.(renderClean);
     });
 
     return () => {
       observer.disconnect();
+      detachGesture();
       canvasRef.current = null;
       void canvas.dispose().then(() => el.remove());
     };
@@ -139,8 +396,11 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
       );
       img.scale(scale);
       styleObject(img);
+      // Tengah kanvas dalam koordinat ASLI produk. centerObject() memakai
+      // ukuran tampilan (setelah zoom < 1), sehingga foto jatuh ke kiri atas.
+      img.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
       canvas.add(img);
-      canvas.centerObject(img);
+      img.setCoords();
       canvas.setActiveObject(img);
       canvas.requestRenderAll();
       saveHistory();
@@ -205,6 +465,17 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     return exportCanvasPrint(canvas);
   }, []);
 
+  // Gambar kecil untuk ringkasan desain di drawer (Langkah 17).
+  // Garis seleksi tidak ikut (toDataURL melewatinya). Kosong jika kanvas belum siap.
+  const exportThumbnail = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || canvas.getWidth() === 0) return "";
+    return canvas.toDataURL({
+      format: "png",
+      multiplier: THUMBNAIL_WIDTH / canvas.getWidth(),
+    });
+  }, []);
+
   return {
     wrapperRef,
     addImage,
@@ -213,6 +484,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     sendToBack,
     undo,
     exportPrint,
+    exportThumbnail,
     hasSelection,
     canUndo,
     objectCount,

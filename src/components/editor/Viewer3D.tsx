@@ -111,7 +111,13 @@ function PrintArea({
 
 // Komponen tanpa tampilan di dalam <Canvas>: memberi komponen induk
 // fungsi untuk mengambil screenshot 3D (Langkah 10)
-function PreviewCapture({ onReady }: { onReady: (api: Viewer3DApi) => void }) {
+function PreviewCapture({
+  productName,
+  onReady,
+}: {
+  productName: string; // ditulis di strip bawah gambar preview
+  onReady: (api: Viewer3DApi) => void;
+}) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -126,13 +132,14 @@ function PreviewCapture({ onReady }: { onReady: (api: Viewer3DApi) => void }) {
             scene,
             camera,
             cameraPosition: CAMERA_POSITION,
+            productName,
           });
         } finally {
           invalidate(); // gambar ulang tampilan dengan ukuran semula
         }
       },
     });
-  }, [onReady, gl, scene, camera, invalidate]);
+  }, [onReady, gl, scene, camera, invalidate, productName]);
 
   return null;
 }
@@ -143,6 +150,7 @@ type Viewer3DProps = {
   hasHandle: boolean;
   printArcDeg: number;
   textureBridge: TextureBridge; // sumber tekstur dari kanvas 2D
+  productName: string; // untuk strip bawah gambar preview 4 sudut
   onReady: (api: Viewer3DApi) => void;
 };
 
@@ -152,6 +160,7 @@ export default function Viewer3D({
   hasHandle,
   printArcDeg,
   textureBridge,
+  productName,
   onReady,
 }: Viewer3DProps) {
   const printRadius = radius * PRINT_RADIUS_SCALE;
@@ -159,7 +168,9 @@ export default function Viewer3D({
   const thetaStart = hasHandle ? MUG_THETA_START : TUMBLER_THETA_START;
 
   return (
-    <div className="aspect-square w-full overflow-hidden rounded-xl border border-line bg-white">
+    // Latar wadah = latar gambar preview 4 sudut (line-strong), cukup gelap
+    // agar gelas putih kontras. Kanvas R3F sendiri tetap transparan.
+    <div className="aspect-square w-full overflow-hidden rounded-lg bg-line-strong lg:aspect-auto lg:h-full">
       <Canvas
         camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
         dpr={[1, 2]}
@@ -209,7 +220,7 @@ export default function Viewer3D({
           maxPolarAngle={Math.PI / 2 + 0.3} // tidak melihat dari bawah
         />
 
-        <PreviewCapture onReady={onReady} />
+        <PreviewCapture productName={productName} onReady={onReady} />
       </Canvas>
     </div>
   );

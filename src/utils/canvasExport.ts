@@ -10,7 +10,7 @@ import { MAX_EXPORT_SIZE } from "@/utils/imageValidation";
 // Jika PNG terlalu besar, turunkan resolusi sedikit (tetap PNG, PRD bagian 11)
 const PRINT_SCALE_STEPS = [1, 0.85, 0.7];
 
-// Ukuran tiap kotak sudut di preview 3D (px); grid 2x2 -> 2048x2048.
+// Ukuran tiap kotak sudut di preview 3D (px); grid 2x2 + strip bawah -> 2048 x (2048 + 82).
 // Jika PNG > 5 MB, diulang dengan kotak lebih kecil.
 const PREVIEW_CELL_SIZES = [1024, 768];
 
@@ -30,7 +30,7 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
  * File cetak: gambar datar kanvas Fabric dalam resolusi PENUH produk
  * (misalnya 2200x1050). Kanvas ditampilkan dengan zoom < 1, jadi
  * multiplier = 1 / zoom mengembalikan ukuran aslinya.
- * Garis seleksi tidak ikut (digambar di kanvas atas, bukan di hasil ekspor).
+ * Garis seleksi tidak ikut (toDataURL menggambar salinan tanpa kontrol).
  */
 export async function exportPrint(canvas: Canvas): Promise<Blob> {
   const fullMultiplier = 1 / canvas.getZoom();
@@ -57,12 +57,20 @@ const PREVIEW_VIEWS = [
 ] as const;
 const GRID_COLUMNS = 2;
 
+// Ukuran relatif terhadap sisi kotak sudut (cellSize)
+const LABEL_FONT_RATIO = 0.045; // teks pil label
+const DIVIDER_RATIO = 0.004; // tebal garis pemisah (±4 px di kotak 1024)
+const FOOTER_HEIGHT_RATIO = 0.08; // tinggi strip bawah
+const FOOTER_FONT_RATIO = 0.034; // teks strip bawah
+const STORE_NAME = "Sanaci Project";
+
 type CaptureOptions = {
   gl: WebGLRenderer;
   scene: Scene;
   camera: Camera;
   // Posisi kamera awal [x, y, z]; jarak dan tingginya dipakai untuk keempat sudut
   cameraPosition: readonly [number, number, number];
+  productName: string; // ditulis di strip bawah
 };
 
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -74,7 +82,7 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-// Label sudut di pojok kiri atas kotak
+// Label sudut berbentuk pil (latar brand, teks emas) di pojok kiri atas kotak
 function drawLabel(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -82,42 +90,69 @@ function drawLabel(
   y: number,
   cellSize: number,
 ) {
-  const fontSize = Math.round(cellSize * 0.045);
-  const padding = Math.round(fontSize * 0.5);
+  const fontSize = Math.round(cellSize * LABEL_FONT_RATIO);
+  const paddingY = Math.round(fontSize * 0.45);
+  const paddingX = Math.round(fontSize * 0.8);
   ctx.font = `600 ${fontSize}px sans-serif`;
-  ctx.textBaseline = "top";
-  const width = ctx.measureText(text).width + padding * 2;
-  const height = fontSize + padding * 2;
-  const left = x + padding * 2;
-  const top = y + padding * 2;
+  ctx.textBaseline = "middle";
+  const width = ctx.measureText(text).width + paddingX * 2;
+  const height = fontSize + paddingY * 2;
+  const left = x + fontSize;
+  const top = y + fontSize;
 
   ctx.fillStyle = PREVIEW_THEME.labelBackground;
-  ctx.strokeStyle = PREVIEW_THEME.divider;
-  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(left, top, width, height, padding);
+  ctx.roundRect(left, top, width, height, height / 2); // sudut bulat penuh
   ctx.fill();
-  ctx.stroke();
 
   ctx.fillStyle = PREVIEW_THEME.labelText;
-  ctx.fillText(text, left + padding, top + padding);
+  ctx.fillText(text, left + paddingX, top + height / 2);
 }
 
-// Render keempat sudut lalu susun di satu kanvas 2D
+// Strip bawah: "Sanaci Project · {nama produk}"
+function drawFooter(
+  ctx: CanvasRenderingContext2D,
+  productName: string,
+  top: number,
+  width: number,
+  height: number,
+  cellSize: number,
+) {
+  ctx.fillStyle = PREVIEW_THEME.stripBackground;
+  ctx.fillRect(0, top, width, height);
+
+  const fontSize = Math.round(cellSize * FOOTER_FONT_RATIO);
+  const left = fontSize * 1.2;
+  const middle = top + height / 2;
+  ctx.textBaseline = "middle";
+
+  ctx.font = `700 ${fontSize}px sans-serif`;
+  ctx.fillStyle = PREVIEW_THEME.stripTitle;
+  ctx.fillText(STORE_NAME, left, middle);
+  const titleWidth = ctx.measureText(STORE_NAME).width;
+
+  ctx.font = `500 ${fontSize}px sans-serif`;
+  ctx.fillStyle = PREVIEW_THEME.stripText;
+  ctx.fillText(` · ${productName}`, left + titleWidth, middle);
+}
+
+// Render keempat sudut lalu susun di satu kanvas 2D, ditambah strip bawah
 function renderGrid(
-  { gl, scene, camera, cameraPosition }: CaptureOptions,
+  { gl, scene, camera, cameraPosition, productName }: CaptureOptions,
   cellSize: number,
 ): HTMLCanvasElement {
   const rows = Math.ceil(PREVIEW_VIEWS.length / GRID_COLUMNS);
+  const gridHeight = cellSize * rows;
+  const footerHeight = Math.round(cellSize * FOOTER_HEIGHT_RATIO);
   const output = document.createElement("canvas");
   output.width = cellSize * GRID_COLUMNS;
-  output.height = cellSize * rows;
+  output.height = gridHeight + footerHeight;
   const ctx = output.getContext("2d");
   if (!ctx) throw new Error("Kanvas 2D tidak tersedia.");
 
-  // Latar putih (latar scene 3D transparan)
-  ctx.fillStyle = PREVIEW_THEME.background;
-  ctx.fillRect(0, 0, output.width, output.height);
+  // Latar hijau muda di area grid (latar scene 3D transparan)
+  ctx.fillStyle = PREVIEW_THEME.cellBackground;
+  ctx.fillRect(0, 0, output.width, gridHeight);
 
   const [x, y, z] = cameraPosition;
   const distance = Math.hypot(x, z); // jarak mendatar kamera ke sumbu gelas
@@ -139,13 +174,13 @@ function renderGrid(
     drawLabel(ctx, view.label, cellX, cellY, cellSize);
   });
 
-  // Garis pemisah antarkotak
+  // Garis pemisah antarkotak (krem), hanya di area grid
   ctx.strokeStyle = PREVIEW_THEME.divider;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = Math.max(2, Math.round(cellSize * DIVIDER_RATIO));
   for (let col = 1; col < GRID_COLUMNS; col++) {
     ctx.beginPath();
     ctx.moveTo(col * cellSize, 0);
-    ctx.lineTo(col * cellSize, output.height);
+    ctx.lineTo(col * cellSize, gridHeight);
     ctx.stroke();
   }
   for (let row = 1; row < rows; row++) {
@@ -155,13 +190,15 @@ function renderGrid(
     ctx.stroke();
   }
 
+  drawFooter(ctx, productName, gridHeight, output.width, footerHeight, cellSize);
   return output;
 }
 
 /**
  * Preview 3D: gelas dari empat sudut (Depan, Kanan, Belakang, Kiri) dalam
- * satu PNG grid 2x2. Sudut kamera tetap, tidak bergantung pada sudut yang
- * sedang dilihat pelanggan. Setelah selesai, ukuran kanvas dan posisi kamera
+ * satu PNG grid 2x2 bertema Sanaci, ditambah strip bawah
+ * "Sanaci Project · {nama produk}". Sudut kamera tetap, tidak bergantung
+ * pada sudut yang sedang dilihat pelanggan. Setelah selesai, ukuran kanvas dan posisi kamera
  * dikembalikan. Ukuran tetap ini juga membuat hasilnya benar walau tab
  * "Preview 3D" sedang tersembunyi di HP. `preserveDrawingBuffer: true`
  * di <Canvas> mencegah hasil hitam.

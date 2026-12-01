@@ -1,6 +1,6 @@
-# PRD v6.2 — Tumbler & Mug Mockup Generator untuk UMKM (MVP)
+# PRD v6.3 — Tumbler & Mug Mockup Generator untuk UMKM (MVP)
 
-Nov 20, 2026 · @Taqi
+Nov 30, 2026 · @Taqi
 
 ## 1. Ringkasan Proyek
 
@@ -9,6 +9,8 @@ Versi 6.0 membatasi MVP pada Fase 1-3: pelanggan merancang mockup gelas 3D lalu 
 Versi 6.1 melengkapi dokumen agar siap dibaca agen AI (Claude Code): upload memakai signed upload URL, versi library dikunci, dan ditambah kontrak API (bagian 6), spesifikasi tampilan (bagian 7), Definition of Done per langkah (bagian 8), data uji (bagian 14), serta aturan kerja (bagian 15).
 
 Versi 6.2 menutup celah yang bisa membingungkan agen: form pesanan masuk Langkah 10 dengan aturan validasi, MVP tanpa batas frekuensi upload (risiko diterima), undo, peringatan tutup halaman, dan catatan privasi masuk Definition of Done, hanya tema terang, harga dan total tampil di pesan WhatsApp, serta penamaan foto katalog ditetapkan.
+
+Versi 6.3 menambah Fase UI (Langkah 13-17) setelah MVP selesai dan ter-deploy: identitas Sanaci Project (logo, palet hijau tua, krem, dan emas champagne), tampilan baru katalog dan studio, serta form pesanan yang dipindah ke drawer (desktop) dan bottom sheet (HP). Detail tampilan pindah ke `design/DESIGN.md`; PRD tetap memegang isi dan aturan.
 
 Aplikasi web ini memungkinkan pelanggan UMKM memilih produk (mug atau tumbler), mengunggah hingga 5 foto, menata foto secara bebas, dan melihat preview 3D interaktif sebelum memesan. Hasil desain dikirim ke WhatsApp admin lewat tautan gambar di penyimpanan awan sementara.
 
@@ -39,6 +41,7 @@ MVP dianggap berhasil jika pelanggan bisa memilih produk, menata foto, melihat p
 - Preview 3D interaktif (React Three Fiber) yang ikut berubah secara real-time dan bisa diputar 360 derajat.
 - Form pesanan singkat: nama, jumlah, catatan.
 - Ekspor dua gambar (`cetakan-produksi.png` dan `preview-mockup.png`), upload ke Supabase Storage, lalu buka WhatsApp dengan pesan otomatis.
+- Fase UI (setelah MVP, v6.3): tampilan baru dengan identitas Sanaci Project dan form pesanan dalam drawer, tanpa fitur baru di luar yang tercantum di bagian 7 dan 8.
 
 **Di luar cakupan (roadmap)**
 
@@ -156,25 +159,32 @@ Struktur MVP lebih ramping dari v5.5: halaman login, register, dan dashboard dih
 
 ```text
 my-mockup-app/
-├── public/images/               # foto katalog, logo, placeholder
+├── design/                      # acuan tampilan (v6.3): DESIGN.md + gambar layar
+├── public/images/               # foto katalog, logo-sanaci.jpg
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx           # layout global (navbar, footer)
+│   │   ├── globals.css          # token warna Tailwind v4 (blok @theme)
+│   │   ├── layout.tsx           # layout global (font, metadata)
 │   │   ├── page.tsx             # katalog utama (Fase 1)
-│   │   ├── editor/[id]/page.tsx # ruang desain (Fase 2 dan 3)
+│   │   ├── editor/[id]/page.tsx # ruang desain / studio (Fase 2 dan 3)
 │   │   └── api/
 │   │       ├── upload-url/route.ts  # validasi, buat 2 signed upload URL
 │   │       └── cleanup/route.ts # hapus file > 7 hari (dipanggil Vercel Cron)
 │   ├── components/
+│   │   ├── layout/              # SiteHeader.tsx, SiteFooter.tsx (Fase UI)
 │   │   ├── catalog/ProductCard.tsx
 │   │   ├── editor/
+│   │   │   ├── StudioHeader.tsx # header studio (Fase UI)
+│   │   │   ├── EditorLayout.tsx
+│   │   │   ├── EditorWorkspace.tsx
 │   │   │   ├── Canvas2D.tsx     # Fabric.js (client-only)
 │   │   │   ├── Viewer3D.tsx     # gelas 3D (R3F)
 │   │   │   ├── ImageGallery.tsx # galeri maksimal 5 foto
+│   │   │   ├── OrderDrawer.tsx  # drawer/bottom sheet form (Fase UI)
 │   │   │   ├── OrderForm.tsx    # nama, jumlah, catatan
 │   │   │   └── WhatsAppButton.tsx
-│   │   └── ui/ (Button.tsx, Loader.tsx)
-│   ├── constants/products.ts    # konfigurasi produk dan ukuran kanvas
+│   │   └── ui/ (Loader.tsx)
+│   ├── constants/               # products.ts, theme.ts
 │   ├── hooks/useFabric.ts       # inisialisasi dan event Fabric.js
 │   ├── lib/supabase-server.ts   # klien Supabase khusus server
 │   └── utils/
@@ -182,9 +192,10 @@ my-mockup-app/
 │       └── whatsappGenerator.ts # susun teks pesan dan URL wa.me
 ├── vercel.json                  # jadwal Vercel Cron untuk /api/cleanup
 ├── package.json
-├── tsconfig.json
-└── tailwind.config.ts
+└── tsconfig.json
 ```
+
+Struktur di atas mencerminkan kode setelah Langkah 12 ditambah file baru Fase UI. File pendukung lain yang sudah disetujui selama MVP (misalnya `utils/imageValidation.ts`, `utils/uploadDesign.ts`, `utils/textureBridge.ts`) tetap berlaku dan dicatat di `PROGRESS.md`. Tailwind v4 tidak memakai `tailwind.config.ts`.
 
 ## 6. Kontrak API
 
@@ -236,53 +247,80 @@ Browser lalu mengunggah tiap file dengan `uploadToSignedUrl(path, token, file)` 
 
 ## 7. Spesifikasi Tampilan
 
-Nilai di bawah adalah usulan awal agar agen tidak mengarang desain sendiri. Ganti dengan identitas UMKM jika sudah ada.
+Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komponen seperti drawer) diatur di `design/DESIGN.md` beserta gambar layar di folder `design/`. Bagian ini hanya memegang **isi**: bahasa, nama toko, dan teks antarmuka. Jika `DESIGN.md` dan PRD bertentangan soal tampilan, `DESIGN.md` yang berlaku; soal teks dan aturan, PRD yang berlaku.
 
-| Elemen | Nama token | Nilai usulan |
-| --- | --- | --- |
-| Warna utama (tombol, aksen) | `primary` | `#D6336C` |
-| Warna utama saat ditekan | `primary-hover` | `#B02A5B` |
-| Latar halaman | `background` | `#FFF8FA` |
-| Teks utama | `foreground` | `#1F2937` |
-| Teks sekunder | `muted` | `#6B7280` |
-| Garis dan batas | `line` | `#F3D5DE` |
-| Galat | `error` | `#DC2626` |
-| Font judul | `font-heading` | Poppins 600, lewat `next/font` |
-| Font isi | `font-body` | Inter 400 dan 500, lewat `next/font` |
-| Sudut | - | `rounded-xl` untuk kartu, `rounded-lg` untuk tombol |
-| Bahasa antarmuka | - | Indonesia, menyapa pelanggan dengan "Anda" |
+**Ringkasan identitas** (nilai pasti dan aturan pakainya di `DESIGN.md` bagian 1-3)
 
-**Aturan token warna.** Warna didefinisikan sekali sebagai token tema Tailwind (v3: `tailwind.config.ts`; v4: blok `@theme` di CSS global) memakai nama pada kolom "Nama token". Komponen hanya memakai nama token (`bg-primary`, `text-muted`), tidak pernah kode hex. Dengan begitu mengganti palet cukup mengubah tabel ini dan satu tempat di konfigurasi tema.
+| Elemen | Nilai |
+| --- | --- |
+| Nama toko | Sanaci Project (logo `public/images/logo-sanaci.jpg`) |
+| Palet | Hijau tua `brand` #0A341B, hijau `primary` #2C6443, krem `background` #F6F7EC, emas champagne `accent` #C9A86A (teks emas di latar terang: `accent-strong` #8A6A2F) |
+| Nama token lama | Tetap: `primary`, `primary-hover`, `background`, `foreground`, `muted`, `line`, `error`; nilainya berubah, ditambah token baru |
+| Font | `font-heading` Poppins 600/700, `font-body` Inter 400/500/600, lewat `next/font` |
+| Tema | Hanya terang |
+| Bahasa antarmuka | Indonesia, menyapa pelanggan dengan "Anda" |
 
-Pengecualian: warna di kanvas Fabric.js dan scene 3D (warna badan gelas, latar scene) tidak memakai kelas Tailwind, jadi disimpan di satu file konstanta tema atau di `products.ts`. Latar kanvas yang diekspor sebagai file cetak tetap putih atau transparan dan tidak mengikuti palet situs, agar hasil cetak tidak berubah saat palet diganti.
+**Aturan token warna.** Warna didefinisikan sekali sebagai token tema Tailwind v4 di blok `@theme` pada `src/app/globals.css`. Komponen hanya memakai nama token (`bg-primary`, `text-muted`), tidak pernah kode hex. Warna di kanvas Fabric.js dan scene 3D disimpan di `src/constants/theme.ts`. Latar kanvas yang diekspor sebagai file cetak tetap putih dan tidak mengikuti palet situs.
 
-**Tema.** MVP hanya memakai tema terang. Hapus gaya mode gelap bawaan template `create-next-app`, misalnya blok `prefers-color-scheme: dark` di CSS global.
+**Tata letak (ringkas; detail di `DESIGN.md`)**
 
-**Tata letak**
-
-- **Beranda:** navbar dengan nama toko di kiri, judul dan satu kalimat penjelasan, lalu grid kartu produk (1 kolom di HP, 2 kolom mulai 768 px). Kartu berisi foto, nama, harga, dan tombol "Desain Sekarang".
-- **Editor di layar 1024 px ke atas:** baris atas dua kolom sama lebar (kanvas 2D di kiri, preview 3D di kanan); di bawahnya galeri 5 slot thumbnail dengan tombol unggah; di bawah galeri ada form pesanan dan tombol "Kirim ke WA" selebar kolom.
-- **Editor di layar di bawah 1024 px:** satu kolom dengan tab "Desain" dan "Preview 3D"; galeri dan form di bawah tab; tombol "Kirim ke WA" menempel di bawah layar.
-- **Toolbar kanvas:** hapus, bawa ke depan, kirim ke belakang, dan undo.
+- **Beranda:** header hijau tua dengan logo, hero dengan tiga langkah, grid kartu produk (2 kolom di HP), footer.
+- **Studio di layar 1024 px ke atas:** kolom kiri (±60%) berisi kartu Desain lalu kartu Foto Anda di bawahnya; kolom kanan (±40%, menempel saat digulir) berisi Preview 3D persegi dan kartu harga dengan tombol "Pesan sekarang".
+- **Studio di layar di bawah 1024 px:** tab "Desain" dan "Preview 3D", kartu Foto Anda di bawahnya, dan bar bawah yang menempel berisi harga dan tombol "Pesan sekarang".
+- **Form pesanan:** tidak lagi tampil di halaman. "Pesan sekarang" membuka drawer dari kanan (desktop) atau bottom sheet dari bawah (HP) berisi ringkasan desain, form, total, dan tombol "Kirim ke WA". Tombol "Kirim ke WA" tidak lagi menempel di bawah layar HP.
+- **Toolbar kanvas:** Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus).
 
 **Teks antarmuka**
 
 | Konteks | Teks |
 | --- | --- |
-| Tombol katalog | Desain Sekarang |
-| Tombol unggah | Unggah Foto (Maks 5) |
+| Header katalog (kanan, layar lebar) | Pesanan dikonfirmasi admin lewat WhatsApp |
+| Eyebrow hero | STUDIO MOCKUP 3D |
+| Judul beranda | Rancang gelas Anda sendiri |
+| Kalimat beranda | Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin. |
+| Tombol hero (desktop) | Lihat produk |
+| Tiga langkah | 01 Pilih produk · 02 Tata foto · 03 Kirim ke WhatsApp (HP: langkah ketiga "Kirim ke WA") |
+| Judul daftar produk | Pilih produk |
+| Kalimat daftar produk | Setiap gelas dicetak khusus dari desain Anda |
+| Keterangan kartu produk (layar lebar) | Cetak keliling {sudut} derajat (produk tanpa gagang) · Cetak {sudut} derajat, bebas gagang (produk bergagang) |
+| Tombol katalog | Desain Sekarang (HP: Desain) |
+| Footer | Sanaci Project · Foto pesanan disimpan sementara 7 hari. |
+| Tombol kembali (studio) | ← Katalog (HP: ikon panah, label aksesibilitas "Kembali ke katalog") |
+| Eyebrow studio | STUDIO |
+| Chip langkah studio | 1 · Pilih produk ✓ · 2 · Tata foto · 3 · Kirim ke WA |
+| Judul kartu | Desain · Foto Anda · Preview 3D |
+| Penghitung foto | {n} dari 5 |
+| Tombol hapus di bawah thumbnail | Hapus |
+| Tombol unggah | + Unggah foto |
+| Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
+| Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
+| Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain. (HP: Unggah foto di bawah untuk mulai mendesain.) |
+| Keterangan Preview 3D | Seret untuk memutar 360 derajat. (HP: Geser untuk memutar 360 derajat.) |
+| Label harga | Harga per pcs |
+| Tombol buka form | Pesan sekarang |
+| Alasan "Pesan sekarang" nonaktif (desktop) | Tambahkan minimal 1 foto ke kanvas untuk memesan. |
+| Kepala drawer | LANGKAH 3 · Form pemesanan |
+| Ringkasan desain | {n} foto di desain · Ubah desain |
+| Baris rincian harga (desktop) | {harga} x {jumlah} |
 | Tombol kirim | Kirim ke WA |
+| Strip bawah gambar preview 4 sudut | Sanaci Project · {nama produk} |
+| Catatan harga | Belum termasuk ongkos kirim. Admin akan mengonfirmasi harga akhir di WhatsApp. |
 | Loading | Sedang memproses desain Anda... |
 | Galeri penuh | Maksimal 5 foto. Hapus salah satu untuk menambah foto lain. |
 | File terlalu besar | Ukuran foto maksimal 3 MB. |
 | Format salah | Format foto harus PNG, JPG, atau WEBP. |
+| Kanvas kosong (alasan "Kirim ke WA" nonaktif) | Tambahkan minimal satu foto ke desain. |
+| Form belum valid (alasan tombol nonaktif) | Lengkapi form pesanan terlebih dahulu. |
 | Upload gagal | Gagal mengirim desain. Periksa koneksi Anda lalu coba lagi. (tombol: Coba lagi) |
-| Produk tidak ada | Produk tidak ditemukan. |
-| Catatan privasi | Foto Anda disimpan sementara selama 7 hari untuk keperluan pesanan. |
+| Kirim berhasil | Desain berhasil dikirim. Jika WhatsApp tidak terbuka, tekan tombol di bawah. (tautan: Buka WhatsApp) |
+| Produk tidak ada | Produk tidak ditemukan. (tombol: Kembali ke katalog) |
+| Judul tab browser | Sanaci Project |
+| Catatan privasi | Foto disimpan sementara selama 7 hari untuk keperluan pesanan. |
+| Label aksesibilitas | Tutup · Kurangi jumlah · Tambah jumlah · Hapus foto {n} |
 
-## 8. Alur Pengembangan (Fase 1-3)
+## 8. Alur Pengembangan (Fase 1-3 dan Fase UI)
 
-Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan.
+Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan. Fase UI (Langkah 13-17) mengganti tampilan tanpa mengubah logika MVP.
 
 **Fase 1: Fondasi dan katalog statis**
 
@@ -294,16 +332,26 @@ Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu 
 
 4. **Layout responsif.** Layar lebar: kanvas 2D di kiri, 3D di kanan, galeri di bawah. Layar HP: tab "Desain" dan "Preview 3D" agar tidak sempit.
 5. **Galeri foto.** `ImageGallery.tsx` menerima maksimal 5 foto, format `.png/.jpg/.jpeg/.webp`, maksimal 3 MB per file, memakai `URL.createObjectURL`. Tampilkan pesan jelas jika file ditolak, dan catatan privasi (bagian 7) di dekat tombol unggah.
-6. **Kanvas 2D.** `Canvas2D.tsx` memuat Fabric.js hanya di browser (`dynamic` dengan `ssr: false`). Ukuran kanvas mengikuti produk, ditampilkan dengan skala kecil lewat zoom atau CSS. Sediakan hapus objek, bawa ke depan atau belakang, dan undo untuk 20 perubahan terakhir (tambah, geser, ubah ukuran, putar, urutkan, hapus). Tampilkan peringatan sebelum menutup halaman (beforeunload) jika sudah ada foto di kanvas.
+6. **Kanvas 2D.** `Canvas2D.tsx` memuat Fabric.js hanya di browser (`dynamic` dengan `ssr: false`). Ukuran kanvas mengikuti produk, ditampilkan dengan skala kecil lewat zoom atau CSS. Sediakan hapus objek, bawa ke depan atau belakang, dan undo untuk 20 perubahan terakhir (tambah, geser, ubah ukuran, putar, urutkan, hapus). Di layar sentuh, foto terpilih juga bisa diubah ukurannya (cubit), diputar, dan digeser dengan dua jari; satu gerakan dua jari dihitung satu perubahan undo. Tampilkan peringatan sebelum menutup halaman (beforeunload) jika sudah ada foto di kanvas.
 7. **Geometri 3D.** `Viewer3D.tsx` membangun badan, area cetak, dan gagang sesuai bagian 4, ditambah pencahayaan, `Environment` dari drei, dan `OrbitControls`.
 8. **Sinkronisasi tekstur.** Jadikan elemen kanvas Fabric sebagai `CanvasTexture` pada area cetak, atur `colorSpace` ke sRGB, dan set `needsUpdate = true` setiap kali kanvas selesai dirender. Batasi frekuensi pembaruan (throttle) agar HP tidak tersendat.
 
 **Fase 3: Penyimpanan awan dan WhatsApp**
 
 9. **Siapkan Supabase.** Buat proyek dan bucket `custom-orders`, atur batas tipe dan ukuran file, lalu siapkan variabel lingkungan.
-10. **Form pesanan, ekspor, dan upload.** Buat `OrderForm.tsx` sesuai aturan form di bagian 9. Tombol "Kirim ke WA" nonaktif sampai form valid dan ada minimal satu foto di kanvas. Saat tombol ditekan: kunci layar dengan loading, ekspor kanvas Fabric dalam resolusi penuh (`toDataURL` dengan `multiplier`), lalu ambil screenshot 3D dari empat sudut tetap (Depan, Kanan, Belakang, Kiri) yang disusun dalam satu PNG grid 2x2 berlabel (aktifkan `gl={{ preserveDrawingBuffer: true }}` pada `<Canvas>` R3F agar tidak hitam). Minta dua signed upload URL ke `/api/upload-url`, unggah kedua file langsung ke Storage dengan `uploadToSignedUrl`, dan pakai URL publik dari respons untuk pesan WhatsApp.
+10. **Form pesanan, ekspor, dan upload.** Buat `OrderForm.tsx` sesuai aturan form di bagian 9. Tombol "Kirim ke WA" nonaktif sampai form valid dan ada minimal satu foto di kanvas. Saat tombol ditekan: kunci layar dengan loading, ekspor kanvas Fabric dalam resolusi penuh (`toDataURL` dengan `multiplier`), lalu ambil screenshot 3D dari empat sudut tetap (Depan, Kanan, Belakang, Kiri) yang disusun dalam satu PNG grid 2x2 berlabel dengan strip bawah "Sanaci Project · {nama produk}"; warna mengikuti `DESIGN.md` bagian 1 (aktifkan `gl={{ preserveDrawingBuffer: true }}` pada `<Canvas>` R3F agar tidak hitam). Minta dua signed upload URL ke `/api/upload-url`, unggah kedua file langsung ke Storage dengan `uploadToSignedUrl`, dan pakai URL publik dari respons untuk pesan WhatsApp.
 11. **Tautan WhatsApp.** `whatsappGenerator.ts` menyusun pesan (format di bagian 9), meng-encode dengan `encodeURIComponent`, lalu membuka `wa.me/<nomor>?text=...`.
 12. **Pembersihan, pengujian, dan deploy.** Buat `/api/cleanup` dan jadwalnya di `vercel.json`, uji di HP asli, lalu deploy ke Vercel.
+
+**Fase UI: tampilan baru Sanaci Project (v6.3)**
+
+Dikerjakan di branch `feat/ui-baru`, satu langkah satu commit. Acuan: `design/DESIGN.md` dan gambar di `design/`. Logika (validasi, ekspor, upload, pesan WhatsApp, 3D) tidak boleh berubah.
+
+13. **Token, font, dan logo.** Ganti nilai token lama dan tambah token baru di `globals.css` (`DESIGN.md` bagian 1); tambah Poppins 700 dan Inter 600; sesuaikan warna di `theme.ts`; pastikan `public/images/logo-sanaci.jpg` ada.
+14. **Header dan footer.** Buat `SiteHeader` dan `SiteFooter` untuk katalog dan `StudioHeader` untuk studio (`DESIGN.md` bagian 4 dan 5.1); lepas navbar `[NAMA TOKO]` dari `layout.tsx`, ganti judul tab menjadi "Sanaci Project", dan rapikan halaman "Produk tidak ditemukan.".
+15. **Katalog.** Hero dengan tiga langkah, grid produk, dan kartu produk baru (`DESIGN.md` bagian 4).
+16. **Tata letak studio.** Kolom 60:40, kartu Foto Anda di bawah kanvas, Preview 3D persegi yang menempel, chip langkah, toolbar dengan urutan dan label baru, tombol Hapus di bawah thumbnail, tampilan kanvas kosong (`DESIGN.md` bagian 5). Sementara, form pesanan dan tombol "Kirim ke WA" ditaruh di bawah kartu Foto Anda tanpa menempel (`DESIGN.md` bagian 5.2a).
+17. **Drawer form pesanan.** Buat `OrderDrawer` (drawer kanan di desktop, bottom sheet di HP), pindahkan `OrderForm` dan `WhatsAppButton` ke dalamnya, buat kartu harga (desktop) dan bar bawah (HP) dengan tombol "Pesan sekarang", stepper jumlah, dan fungsi `exportThumbnail()` untuk ringkasan desain (`DESIGN.md` bagian 6). Uji ulang alur lengkap di URL preview Vercel dari branch, lalu merge ke `main`.
 
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
@@ -321,6 +369,11 @@ Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu 
 | 10 | Form mengikuti aturan bagian 9 (pesan galat per field, tombol nonaktif saat form tidak valid atau kanvas kosong); dua file terunggah dan kedua URL terbuka dengan gambar benar (tidak kosong atau hitam); tombol nonaktif saat proses; kegagalan memunculkan "Coba lagi" |
 | 11 | Pesan WhatsApp sesuai format bagian 9 (produk, harga satuan, jumlah, total, nama, catatan, dua tautan); karakter spesial (spasi, `&`, baris baru) ter-encode benar |
 | 12 | `/api/cleanup` menghapus file di atas 7 hari dan menolak permintaan tanpa secret; semua variabel lingkungan, termasuk `CRON_SECRET`, terisi di Vercel; semua diuji di HP asli; deploy Vercel berjalan |
+| 13 | Semua token di `DESIGN.md` bagian 1 ada di `@theme` dengan nilai persis; tidak ada lagi warna pink lama (`#D6336C`, `#B02A5B`, `#FFF8FA`, `#F3D5DE`) di kode; hex hanya di `globals.css` dan `theme.ts`; garis seleksi Fabric hijau; latar file cetak tetap putih; font Poppins 700 dan Inter 600 termuat; `tsc`, lint, dan build lolos |
+| 14 | Header katalog dan header studio sesuai `DESIGN.md` di 1280 px dan 360 px; logo dan nama toko menuju `/`; footer hanya di katalog; tombol kembali studio menuju `/` dan minimal 44 px; tidak ada header ganda; judul tab "Sanaci Project"; halaman "Produk tidak ditemukan." memakai header/footer katalog dan tombol "Kembali ke katalog" |
+| 15 | Hero, tiga langkah, dan grid produk sesuai gambar `katalog-desktop.png` dan `katalog-hp.png`; harga memakai `formatRupiah`; tombol "Desain Sekarang" tetap menuju `/editor/[id]`; "Lihat produk" menggulir ke daftar produk; `id` tidak dikenal tetap "Produk tidak ditemukan." |
+| 16 | Studio sesuai `studio-desktop.png` dan `studio-hp.png` di 1280 px dan 360 px (kecuali kartu harga dan bar bawah, yang dibuat di Langkah 17); kartu Foto Anda di bawah kanvas; tombol Hapus di bawah tiap thumbnail; form dan "Kirim ke WA" sementara di bawah kartu Foto Anda dan tetap berfungsi; Preview 3D persegi dan menempel saat digulir di desktop (sejak perbaikan Fase UI: kolom desktop sama tinggi, Preview 3D mengisi sisa tinggi dan tidak menempel; lihat `DESIGN.md` 5.2); tampilan kanvas kosong muncul dan hilang dengan benar; tab Desain/Preview 3D di HP tetap tidak meng-unmount kanvas dan 3D; semua fungsi Langkah 5-8 tetap berjalan |
+| 17 | "Pesan sekarang" membuka drawer (desktop) dan bottom sheet (HP) dan nonaktif saat kanvas kosong; drawer tertutup lewat ×, lapisan gelap, Esc, dan "Ubah desain", tetapi tidak saat proses kirim; isian tetap ada setelah ditutup dan dibuka lagi; stepper jumlah membatasi 1-100; fokus masuk dan kembali dengan benar; di HP tombol "Kirim ke WA" tetap terlihat saat keyboard muncul; alur Kirim ke WA (validasi, upload dua file, pesan WhatsApp, "Coba lagi") tetap sesuai DoD Langkah 10-11; diuji di URL preview Vercel di HP asli |
 
 ## 9. Alur Pengguna End-to-End
 
@@ -328,11 +381,11 @@ Pelanggan tidak perlu mendaftar; seluruh alur berjalan dari katalog sampai Whats
 
 1. Pelanggan membuka beranda dan memilih salah satu varian gelas, lalu menekan "Desain Sekarang".
 2. Next.js membuka halaman editor dinamis, misalnya `/editor/tumbler-sakura`. Ukuran kanvas dan bentuk 3D diatur otomatis dari konfigurasi produk.
-3. Pelanggan menekan "Unggah Foto (Maks 5)" dan memilih 1 sampai 5 foto. Sistem memeriksa ukuran dan format di perangkat. Foto yang lolos tampil sebagai thumbnail; belum ada yang dikirim ke server.
+3. Pelanggan menekan "+ Unggah foto" dan memilih 1 sampai 5 foto. Sistem memeriksa ukuran dan format di perangkat. Foto yang lolos tampil sebagai thumbnail; belum ada yang dikirim ke server.
 4. Pelanggan mengetuk thumbnail, foto masuk ke tengah kanvas 2D, lalu digeser, diperbesar, diputar, atau diurutkan.
 5. Setiap perubahan di kanvas langsung terlihat pada gelas 3D, yang bisa diputar 360 derajat.
-6. Pelanggan mengisi form singkat: nama, jumlah, dan catatan (opsional).
-7. Pelanggan menekan "Kirim ke WA". Layar dikunci dengan pesan "Sedang memproses desain Anda...".
+6. Pelanggan menekan "Pesan sekarang". Form pemesanan terbuka di drawer (desktop) atau bottom sheet (HP), lalu pelanggan mengisi nama, jumlah, dan catatan (opsional).
+7. Pelanggan menekan "Kirim ke WA" di dalam drawer. Layar dikunci dengan pesan "Sedang memproses desain Anda...".
 8. Sistem mengekspor dua gambar, mengunggahnya lewat `signed upload URL`, dan menerima dua URL publik.
 9. Browser membuka WhatsApp admin dengan pesan otomatis.
 
@@ -345,7 +398,7 @@ Pelanggan tidak perlu mendaftar; seluruh alur berjalan dari katalog sampai Whats
 | Catatan | Opsional, maksimal 300 karakter | Catatan maksimal 300 karakter. |
 | Desain | Minimal satu foto di kanvas | Tambahkan minimal satu foto ke desain. |
 
-Pesan galat tampil di bawah field setelah field disentuh. Tombol "Kirim ke WA" nonaktif selama form tidak valid atau kanvas kosong, dengan keterangan singkat alasannya di bawah tombol. Validasi cukup di browser karena data form tidak dikirim ke server, hanya ke WhatsApp.
+Pesan galat tampil di bawah field setelah field disentuh. Tombol "Kirim ke WA" nonaktif selama form tidak valid atau kanvas kosong, dengan keterangan singkat alasannya di bawah tombol. Sejak v6.3, tombol "Pesan sekarang" (pembuka drawer) juga nonaktif selama kanvas kosong. Isian form tidak hilang saat drawer ditutup. Validasi cukup di browser karena data form tidak dikirim ke server, hanya ke WhatsApp.
 
 **Format pesan WhatsApp**
 
@@ -382,7 +435,7 @@ Halaman editor tetap terbuka setelah WhatsApp dibuka, sehingga revisi dan pengir
 
 **Proses produksi admin**
 
-- **Link 1, preview mockup 3D** (`preview-mockup.png`): grid 2x2 berisi gelas dari empat sudut berlabel; dibuka penuh di browser sebagai acuan posisi pada gelas jadi.
+- **Link 1, preview mockup 3D** (`preview-mockup.png`): grid 2x2 berisi gelas dari empat sudut berlabel, bertema Sanaci, dengan strip bawah berisi nama produk; dibuka penuh di browser sebagai acuan posisi pada gelas jadi.
 - **Link 2, cetakan 2D** (`cetakan-produksi.png`): diunduh admin dan langsung dikirim ke printer sublimasi tanpa menata ulang foto.
 - Tautan kedaluwarsa setelah 7 hari. Admin sebaiknya mengunduh file cetak segera setelah pesanan dikonfirmasi.
 
@@ -469,7 +522,7 @@ Nilai di bawah adalah titik awal yang boleh diubah. Ganti dengan data asli UMKM 
 PRD ini dibaca Claude Code dari repositori. Simpan sebagai `PRD.md` di akar repo bersama `CLAUDE.md`, yang berisi aturan kerja agen (bukan isi PRD).
 
 1. Ekspor dokumen ini ke Markdown, simpan sebagai `PRD.md` di akar repo, lalu commit.
-2. Letakkan `CLAUDE.md` di akar repo. Claude Code membacanya otomatis di setiap sesi.
+2. Letakkan `CLAUDE.md` di akar repo. Claude Code membacanya otomatis di setiap sesi. Acuan tampilan disimpan di folder `design/` (`DESIGN.md` dan gambar layar).
 3. Kerjakan satu langkah per sesi. Contoh perintah: "Baca PRD.md bagian 8 dan kerjakan Langkah 5 saja. Buat rencana dulu." Setujui rencana sebelum agen menulis kode.
 4. Setelah selesai, jalankan sendiri dan periksa Definition of Done langkah itu. Langkah 7, 8, dan 10 harus dilihat dengan mata karena kode yang tampak benar bisa menghasilkan tampilan yang salah.
 5. Satu langkah satu commit, lalu mulai sesi baru untuk langkah berikutnya.

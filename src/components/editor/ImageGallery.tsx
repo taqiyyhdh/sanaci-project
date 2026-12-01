@@ -74,14 +74,36 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <div>
+    // Kartu "Foto Anda" (DESIGN.md bagian 5.2 dan 5.3)
+    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 lg:flex-1 lg:p-5">
+      {/* Kepala: HP tombol unggah turun selebar kartu; >= 1024 px di kanan */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-baseline justify-between gap-3 lg:justify-start">
+          <h2 className="font-heading text-lg font-semibold">Foto Anda</h2>
+          <p className="text-muted">
+            {photos.length} dari {MAX_PHOTOS}
+          </p>
+        </div>
+
         <button
           type="button"
           onClick={handleUploadClick}
-          className="min-h-11 rounded-lg bg-primary px-4 font-medium text-white hover:bg-primary-hover"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary bg-background px-4 font-semibold text-primary hover:bg-soft"
         >
-          Unggah Foto (Maks 5)
+          {/* Ikon plus bergaris */}
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Unggah foto
         </button>
         <input
           ref={inputRef}
@@ -91,9 +113,6 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
           onChange={handleFilesChange}
           className="hidden"
         />
-        <p className="mt-2 text-sm text-muted">
-          Foto Anda disimpan sementara selama 7 hari untuk keperluan pesanan.
-        </p>
       </div>
 
       {errors.length > 0 && (
@@ -104,26 +123,26 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
         </div>
       )}
 
-      {/* 5 slot thumbnail */}
-      <ul className="grid grid-cols-5 gap-2">
+      {/* 5 slot thumbnail: HP 5 kolom selebar kartu; desktop 80 px per slot agar kartu ringkas */}
+      <ul className="grid grid-cols-5 gap-2 lg:grid-cols-[repeat(5,80px)] lg:gap-3">
         {Array.from({ length: MAX_PHOTOS }, (_, i) => {
           const photo = photos[i];
           if (!photo) {
             return (
               <li
                 key={`empty-${i}`}
-                className="aspect-square rounded-xl border border-dashed border-line bg-white"
+                className="aspect-square rounded-lg border border-dashed border-line"
               />
             );
           }
           return (
-            <li key={photo.id} className="flex flex-col gap-1">
+            <li key={photo.id} className="flex flex-col">
               {/* Ketuk thumbnail untuk menambahkan foto ke kanvas */}
               <button
                 type="button"
                 onClick={() => onSelect?.(photo.url)}
                 aria-label={`Tambahkan foto ${i + 1} ke kanvas`}
-                className="relative aspect-square overflow-hidden rounded-xl border border-line bg-white hover:border-primary"
+                className="relative aspect-square overflow-hidden rounded-lg"
               >
                 <Image
                   src={photo.url}
@@ -133,11 +152,12 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
                   className="object-cover"
                 />
               </button>
+              {/* Tombol Hapus dipisah di bawah foto agar tidak salah ketuk di HP */}
               <button
                 type="button"
                 onClick={() => handleRemove(photo.id)}
                 aria-label={`Hapus foto ${i + 1}`}
-                className="min-h-11 rounded-lg border border-line bg-white text-sm text-muted hover:text-error"
+                className="min-h-11 w-full text-[13px] text-error hover:underline"
               >
                 Hapus
               </button>
@@ -145,6 +165,15 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
           );
         })}
       </ul>
+
+      {/* Keterangan format + catatan privasi dalam satu paragraf */}
+      <p className="text-sm text-muted">
+        PNG, JPG, atau WEBP, maksimal 3 MB per foto.{" "}
+        <span className="hidden lg:inline">
+          Klik foto untuk menambahkannya ke kanvas.{" "}
+        </span>
+        Foto disimpan sementara selama 7 hari untuk keperluan pesanan.
+      </p>
     </section>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 // Tombol "Kirim ke WA" (PRD bagian 7).
 // Hanya tampilan; alurnya (ekspor, upload, lalu membuka WhatsApp)
 // ada di handleSubmit pada EditorWorkspace.
@@ -16,19 +18,22 @@ export default function WhatsAppButton({
   onClick,
   hint,
 }: WhatsAppButtonProps) {
+  // id unik: tombol ini dirender dua kali di drawer (versi desktop dan HP)
+  const hintId = useId();
+
   return (
     <div className="flex flex-col gap-1">
       <button
         type="button"
         onClick={onClick}
         disabled={disabled}
-        aria-describedby={hint ? "whatsapp-button-hint" : undefined}
-        className="min-h-11 w-full rounded-lg bg-primary px-4 font-medium text-white enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        aria-describedby={hint ? hintId : undefined}
+        className="min-h-[52px] w-full rounded-lg bg-primary px-4 font-semibold text-white enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
       >
         Kirim ke WA
       </button>
       {hint && (
-        <p id="whatsapp-button-hint" className="text-center text-sm text-muted">
+        <p id={hintId} className="text-center text-sm text-muted">
           {hint}
         </p>
       )}

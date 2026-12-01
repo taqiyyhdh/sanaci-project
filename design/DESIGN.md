@@ -1,0 +1,282 @@
+# DESIGN.md: Panduan Tampilan Sanaci Project
+
+Sumber kebenaran untuk **tampilan**: warna, font, tata letak per halaman, dan perilaku komponen antarmuka. **Isi dan aturan** (teks antarmuka, pesan galat, validasi form, alur, format pesan WhatsApp) tetap di `PRD.md`. Jika keduanya bertentangan soal tampilan, file ini yang berlaku. Soal teks dan aturan, `PRD.md` yang berlaku. Jika ragu, tanyakan ke pengguna.
+
+Gambar acuan ada di folder yang sama:
+
+| File | Isi |
+| --- | --- |
+| `katalog-desktop.png` | Beranda, lebar 1280 px |
+| `katalog-hp.png` | Beranda, lebar 390 px |
+| `studio-desktop.png` | Halaman editor (studio), drawer tertutup |
+| `studio-hp.png` | Halaman editor di HP, bottom sheet tertutup |
+| `form-drawer-desktop.png` | Form pemesanan dalam drawer (desktop) |
+| `form-sheet-hp.png` | Form pemesanan dalam bottom sheet (HP) |
+
+Gambar menunjukkan tata letak. Nilai pasti (warna, ukuran, jarak) ada di file ini, jangan ditebak dari gambar. Kotak abu-hijau bertuliskan "Foto 1" di gambar hanya contoh isi; di aplikasi isinya foto asli pelanggan.
+
+Teks di gambar sudah sama dengan tabel teks antarmuka di PRD bagian 7. Jika suatu saat berbeda, PRD yang berlaku. Angka di gambar (nama produk, harga, "2 dari 5", "270 derajat", "2000 x 707 px") hanya contoh untuk mug; di aplikasi nilainya diambil dari data produk dan state.
+
+---
+
+## 1. Token warna
+
+Nama token lama **tetap dipakai**; hanya nilainya yang berubah. Token baru ditambahkan. Semua kode hex hanya boleh ada di blok `@theme` pada `src/app/globals.css` (dan di `src/constants/theme.ts` untuk Fabric dan 3D).
+
+```css
+@theme {
+  /* token lama, nilai baru */
+  --color-primary: #2C6443;        /* tombol utama, tab aktif, outline terpilih */
+  --color-primary-hover: #245238;  /* tombol utama saat hover/ditekan */
+  --color-background: #F6F7EC;     /* latar halaman (krem) */
+  --color-foreground: #14261B;     /* teks utama */
+  --color-muted: #56665B;          /* teks keterangan */
+  --color-line: #DCE3D1;           /* garis tepi kartu dan input */
+  --color-error: #B42318;          /* teks galat, tombol Hapus */
+
+  /* token baru */
+  --color-brand: #0A341B;          /* header, hero, footer, bar bawah HP */
+  --color-brand-raised: #14482A;   /* kotak di atas latar brand (langkah 1-2-3 di hero) */
+  --color-on-brand-muted: #D3E0C8; /* teks sekunder di atas brand */
+  --color-accent: #C9A86A;         /* emas champagne: aksen di atas brand */
+  --color-accent-strong: #8A6A2F;  /* emas gelap: teks emas di atas latar terang */
+  --color-surface: #FFFFFF;        /* kartu, drawer, input */
+  --color-soft: #E6EDDD;           /* latar foto produk dan Preview 3D */
+  --color-soft-strong: #D3E0C8;    /* placeholder foto, chip langkah selesai */
+  --color-line-strong: #A9C4A0;    /* garis putus-putus area kanvas */
+  --color-error-soft: #F0C9C4;     /* garis tepi tombol Hapus */
+}
+```
+
+Teks putih di atas `brand` atau `primary` memakai `text-white` (bawaan Tailwind). Lapisan gelap di belakang drawer memakai `bg-brand/50`.
+
+### Aturan pemakaian warna
+
+- **Tombol utama selalu `primary`** dengan teks putih: "Desain Sekarang", "Pesan sekarang" (desktop), "Kirim ke WA", tab aktif.
+- **Emas (`accent`) dipakai sedikit**, sekitar 5-10% tampilan, sebagai aksen: garis 2 px di bawah header dan di atas bar bawah HP, label kecil berhuruf kapital ("STUDIO MOCKUP 3D", "STUDIO"), nomor langkah di hero, kata "Anda sendiri" di judul hero, tepi tombol kembali, nama toko di footer.
+- **Hanya dua tombol boleh emas**, keduanya di atas latar `brand` dengan teks `brand`: "Lihat produk" di hero katalog dan "Pesan sekarang" di bar bawah HP. Tombol di latar terang tidak boleh emas.
+- **Teks emas di latar terang memakai `accent-strong`**: harga, total, label "LANGKAH 3". `accent` (terang) di latar terang tidak terbaca.
+- `accent-strong` tidak dipakai di atas `soft` (kontras kurang). Di atas `soft`, teks memakai `foreground`, `muted`, atau `primary`.
+- Galat: teks `error`; tombol Hapus = teks `error`, tepi `error-soft`, latar `surface`.
+
+Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, `accent-strong` di atas `surface` dan `background`; putih di atas `primary` dan `brand`; `accent` dan `on-brand-muted` di atas `brand`; `brand` di atas `accent`.
+
+### Warna di luar Tailwind (`src/constants/theme.ts`)
+
+- Garis seleksi Fabric = nilai `primary` baru (`#2C6443`).
+- Kontrol seleksi Fabric (`styleObject` di `useFabric.ts`; warna dari `CANVAS_THEME.selection` dan `handleFill`):
+  - Pegangan sudut: lingkaran putih bertepi `primary`, 14 px (18 px di layar sentuh, `pointer: coarse`); area sentuh (`touchCornerSize`) 40 px. Pegangan tengah sisi tetap disembunyikan.
+  - Pegangan putar (`mtr`): lingkaran `primary` 28 px berisi ikon panah melingkar putih (digambar dengan Canvas 2D, tanpa library); area sentuh 44 px; tanpa garis penghubung.
+  - Pegangan putar berada 40 px di atas foto. Jika keluar dari kanvas (foto dekat tepi atas), pindah ke bawah foto; jika masih keluar, dijepit ke dalam kanvas.
+  - Gaya dipasang lagi setelah undo. Kontrol tidak pernah ikut ke tekstur 3D, gambar preview 4 sudut, atau file cetak.
+  - Gerakan dua jari (layar sentuh, `attachTwoFingerGesture` di `useFabric.ts`): pada foto terpilih, cubit = ubah ukuran seragam, putar dua jari = putar, geser titik tengah = pindah. Sisi terpanjang foto dibatasi 10% s.d. 4x sisi terpanjang kanvas produk. Satu gerakan = satu langkah undo. Pegangan sudut dan putar tetap ada.
+- Latar 3D: kanvas R3F tetap transparan; warna latar datang dari wadahnya, `bg-line-strong` (`#A9C4A0`), sama dengan latar kotak gambar preview 4 sudut agar gelas putih kontras (`bg-soft` sebelumnya terlalu terang). **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
+- Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
+- `PREVIEW_THEME` (gambar preview 4 sudut untuk admin, `preview-mockup.png`), bertema Sanaci:
+  - Latar tiap kotak `#A9C4A0` (nilai `line-strong`), cukup gelap agar gelas putih kontras (`soft` terlalu terang).
+  - Label sudut berbentuk pil (sudut bulat penuh), latar `#0A341B` (`brand`), teks `#C9A86A` (`accent`), tanpa garis tepi.
+  - Garis pemisah krem `#F6F7EC` (`background`), tebal ±4 px di kotak 1024.
+  - Strip bawah setinggi 8% sisi kotak, latar `brand`: "Sanaci Project" (`accent`, tebal) lalu " · {nama produk}" (`#D3E0C8`, `on-brand-muted`).
+  - Ukuran 2048 x (2048 + 82) px (kotak 1024; turun ke 768 jika > 5 MB). Pengaturan render gelas (cahaya, tone mapping, kamera) tidak berubah. Tidak boleh ada sisa warna pink lama.
+- `HERO_ART_THEME` (ilustrasi hero katalog, `HeroArt.tsx`): hanya warna KHUSUS ilustrasi (krem badan gelas, emas tutup, langit foto, hijau bukit/daun, bayangan). Warna yang sama dengan token (`brand`, `primary`, `accent`, `surface`) dipanggil lewat variabel CSS (`style={{ fill: "var(--color-primary)" }}`), bukan hex.
+
+---
+
+## 2. Font
+
+| Token | Font | Berat | Dipakai untuk |
+| --- | --- | --- | --- |
+| `font-heading` | Poppins | 600, 700 | Judul, nama produk, harga besar, nama toko (700) |
+| `font-body` | Inter | 400, 500, 600 | Teks isi, label, tombol (600 untuk tombol utama) |
+| `font-script` | Sacramento | 400 | **Hanya** kata "Anda sendiri" di judul hero katalog |
+
+Sacramento dimuat dengan `next/font/local` dari `src/app/fonts/Sacramento-Regular.woff2` (subset latin, lisensi OFL di `src/app/fonts/OFL.txt`), bukan `next/font/google`, karena unduhan Google Fonts saat `npm run dev` gagal di mesin lokal.
+
+Tambahkan berat Poppins 700 dan Inter 600 di `next/font/google` (sebelumnya hanya Poppins 600 dan Inter 400/500).
+
+Label kecil berhuruf kapital (eyebrow): Inter 600, 11-13 px, `tracking-[0.12em]`, warna `accent` di latar brand atau `accent-strong` di latar terang.
+
+---
+
+## 3. Bentuk dan ukuran
+
+| Elemen | Nilai |
+| --- | --- |
+| Kartu | `rounded-xl` (12-14 px), latar `surface`, tepi 1 px `line` |
+| Tombol, input | `rounded-lg` (10 px) |
+| Tombol utama | tinggi 52 px (CTA) atau 44-48 px |
+| Semua target sentuh | minimal 44 x 44 px |
+| Input teks | tinggi 48 px, teks 16 px (mencegah zoom otomatis di iPhone) |
+| Header | 72 px desktop, 64 px HP, garis bawah 2 px `accent` |
+| Lebar isi maksimum | 1120 px katalog, 1200 px studio, padding samping 32 px desktop / 16 px HP |
+| Logo | `public/images/logo-sanaci.jpg`, 40-48 px, `rounded-lg`, `object-cover` |
+
+Hanya tema terang. Tanpa gradasi (kecuali di dalam ilustrasi hero `HeroIllustration`), tanpa emoji, ikon memakai SVG inline bergaris (stroke). Tidak ada library ikon baru.
+
+---
+
+## 4. Halaman katalog (`/`)
+
+Gambar: `katalog-desktop.png`, `katalog-hp.png` (daftar produk); hero mengikuti `hero-desktop.png`, `hero-hp.png`.
+
+1. **Header** (`bg-brand`, garis bawah `accent`): kiri logo + "SANACI PROJECT" (Poppins 700, putih, `tracking-wide`), keduanya dalam satu tautan ke `/`. Logo di dalam tautan itu memakai `alt=""` karena nama toko sudah tertulis di sebelahnya. Kanan (hanya ≥ 768 px): "Pesanan dikonfirmasi admin lewat WhatsApp" (`on-brand-muted`, 14 px).
+2. **Hero** (`bg-brand`, menyambung dengan header; `overflow-hidden`):
+   - Hiasan latar: simbol logo bergaris (`HeroSymbol`, dari `hero-simbol.svg`, garis `accent` lewat `currentColor`). Desktop: lebar ±620 px, keluar dari tepi kanan, di tengah vertikal, opacity 0.13. HP: lebar ±380 px di pojok kanan atas, opacity 0.12. `aria-hidden`, `pointer-events-none`.
+   - Eyebrow "STUDIO MOCKUP 3D" (`accent`).
+   - Judul dua baris dalam satu `<h1>`: "Rancang gelas" Poppins 700 putih (52 px desktop / 26 px HP), lalu "Anda sendiri" `font-script` (Sacramento) `accent`, 96 px desktop / 48 px HP, line-height 1.05.
+   - Kalimat "Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin." (`on-brand-muted`, 14 px HP).
+   - Desktop: tombol emas "Lihat produk" (anchor ke `#produk`). HP: tombol ini tidak ditampilkan.
+   - Langkah minimalis: "01 Pilih produk — 02 Tata foto — 03 Kirim ke WhatsApp" (HP: "Kirim ke WA"). Angka Poppins 600 13 px `accent`, label 14 px `on-brand-muted`, pemisah garis 28 x 1 px `accent` opacity 0.6 (`aria-hidden`). HP: angka di atas label.
+   - Ilustrasi (`HeroIllustration`, dari `hero-produk.svg`, inline SVG `aria-hidden`; tumbler berfoto + mug berlogo `logo-sanaci-hijau.png`; id gradien/clipPath unik lewat `useId`): desktop kolom kanan lebar ±420 px; HP lebar ±250 px di atas eyebrow.
+   - Desktop (≥ 768 px): 2 kolom, teks kiri rata kiri. HP: satu kolom, semua rata tengah.
+3. **Daftar produk** (`id="produk"`, latar `background`). Acuan judul: `katalog-judul-desktop.png`, `katalog-judul-hp.png`.
+   - Judul rata tengah, dari atas ke bawah:
+     - Simbol logo kecil bergaris (`HeroSymbol`), lebar 40 px desktop / 30 px HP, warna `accent-strong`.
+     - "Pilih produk" (Poppins 600, 28 px desktop / 18 px HP), diapit garis tipis 1 px `accent` di kiri dan kanan (lebar maks 96 px desktop / 56 px HP, `aria-hidden`).
+     - "Setiap gelas dicetak khusus dari desain Anda" (`muted`, 14 px desktop / 13 px HP).
+     - Tanpa "{n} produk".
+   - Grid: desktop `grid-template-columns: repeat(auto-fit, 240px)` + `justify-content: center`, jarak 20 px (kolom tetap 240 px, kartu rata tengah, maks 4 kolom di lebar isi 1056 px). HP 2 kolom, jarak 12 px.
+   - **Kartu produk**: foto persegi (`aspect-square`, `object-cover`, latar `soft`, `loading="eager"` untuk dua foto pertama), nama (Poppins 600; 13 px HP, 16 px desktop), keterangan (`muted`, 12 px; **disembunyikan di HP**): produk tanpa gagang "Cetak keliling {printArcDeg} derajat", produk bergagang "Cetak {printArcDeg} derajat, bebas gagang" (dari `hasHandle`, tanpa menambah data), harga `accent-strong` 600 (13 px HP, 16 px desktop), tombol `primary` selebar kartu (tinggi 44 px, teks 13 px HP / 14 px desktop), menempel di dasar kartu: "Desain Sekarang" di ≥ 768 px, "Desain" di HP.
+   - Harga memakai `formatRupiah` dari `whatsappGenerator.ts` agar sama dengan pesan WhatsApp (`Rp85.000`, tanpa spasi).
+4. **Footer** (`bg-brand`): "Sanaci Project" (`accent`, 600) dan "Foto pesanan disimpan sementara 7 hari." (`on-brand-muted`). Desktop satu baris kiri-kanan, HP bertumpuk.
+
+---
+
+## 5. Halaman studio (`/editor/[id]`)
+
+Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di studio.
+
+### 5.1 Header studio
+
+`bg-brand`, garis bawah `accent`.
+- Desktop: tombol "← Katalog" (tepi 1 px `accent`, teks putih, 44 px) → eyebrow "STUDIO" (`accent`) di atas nama produk (Poppins 600, putih). Kanan: logo + "SANACI PROJECT" dalam satu tautan ke `/` (logo `alt=""`).
+- HP: tombol panah kembali ikon saja (44 px, `aria-label="Kembali ke katalog"`), eyebrow + nama produk, logo kecil di kanan (tanpa teks nama toko, bukan tautan, `alt="Sanaci Project"`).
+
+**Halaman "Produk tidak ditemukan."** memakai header dan footer katalog, lalu di tengah: teks "Produk tidak ditemukan." dan tombol `primary` "Kembali ke katalog" menuju `/`.
+
+### 5.2 Desktop (≥ 1024 px)
+
+```
+[ 1 · Pilih produk ✓ ] [ 2 · Tata foto ] [ 3 · Kirim ke WA ]       ← chip langkah
+
+┌ kolom kiri (±60%) ──────────────┐  ┌ kolom kanan (±40%) ─────────┐
+│ Kartu "Desain"                  │  │ Kartu "Preview 3D"          │
+│  toolbar + kanvas + keterangan  │  │  kotak line-strong mengisi  │
+├─────────────────────────────────┤  │  sisa tinggi kolom          │
+│ Kartu "Foto Anda" (ringkas)     │  ├─────────────────────────────┤
+│  unggah + 5 slot 80 px + catatan│  │ Kartu harga + "Pesan        │
+│                                 │  │  sekarang →" (di dasar)     │
+└─────────────────────────────────┘  └─────────────────────────────┘
+        dasar kedua kolom rata (sama tinggi)
+```
+
+- **Chip langkah** (statis: langkah 2 selalu aktif): tinggi 36 px, `rounded-full`. Selesai = `bg-soft text-primary` + "✓" (boleh SVG centang); aktif = `bg-primary text-white`; belum = `bg-surface border-line text-muted`.
+- **Kolom**: satu CSS grid `minmax(0,3fr) minmax(0,2fr)`, jarak 24 px (lihat PROGRESS Langkah 16). Kedua kolom **sama tinggi** dan dasarnya rata: kolom kanan membentang dua baris grid; isinya `h-full`, Preview 3D mengisi sisa tinggi dan kartu harga di dasar. Jika kolom kanan lebih tinggi, kartu Foto Anda yang meregang. Kolom kanan **tidak lagi sticky** (sejak perbaikan Fase UI poin 6).
+- **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
+- **Kanvas kosong**: selama belum ada foto di kanvas, tampilkan di tengah wadah (di atas kanvas, `pointer-events-none`): "Kanvas masih kosong" (`primary`, 600) dan "Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain." (`muted`). Hilang begitu ada foto.
+- **Kartu Foto Anda** (tepat di bawah kartu Desain): judul "Foto Anda" + "{n} dari 5" (`muted`) di kiri, tombol unggah di kanan (tepi 2 px putus-putus `primary`, latar `background`, teks `primary` 600, ikon plus; sejajar judul). Desktop: 5 slot selebar 80 px (`grid-cols-[repeat(5,80px)]`), jarak 12 px, agar kartu ringkas; HP: 5 kolom selebar kartu, jarak 8 px. Tiap slot: thumbnail persegi `rounded-lg object-cover` (berupa tombol: klik = tambah ke kanvas, tanpa garis tepi khusus), lalu tepat di bawahnya tombol teks "Hapus" selebar slot, tinggi 44 px, teks 13 px `error`, tanpa latar, `aria-label="Hapus foto {n}"`. Tombol Hapus sengaja dipisah di bawah thumbnail, bukan ikon × di atas foto, supaya di HP tidak salah ketuk. Slot kosong: kotak persegi bertepi putus-putus `line`, tanpa tombol Hapus. Di bawah grid satu paragraf: "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. Foto disimpan sementara selama 7 hari untuk keperluan pesanan." Pesan galat galeri tampil di atas grid dengan warna `error`.
+- **Kartu Preview 3D**: judul "Preview 3D", kotak `bg-line-strong rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat." Kartu mengisi sisa tinggi kolom kanan; kotak 3D ikut meregang (minimal 280 px, tidak lagi persegi di desktop) dan gelas tetap di tengah karena kamera menghadap pusat. Di HP kotak tetap persegi.
+- **Kartu harga** (di dasar kolom kanan, rata dengan dasar kartu Foto Anda): "Harga per pcs" (`muted`) dan harga (Poppins 600, `accent-strong`) sebaris; tombol `primary` "Pesan sekarang →" (52 px, selebar kartu) yang membuka drawer. Saat kanvas kosong: tombol nonaktif (`bg-line text-muted`, `cursor-not-allowed`) dan di bawahnya teks "Tambahkan minimal 1 foto ke kanvas untuk memesan." (`muted`, 13 px).
+
+### 5.2a Posisi sementara di Langkah 16
+
+Sampai Langkah 17 selesai, form pesanan dan tombol "Kirim ke WA" ditaruh di bawah kartu Foto Anda (kolom kiri di desktop, di bawah galeri di HP), **tidak menempel** di bawah layar. Kartu harga, bar bawah HP, tombol "Pesan sekarang", dan drawer baru dibuat di Langkah 17.
+
+### 5.3 HP (< 1024 px)
+
+Urutan dari atas: header → tab "Desain" / "Preview 3D" → panel tab → kartu Foto Anda → bar bawah.
+
+- **Tab**: wadah `bg-surface border-line rounded-xl p-1`, 2 tombol 44 px; aktif `bg-primary text-white`. Panel yang tidak aktif disembunyikan dengan CSS, **tidak di-unmount** (aturan Langkah 4 tetap berlaku).
+- **Panel Desain**: toolbar 4 tombol sama lebar ("Undo", "Depan", "Belakang", "Hapus"), wadah kanvas, keterangan versi pendek "Area cetak {printArcDeg} derajat. Seret foto untuk menggeser." Kanvas kosong sama seperti desktop, teks cukup "Unggah foto di bawah untuk mulai mendesain."
+- **Panel Preview 3D**: kotak persegi `bg-line-strong`, keterangan "Geser untuk memutar 360 derajat."
+- **Kartu Foto Anda**: tombol unggah selebar kartu, grid 5 kolom jarak 8 px (thumbnail + tombol Hapus seperti desktop), lalu satu paragraf "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Foto disimpan sementara selama 7 hari untuk keperluan pesanan."
+- **Bar bawah** (`fixed bottom-0`, `bg-brand`, garis atas 2 px `accent`, padding 12 px 16 px): kiri "Harga per pcs" (`accent`, 12 px) dan harga (Poppins 600, putih); kanan tombol emas "Pesan sekarang" (`bg-accent text-brand`, 52 px, `flex-1`). Saat kanvas kosong: tombol nonaktif `bg-brand-raised text-on-brand-muted`, tanpa teks tambahan di bar (petunjuk kanvas kosong sudah menjelaskan langkahnya). Isi halaman diberi padding bawah agar tidak tertutup bar.
+- **Perubahan dari aturan lama**: tombol "Kirim ke WA" **tidak lagi** menempel di bawah layar HP. Yang menempel adalah "Pesan sekarang"; "Kirim ke WA" ada di dalam bottom sheet.
+
+---
+
+## 6. Form pemesanan: drawer (desktop) dan bottom sheet (HP)
+
+Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDrawer` yang tampil sebagai drawer kanan di ≥ 1024 px dan bottom sheet di < 1024 px. Isi, validasi, dan proses kirim **sama dengan sekarang**: `OrderForm` dan `WhatsAppButton` hanya dipindah ke dalamnya.
+
+### 6.1 Bentuk
+
+| | Desktop (≥ 1024 px) | HP (< 1024 px) |
+| --- | --- | --- |
+| Posisi | Menempel di kanan, tinggi penuh | Menempel di bawah, `max-h-[88dvh]` |
+| Lebar | 440 px (maks 100%) | Penuh |
+| Sudut | Tanpa | `rounded-t-[20px]` |
+| Pegangan | - | Garis 40 x 4 px `bg-line` di tengah atas (dekorasi, `aria-hidden`) |
+| Bayangan | Ke kiri, lembut | Ke atas, lembut |
+| Lapisan belakang | `bg-brand/50`, menutup seluruh layar | sama |
+
+### 6.2 Isi (atas ke bawah)
+
+1. **Kepala** (tidak ikut menggulir, garis bawah `line`): eyebrow "LANGKAH 3" (`accent-strong`), judul "Form pemesanan" (Poppins 600), tombol × 44 px `aria-label="Tutup"`.
+2. **Badan** (bisa digulir sendiri):
+   - **Ringkasan desain**: kotak `bg-background rounded-xl p-3` berisi thumbnail kecil desain (gambar dari kanvas, rasio produk, lebar 120 px desktop / 96 px HP), nama produk (600), "{n} foto di desain" (`muted`), dan tombol teks "Ubah desain" (`primary`, garis bawah) yang menutup drawer.
+   - Field `OrderForm`: Nama, Jumlah, Catatan (opsional). Label 14 px 500, input 48 px. Pesan galat per field tetap seperti sekarang (setelah field disentuh).
+   - **Jumlah** memakai stepper: tombol − (`aria-label="Kurangi jumlah"`), input angka 72 px rata tengah yang tetap bisa diketik, tombol + (`aria-label="Tambah jumlah"`). Tombol membatasi 1-100. Nilai awal tetap 1 (PRD bagian 9). Jika isian kosong atau tidak valid, menekan + atau − mengisi 1 lebih dulu, lalu menambah atau mengurangi dalam batas 1-100.
+   - HP: catatan "Belum termasuk ongkos kirim. Admin akan mengonfirmasi harga akhir di WhatsApp." di akhir badan.
+3. **Kaki** (tidak ikut menggulir, garis atas `line`, latar `surface`):
+   - Desktop: baris "{harga} x {jumlah}" dan nilainya (`muted`), lalu baris "Total" (600) dan nilai total (Poppins 600, 20 px, `accent-strong`), tombol `primary` "Kirim ke WA" 52 px selebar drawer, catatan ongkos kirim (12 px `muted`).
+   - HP: satu baris: kiri "Total" (`muted` 12 px) + nilai (`accent-strong`), kanan tombol "Kirim ke WA" `flex-1`.
+   - Keterangan alasan tombol nonaktif ("Lengkapi form pesanan terlebih dahulu."), kotak galat "Coba lagi", dan kotak berhasil "Buka WhatsApp" tampil di kaki, tepat di bawah tombol.
+
+### 6.3 Perilaku
+
+- **Membuka**: tombol "Pesan sekarang" (desktop di kartu harga, HP di bar bawah). Tombol ini nonaktif selama kanvas kosong.
+- **Menutup**: tombol ×, klik/ketuk lapisan gelap, tombol Esc, atau "Ubah desain". Selama proses kirim (loading), drawer tidak bisa ditutup.
+- **Isian tidak hilang**: nama, jumlah, dan catatan tetap ada saat drawer ditutup lalu dibuka lagi (state form dipegang komponen induk, atau drawer tidak di-unmount).
+- **Kanvas dan 3D tetap hidup**: `Canvas2D` dan `Viewer3D` tidak boleh di-unmount saat drawer terbuka. Ekspor dan screenshot 3D berjalan seperti sekarang walau tertutup drawer.
+- **Thumbnail ringkasan**: dibuat saat drawer dibuka, dari kanvas Fabric dengan resolusi kecil. Untuk ini **boleh menambah satu fungsi baru** `exportThumbnail()` di `useFabric.ts` / `Canvas2DApi` (memakai `toDataURL` dengan multiplier kecil, tanpa garis seleksi). Fungsi lama tidak diubah. Ekspor resolusi penuh tetap hanya saat "Kirim ke WA".
+- **Aksesibilitas**: `role="dialog"`, `aria-modal="true"`, `aria-labelledby` ke judul. Saat dibuka, fokus pindah ke judul atau field Nama; saat ditutup, fokus kembali ke tombol "Pesan sekarang". Isi halaman di belakang diberi atribut `inert` selama drawer terbuka, supaya Tab tidak keluar dari drawer. Gulir halaman di belakang dikunci.
+- **Urutan lapisan**: `Loader` (layar "Sedang memproses desain Anda...") harus berada di atas drawer.
+- **Keyboard HP**: badan sheet menggulir sendiri dan kaki tetap terlihat saat keyboard muncul (pakai satuan `dvh`, bukan `vh`). Wajib dicek di HP asli.
+- **Animasi**: geser masuk 200-250 ms (`transform`), lapisan belakang memudar. Tanpa library animasi. Hormati `prefers-reduced-motion`.
+- Tanpa library baru (dialog, drawer, atau ikon).
+
+---
+
+## 7. Pemetaan komponen
+
+| Komponen | Status | Perubahan |
+| --- | --- | --- |
+| `src/app/globals.css` | ada | Nilai token baru + token tambahan (bagian 1) |
+| `src/app/layout.tsx` | ada | Berat font tambahan (Langkah 13); navbar `[NAMA TOKO]` dilepas dan `metadata.title` jadi "Sanaci Project" (Langkah 14) |
+| `src/components/layout/SiteHeader.tsx` | baru | Header katalog |
+| `src/components/layout/SiteFooter.tsx` | baru | Footer katalog |
+| `src/components/editor/StudioHeader.tsx` | baru | Header studio (desktop dan HP) |
+| `src/app/page.tsx` | ada | Hero, tiga langkah, daftar produk; memakai `SiteHeader` dan `SiteFooter` |
+| `src/app/editor/[id]/page.tsx` | ada | Memakai `StudioHeader` (ganti `<h1>` dan `max-w-5xl` lama); halaman tidak ditemukan memakai header/footer katalog |
+| `src/components/catalog/ProductCard.tsx` | ada | Gaya kartu baru, `formatRupiah`, `loading="eager"` |
+| `src/components/editor/EditorLayout.tsx` | ada | Kolom 60:40, galeri di bawah kanvas, preview sticky, chip langkah, bar bawah HP |
+| `src/components/editor/EditorWorkspace.tsx` | ada | Paling banyak berubah: tata letak baru (Langkah 16); state buka/tutup drawer, kartu harga, "Pesan sekarang", dan pemindahan form + status kirim ("Coba lagi", "Buka WhatsApp", alasan nonaktif) ke drawer (Langkah 17). Logika kirim tetap |
+| `src/components/editor/Canvas2D.tsx` | ada | Wadah, tampilan kanvas kosong, dan toolbar (urutan, label, gaya); logika Fabric tidak diubah |
+| `src/hooks/useFabric.ts` | ada | Langkah 17: tambah `exportThumbnail()` saja; fungsi lama tidak diubah |
+| `src/components/editor/ImageGallery.tsx` | ada | Gaya baru; validasi tidak diubah |
+| `src/components/editor/Viewer3D.tsx` | ada | Tidak diubah (wadahnya saja yang jadi `bg-line-strong`); geometri dan cahaya tetap. Prop `productName` hanya diteruskan ke gambar preview 4 sudut |
+| `src/components/editor/OrderDrawer.tsx` | baru | Drawer/bottom sheet (bagian 6) |
+| `src/components/editor/OrderForm.tsx` | ada | Dipindah ke drawer; stepper jumlah; validasi tidak diubah |
+| `src/components/editor/WhatsAppButton.tsx` | ada | Dipindah ke kaki drawer; logika kirim tidak diubah |
+| `src/components/ui/Loader.tsx` | ada | Warna mengikuti token |
+| `src/constants/theme.ts` | ada | Warna seleksi dan `PREVIEW_THEME` (bagian 1); tanpa `scene.background` |
+| `public/images/logo-sanaci.jpg` | baru | Disalin pengguna |
+| `src/components/catalog/HeroArt.tsx` | baru | `HeroIllustration` dan `HeroSymbol` untuk hero katalog (disetujui pengguna) |
+| `src/app/fonts/Sacramento-Regular.woff2`, `src/app/fonts/OFL.txt` | baru | Font script lokal dan lisensinya (disetujui pengguna) |
+| `public/images/logo-sanaci-hijau.png` | baru | Logo hijau di mug ilustrasi hero; disalin pengguna |
+| `design/hero-produk.svg`, `design/hero-simbol.svg` | baru | Sumber ilustrasi dan simbol latar hero (acuan, tidak dimuat langsung) |
+| `design/hero-desktop.png`, `design/hero-hp.png` | baru | Gambar acuan hero |
+| `design/katalog-judul-desktop.png`, `design/katalog-judul-hp.png` | baru | Gambar acuan judul daftar produk |
+
+File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tetap harus ditanyakan dulu.
+
+---
+
+## 8. Yang tidak boleh berubah
+
+- Rasio kanvas, ukuran ekspor file cetak, latar putih file cetak, dan isi file cetak (`cetakan-produksi.png`). Gambar preview (`preview-mockup.png`) tetap berisi gelas dari 4 sudut tetap yang berlabel; hanya tampilannya yang bertema (bagian 1) dan ditambah strip nama produk.
+- Validasi galeri dan form, teks galat, dan format pesan WhatsApp (PRD bagian 7 dan 9).
+- Alur upload (`/api/upload-url` + `uploadToSignedUrl`) dan semua logika di `src/utils/`.
+- Tab "Desain" / "Preview 3D" di HP dan aturan tidak meng-unmount panel.
+- Target sentuh minimal 44 px, hanya tema terang, tanpa hex di komponen.

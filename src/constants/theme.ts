@@ -4,8 +4,10 @@
 export const CANVAS_THEME = {
   // Latar kanvas = latar file cetak. Tetap putih, tidak mengikuti palet situs.
   background: "#ffffff",
-  // Garis seleksi dan pegangan objek (sama dengan token primary)
-  selection: "#d6336c",
+  // Garis seleksi, tepi pegangan sudut, dan lingkaran pegangan putar
+  // (sama dengan token primary)
+  selection: "#2C6443",
+  // Isi pegangan sudut dan ikon panah di pegangan putar
   handleFill: "#ffffff",
 } as const;
 
@@ -15,10 +17,37 @@ export const SCENE_THEME = {
   handle: "#ffffff", // gagang mug, sama dengan badan
 } as const;
 
-// Gambar preview 3D empat sudut yang dikirim ke admin (canvasExport)
+// Ilustrasi tumbler + mug di hero katalog (HeroArt.tsx, dari design/hero-produk.svg).
+// Hanya warna KHUSUS ilustrasi; warna yang sudah ada di token dipanggil
+// lewat variabel CSS (var(--color-brand), dst.). Gradasi hanya boleh di sini.
+export const HERO_ART_THEME = {
+  // Badan gelas (gradasi krem kiri ke kanan)
+  bodyEdgeLeft: "#CFC9B4",
+  bodyHighlight: "#FBF9F2",
+  bodyMid: "#F1EDE0",
+  bodyEdgeRight: "#C8C1A9", // juga dasar gelas dan tepi luar gagang mug
+  mugRim: "#E7E2D3", // bibir mug
+  mugInside: "#B9B29A", // bagian dalam mug
+  handleInner: "#F3EFE3", // sisi dalam gagang mug
+  // Tutup tumbler (gradasi emas)
+  lidEdgeLeft: "#B9975A",
+  lidHighlight: "#E2C893",
+  lidEdgeRight: "#A9884C",
+  lidTop: "#E9D3A2",
+  // Foto di tumbler
+  photoSky: "#DCE8D4",
+  hillLight: "#4A8560", // juga daun terang
+  shadow: "#000000", // bayangan di lantai
+} as const;
+
+// Gambar preview 3D empat sudut yang dikirim ke admin (canvasExport), bertema
+// Sanaci. File cetak TIDAK memakai ini (latarnya tetap putih).
 export const PREVIEW_THEME = {
-  background: "#ffffff", // latar gambar, tetap putih
-  divider: "#f3d5de", // garis antarkotak dan tepi label (sama dengan token line)
-  labelBackground: "#ffffff",
-  labelText: "#1f2937", // teks label sudut (sama dengan token foreground)
+  cellBackground: "#A9C4A0", // latar tiap kotak sudut (sama dengan token line-strong; lebih gelap agar gelas putih kontras)
+  divider: "#F6F7EC", // garis antarkotak (sama dengan token background, krem)
+  labelBackground: "#0A341B", // pil label sudut (sama dengan token brand)
+  labelText: "#C9A86A", // teks pil label (sama dengan token accent)
+  stripBackground: "#0A341B", // strip bawah (brand)
+  stripTitle: "#C9A86A", // "Sanaci Project" di strip (accent)
+  stripText: "#D3E0C8", // "· {nama produk}" di strip (on-brand-muted)
 } as const;
