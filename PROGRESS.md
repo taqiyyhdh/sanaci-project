@@ -15,11 +15,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Berjalan (13-16 selesai, 17 menunggu uji Vercel) |
+| UI. Tampilan baru Sanaci Project | 13-17 | Selesai (diuji di URL preview Vercel; menunggu merge ke `main`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: commit **Langkah 17**, lalu pengguna push branch `feat/ui-baru` dan uji di URL preview Vercel di HP asli, lalu merge ke `main` (dilakukan pengguna). Acuan tampilan ada di `design/DESIGN.md`. Urutan: token (selesai) → header dan footer (selesai) → katalog (selesai) → tata letak studio (selesai) → drawer form (selesai, menunggu uji Vercel).
+Langkah berikutnya: pengguna merge branch `feat/ui-baru` ke `main` (commit terakhir `6603808` sudah diuji di URL preview Vercel di laptop dan HP asli). Setelah merge: cek deploy produksi. Rencana berikutnya dari pengguna: melengkapi form pesanan WhatsApp (ditunda; field belum ditentukan, akan mengubah PRD bagian 7 dan 9). Tugas terpisah lain ada di "Masalah terbuka" (migrasi Vercel Cron ke Schedules, `fetch failed` lokal). Acuan tampilan ada di `design/DESIGN.md`. Urutan Fase UI: token → header dan footer → katalog → tata letak studio → drawer form → perbaikan setelah uji Vercel (poin 1-6 dan tambahan): semua selesai.
 
 ---
 
@@ -299,9 +299,10 @@ Catatan:
 - [x] Fokus masuk ke drawer saat dibuka dan kembali ke "Pesan sekarang" saat ditutup (dicek pengguna)
 - [x] Di HP, tombol "Kirim ke WA" tetap terlihat saat keyboard muncul (dicek pengguna di HP asli)
 - [x] Alur Kirim ke WA tetap sesuai DoD Langkah 10-11 (dicek pengguna)
-- [ ] Diuji di URL preview Vercel dari branch `feat/ui-baru` di HP asli (dicek pengguna)
+- [x] Diuji di URL preview Vercel dari branch `feat/ui-baru` di HP asli (dicek pengguna)
 
 Catatan:
+- Uji akhir: pengguna mengecek URL preview Vercel dari commit `6603808` (semua perbaikan poin 1-6 dan tambahan) di laptop dan HP asli dan menyatakan sesuai. Kotak di atas dicentang agen atas permintaan langsung pengguna.
 - File baru: `src/components/editor/OrderDrawer.tsx` (disetujui lewat DESIGN.md bagian 7). File diubah: `useFabric.ts` (tambah `exportThumbnail()` saja), `Canvas2D.tsx` (`Canvas2DApi.exportThumbnail`), `OrderForm.tsx` (stepper + gaya; `validateOrder` tidak diubah), `WhatsAppButton.tsx` (gaya 52 px, nonaktif `bg-line text-muted`, `id` hint unik lewat `useId`), `EditorLayout.tsx` (slot `form`/`submit` → `priceCard`/`bottomBar`), `EditorWorkspace.tsx` (state drawer, kartu harga, bar bawah, kaki drawer). `handleSubmit` tidak diubah (diperiksa dengan `git diff`).
 - `OrderDrawer`: dirender lewat `createPortal` ke `document.body` (dari `react-dom`, tanpa paket baru); `useSyncExternalStore` dipakai untuk tahu sudah di browser. Drawer SELALU ter-mount dan hanya disembunyikan (`invisible` + geser), jadi isian dan status "disentuh" form tidak hilang. Saat terbuka: anak `body` lain diberi `inert`, gulir `body` dikunci, fokus ke judul "Form pemesanan", Esc menutup; saat tertutup fokus kembali ke tombol yang membukanya. Semua jalan tutup diabaikan selama proses kirim (× dan "Ubah desain" juga `disabled`).
 - Tailwind v4: kelas `translate-*` memakai properti CSS `translate` (bukan `transform`), jadi transisinya `transition-[translate,visibility]`. `motion-reduce:transition-none`.
