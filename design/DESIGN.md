@@ -73,6 +73,7 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
 - Latar 3D: kanvas R3F tetap transparan; cukup ganti wadahnya menjadi `bg-soft`. **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
 - `PREVIEW_THEME` (gambar preview 4 sudut untuk admin): `divider` diganti `#DCE3D1` (nilai `line` baru) dan `labelText` diganti `#14261B` (nilai `foreground` baru). Tidak boleh ada sisa warna pink lama.
+- `HERO_ART_THEME` (ilustrasi hero katalog, `HeroArt.tsx`): hanya warna KHUSUS ilustrasi (krem badan gelas, emas tutup, langit foto, hijau bukit/daun, bayangan). Warna yang sama dengan token (`brand`, `primary`, `accent`, `surface`) dipanggil lewat variabel CSS (`style={{ fill: "var(--color-primary)" }}`), bukan hex.
 
 ---
 
@@ -82,6 +83,9 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
 | --- | --- | --- | --- |
 | `font-heading` | Poppins | 600, 700 | Judul, nama produk, harga besar, nama toko (700) |
 | `font-body` | Inter | 400, 500, 600 | Teks isi, label, tombol (600 untuk tombol utama) |
+| `font-script` | Sacramento | 400 | **Hanya** kata "Anda sendiri" di judul hero katalog |
+
+Sacramento dimuat dengan `next/font/local` dari `src/app/fonts/Sacramento-Regular.woff2` (subset latin, lisensi OFL di `src/app/fonts/OFL.txt`), bukan `next/font/google`, karena unduhan Google Fonts saat `npm run dev` gagal di mesin lokal.
 
 Tambahkan berat Poppins 700 dan Inter 600 di `next/font/google` (sebelumnya hanya Poppins 600 dan Inter 400/500).
 
@@ -102,25 +106,28 @@ Label kecil berhuruf kapital (eyebrow): Inter 600, 11-13 px, `tracking-[0.12em]`
 | Lebar isi maksimum | 1120 px katalog, 1200 px studio, padding samping 32 px desktop / 16 px HP |
 | Logo | `public/images/logo-sanaci.jpg`, 40-48 px, `rounded-lg`, `object-cover` |
 
-Hanya tema terang. Tanpa gradasi, tanpa emoji, ikon memakai SVG inline bergaris (stroke). Tidak ada library ikon baru.
+Hanya tema terang. Tanpa gradasi (kecuali di dalam ilustrasi hero `HeroIllustration`), tanpa emoji, ikon memakai SVG inline bergaris (stroke). Tidak ada library ikon baru.
 
 ---
 
 ## 4. Halaman katalog (`/`)
 
-Gambar: `katalog-desktop.png`, `katalog-hp.png`.
+Gambar: `katalog-desktop.png`, `katalog-hp.png` (daftar produk); hero mengikuti `hero-desktop.png`, `hero-hp.png`.
 
 1. **Header** (`bg-brand`, garis bawah `accent`): kiri logo + "SANACI PROJECT" (Poppins 700, putih, `tracking-wide`), keduanya dalam satu tautan ke `/`. Logo di dalam tautan itu memakai `alt=""` karena nama toko sudah tertulis di sebelahnya. Kanan (hanya ≥ 768 px): "Pesanan dikonfirmasi admin lewat WhatsApp" (`on-brand-muted`, 14 px).
-2. **Hero** (`bg-brand`, menyambung dengan header):
+2. **Hero** (`bg-brand`, menyambung dengan header; `overflow-hidden`):
+   - Hiasan latar: simbol logo bergaris (`HeroSymbol`, dari `hero-simbol.svg`, garis `accent` lewat `currentColor`). Desktop: lebar ±620 px, keluar dari tepi kanan, di tengah vertikal, opacity 0.13. HP: lebar ±380 px di pojok kanan atas, opacity 0.12. `aria-hidden`, `pointer-events-none`.
    - Eyebrow "STUDIO MOCKUP 3D" (`accent`).
-   - Judul "Rancang gelas **Anda sendiri**": "Anda sendiri" berwarna `accent`. Poppins 700, 46 px desktop / 30 px HP.
-   - Kalimat "Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin." (`on-brand-muted`).
+   - Judul dua baris dalam satu `<h1>`: "Rancang gelas" Poppins 700 putih (52 px desktop / 26 px HP), lalu "Anda sendiri" `font-script` (Sacramento) `accent`, 96 px desktop / 48 px HP, line-height 1.05.
+   - Kalimat "Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin." (`on-brand-muted`, 14 px HP).
    - Desktop: tombol emas "Lihat produk" (anchor ke `#produk`). HP: tombol ini tidak ditampilkan.
-   - Tiga langkah: kotak `bg-brand-raised` dengan lingkaran nomor (`bg-accent`, teks `brand`): "Pilih produk", "Tata foto di studio desain" (HP: "Tata foto"), "Kirim pesanan ke WhatsApp" (HP: "Kirim ke WA"). Desktop: 2 kolom (teks kiri, langkah tersusun ke bawah di kanan). HP: langkah jadi 3 kotak kecil sejajar di bawah teks.
+   - Langkah minimalis: "01 Pilih produk — 02 Tata foto — 03 Kirim ke WhatsApp" (HP: "Kirim ke WA"). Angka Poppins 600 13 px `accent`, label 14 px `on-brand-muted`, pemisah garis 28 x 1 px `accent` opacity 0.6 (`aria-hidden`). HP: angka di atas label.
+   - Ilustrasi (`HeroIllustration`, dari `hero-produk.svg`, inline SVG `aria-hidden`; tumbler berfoto + mug berlogo `logo-sanaci-hijau.png`; id gradien/clipPath unik lewat `useId`): desktop kolom kanan lebar ±420 px; HP lebar ±250 px di atas eyebrow.
+   - Desktop (≥ 768 px): 2 kolom, teks kiri rata kiri. HP: satu kolom, semua rata tengah.
 3. **Daftar produk** (`id="produk"`, latar `background`):
-   - Baris judul: "Pilih produk" (Poppins 600) di kiri, "{n} produk" (`muted`) di kanan.
+   - Baris judul: "Pilih produk" (Poppins 600, 24 px desktop / 18 px HP) di kiri, "{n} produk" (`muted`) di kanan.
    - Grid: `repeat(auto-fill, minmax(240px, 1fr))` desktop, 2 kolom di HP. Jarak 20 px desktop, 12 px HP.
-   - **Kartu produk**: foto persegi (`aspect-square`, `object-cover`, latar `soft`, `loading="eager"` untuk dua foto pertama), nama (Poppins 600), keterangan (`muted`, 13 px; **disembunyikan di HP**): produk tanpa gagang "Cetak keliling {printArcDeg} derajat", produk bergagang "Cetak {printArcDeg} derajat, bebas gagang" (dari `hasHandle`, tanpa menambah data), harga `accent-strong` 600, tombol `primary` selebar kartu, menempel di dasar kartu: "Desain Sekarang" di ≥ 768 px, "Desain" di HP.
+   - **Kartu produk**: foto persegi (`aspect-square`, `object-cover`, latar `soft`, `loading="eager"` untuk dua foto pertama), nama (Poppins 600; 13 px HP, 16 px desktop), keterangan (`muted`, 12 px; **disembunyikan di HP**): produk tanpa gagang "Cetak keliling {printArcDeg} derajat", produk bergagang "Cetak {printArcDeg} derajat, bebas gagang" (dari `hasHandle`, tanpa menambah data), harga `accent-strong` 600 (13 px HP, 16 px desktop), tombol `primary` selebar kartu (tinggi 44 px, teks 13 px HP / 14 px desktop), menempel di dasar kartu: "Desain Sekarang" di ≥ 768 px, "Desain" di HP.
    - Harga memakai `formatRupiah` dari `whatsappGenerator.ts` agar sama dengan pesan WhatsApp (`Rp85.000`, tanpa spasi).
 4. **Footer** (`bg-brand`): "Sanaci Project" (`accent`, 600) dan "Foto pesanan disimpan sementara 7 hari." (`on-brand-muted`). Desktop satu baris kiri-kanan, HP bertumpuk.
 
@@ -244,6 +251,11 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `src/components/ui/Loader.tsx` | ada | Warna mengikuti token |
 | `src/constants/theme.ts` | ada | Warna seleksi dan `PREVIEW_THEME` (bagian 1); tanpa `scene.background` |
 | `public/images/logo-sanaci.jpg` | baru | Disalin pengguna |
+| `src/components/catalog/HeroArt.tsx` | baru | `HeroIllustration` dan `HeroSymbol` untuk hero katalog (disetujui pengguna) |
+| `src/app/fonts/Sacramento-Regular.woff2`, `src/app/fonts/OFL.txt` | baru | Font script lokal dan lisensinya (disetujui pengguna) |
+| `public/images/logo-sanaci-hijau.png` | baru | Logo hijau di mug ilustrasi hero; disalin pengguna |
+| `design/hero-produk.svg`, `design/hero-simbol.svg` | baru | Sumber ilustrasi dan simbol latar hero (acuan, tidak dimuat langsung) |
+| `design/hero-desktop.png`, `design/hero-hp.png` | baru | Gambar acuan hero |
 
 File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tetap harus ditanyakan dulu.
 

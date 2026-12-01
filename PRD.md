@@ -279,7 +279,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Judul beranda | Rancang gelas Anda sendiri |
 | Kalimat beranda | Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin. |
 | Tombol hero (desktop) | Lihat produk |
-| Tiga langkah | Pilih produk · Tata foto di studio desain · Kirim pesanan ke WhatsApp (HP: Pilih produk · Tata foto · Kirim ke WA) |
+| Tiga langkah | 01 Pilih produk · 02 Tata foto · 03 Kirim ke WhatsApp (HP: langkah ketiga "Kirim ke WA") |
 | Judul daftar produk | Pilih produk |
 | Keterangan kartu produk (layar lebar) | Cetak keliling {sudut} derajat (produk tanpa gagang) · Cetak {sudut} derajat, bebas gagang (produk bergagang) |
 | Tombol katalog | Desain Sekarang (HP: Desain) |

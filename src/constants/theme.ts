@@ -17,6 +17,29 @@ export const SCENE_THEME = {
   handle: "#ffffff", // gagang mug, sama dengan badan
 } as const;
 
+// Ilustrasi tumbler + mug di hero katalog (HeroArt.tsx, dari design/hero-produk.svg).
+// Hanya warna KHUSUS ilustrasi; warna yang sudah ada di token dipanggil
+// lewat variabel CSS (var(--color-brand), dst.). Gradasi hanya boleh di sini.
+export const HERO_ART_THEME = {
+  // Badan gelas (gradasi krem kiri ke kanan)
+  bodyEdgeLeft: "#CFC9B4",
+  bodyHighlight: "#FBF9F2",
+  bodyMid: "#F1EDE0",
+  bodyEdgeRight: "#C8C1A9", // juga dasar gelas dan tepi luar gagang mug
+  mugRim: "#E7E2D3", // bibir mug
+  mugInside: "#B9B29A", // bagian dalam mug
+  handleInner: "#F3EFE3", // sisi dalam gagang mug
+  // Tutup tumbler (gradasi emas)
+  lidEdgeLeft: "#B9975A",
+  lidHighlight: "#E2C893",
+  lidEdgeRight: "#A9884C",
+  lidTop: "#E9D3A2",
+  // Foto di tumbler
+  photoSky: "#DCE8D4",
+  hillLight: "#4A8560", // juga daun terang
+  shadow: "#000000", // bayangan di lantai
+} as const;
+
 // Gambar preview 3D empat sudut yang dikirim ke admin (canvasExport)
 export const PREVIEW_THEME = {
   background: "#ffffff", // latar gambar, tetap putih

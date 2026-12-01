@@ -1,0 +1,41 @@
+<!-- Ilustrasi tumbler dan mug untuk hero katalog (Variasi 6). Dekorasi: aria-hidden. Logo di mug: /images/logo-sanaci-hijau.png -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" viewBox="0 0 420 380">
+<defs>
+<linearGradient id="cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#CFC9B4"/><stop offset="0.28" stop-color="#FBF9F2"/><stop offset="0.55" stop-color="#F1EDE0"/><stop offset="1" stop-color="#C8C1A9"/></linearGradient>
+<linearGradient id="shd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A341B" stop-opacity="0.28"/><stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0.18"/><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#0A341B" stop-opacity="0.32"/></linearGradient>
+<linearGradient id="lid" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9975A"/><stop offset="0.35" stop-color="#E2C893"/><stop offset="1" stop-color="#A9884C"/></linearGradient>
+<clipPath id="ph1"><path d="M80 122 Q130 130 180 122 V252 Q130 260 80 252 Z"/></clipPath>
+<clipPath id="ph2"><path d="M236 218 Q283 225 330 218 V300 Q283 307 236 300 Z"/></clipPath>
+<filter id="blur"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="130" cy="336" rx="74" ry="11" fill="#000000" opacity="0.3" filter="url(#blur)"/>
+<ellipse cx="296" cy="336" rx="90" ry="11" fill="#000000" opacity="0.3" filter="url(#blur)"/>
+<path d="M52 185 A78 16 0 0 1 208 185" fill="none" stroke="#C9A86A" stroke-width="1.6" stroke-dasharray="5 6" opacity="0.55"/>
+<rect x="70" y="50" width="120" height="282" rx="12" fill="url(#cyl)"/>
+<ellipse cx="130" cy="330" rx="60" ry="9" fill="#C8C1A9"/>
+<rect x="74" y="18" width="112" height="38" rx="10" fill="url(#lid)"/>
+<ellipse cx="130" cy="20" rx="54" ry="7" fill="#E9D3A2"/>
+<g clip-path="url(#ph1)">
+<rect x="70" y="118" width="120" height="146" fill="#DCE8D4"/>
+<circle cx="152" cy="150" r="13" fill="#C9A86A"/>
+<path d="M70 230 Q100 186 130 214 Q155 194 190 222 V264 H70 Z" fill="#4A8560"/>
+<path d="M70 246 Q110 214 150 240 Q170 230 190 238 V264 H70 Z" fill="#2C6443"/>
+<rect x="70" y="118" width="120" height="146" fill="url(#shd)"/>
+</g>
+<path d="M80 122 Q130 130 180 122" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.6"/>
+<path d="M52 185 A78 16 0 0 0 208 185" fill="none" stroke="#C9A86A" stroke-width="1.8" stroke-dasharray="5 6"/>
+<path d="M200 180 L210 186 L199 191" fill="none" stroke="#C9A86A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M356 222 C 404 222, 404 300, 356 300" fill="none" stroke="#C8C1A9" stroke-width="18" stroke-linecap="round"/>
+<path d="M356 222 C 398 222, 398 300, 356 300" fill="none" stroke="#F3EFE3" stroke-width="10" stroke-linecap="round"/>
+<rect x="222" y="196" width="148" height="136" rx="14" fill="url(#cyl)"/>
+<ellipse cx="296" cy="198" rx="74" ry="12" fill="#E7E2D3"/>
+<ellipse cx="296" cy="200" rx="64" ry="8" fill="#B9B29A"/>
+<ellipse cx="296" cy="330" rx="72" ry="9" fill="#C8C1A9"/>
+<image href="/images/logo-sanaci-hijau.png" x="248" y="221" width="70" height="76" preserveAspectRatio="xMidYMid meet"/>
+<g fill="#2C6443">
+<path d="M58 336 C 30 318, 26 290, 34 276 C 52 290, 62 312, 58 336 Z"/>
+<path d="M66 338 C 54 314, 64 292, 76 286 C 82 304, 78 324, 66 338 Z" fill="#4A8560"/>
+<path d="M384 338 C 404 322, 420 314, 418 296 C 398 302, 386 318, 384 338 Z" fill="#4A8560"/>
+<path d="M376 338 C 380 320, 372 304, 362 298 C 358 316, 364 330, 376 338 Z"/>
+</g>
+</svg>

@@ -1,3 +1,4 @@
+import { HeroIllustration, HeroSymbol } from "@/components/catalog/HeroArt";
 import ProductCard from "@/components/catalog/ProductCard";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -6,8 +7,8 @@ import { PRODUCT_LIST } from "@/constants/products";
 // Tiga langkah di hero: label pendek untuk HP, label panjang untuk >= 768 px (PRD bagian 7)
 const STEPS = [
   { short: "Pilih produk", long: "Pilih produk" },
-  { short: "Tata foto", long: "Tata foto di studio desain" },
-  { short: "Kirim ke WA", long: "Kirim pesanan ke WhatsApp" },
+  { short: "Tata foto", long: "Tata foto" },
+  { short: "Kirim ke WA", long: "Kirim ke WhatsApp" },
 ];
 
 // Halaman katalog (DESIGN.md bagian 4)
@@ -18,17 +19,39 @@ export default function Home() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        {/* Hero: latar hijau tua menyambung dengan header */}
-        <section className="bg-brand">
-          <div className="mx-auto w-full max-w-[1120px] px-4 py-6 md:grid md:grid-cols-2 md:items-center md:gap-12 md:px-8 md:py-16">
-            <div>
+        {/* Hero: latar hijau tua menyambung dengan header (DESIGN.md bagian 4) */}
+        <section className="relative overflow-hidden bg-brand">
+          {/* Simbol logo samar di latar: desktop besar keluar dari tepi kanan,
+              HP di pojok kanan atas. Dua salinan, disembunyikan bergantian.
+              Diposisikan terhadap kolom isi selebar 1120 px (bukan tepi layar),
+              supaya letaknya terhadap teks dan ilustrasi tetap sama walau
+              layar dilebarkan atau di-zoom out. Bagian yang keluar dipotong
+              oleh overflow-hidden di section. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div className="relative mx-auto h-full w-full max-w-[1120px]">
+              {/* right -232 px = posisi acuan di layar 1280 px (-160 px dari
+                  tepi layar, ditambah jarak ±72 px tepi kolom ke tepi layar) */}
+              <HeroSymbol className="absolute top-1/2 right-[-232px] hidden w-[620px] -translate-y-1/2 text-accent opacity-[0.13] md:block" />
+              <HeroSymbol className="absolute -top-8 right-[-110px] w-[380px] text-accent opacity-[0.12] md:hidden" />
+            </div>
+          </div>
+
+          {/* HP: satu kolom rata tengah, ilustrasi di atas; >= 768 px: dua kolom */}
+          <div className="relative mx-auto flex w-full max-w-[1120px] flex-col items-center px-4 pt-6 pb-8 text-center md:grid md:grid-cols-2 md:items-center md:gap-12 md:px-8 md:py-16 md:text-left">
+            <div className="flex flex-col items-center md:items-start">
               <p className="text-xs font-semibold tracking-[0.12em] text-accent">
                 STUDIO MOCKUP 3D
               </p>
-              <h1 className="mt-2 font-heading text-[30px] leading-tight font-bold text-white md:text-[46px]">
-                Rancang gelas <span className="text-accent">Anda sendiri</span>
+              <h1 className="mt-2">
+                <span className="block font-heading text-[26px] leading-tight font-bold text-white md:text-[52px]">
+                  Rancang gelas
+                </span>{" "}
+                {/* Font script hanya untuk dua kata ini */}
+                <span className="block font-script text-[48px] leading-[1.05] font-normal text-accent md:text-[96px]">
+                  Anda sendiri
+                </span>
               </h1>
-              <p className="mt-3 text-on-brand-muted md:mt-4 md:text-lg">
+              <p className="mt-3 text-sm text-on-brand-muted md:mt-4 md:text-lg">
                 Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu
                 kirim pesanan ke WhatsApp admin.
               </p>
@@ -39,27 +62,41 @@ export default function Home() {
               >
                 Lihat produk
               </a>
+
+              {/* Langkah minimalis: 01 Pilih produk — 02 Tata foto — 03 Kirim ke WhatsApp.
+                  HP: angka di atas label. */}
+              <ol className="mt-6 flex items-start justify-center gap-2 md:mt-10 md:items-center md:justify-start md:gap-4">
+                {STEPS.map((step, index) => (
+                  <li
+                    key={step.long}
+                    className="flex items-center gap-2 md:gap-4"
+                  >
+                    {index > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="h-px w-7 self-end mb-2.5 bg-accent opacity-60 md:mb-0 md:self-auto"
+                      />
+                    )}
+                    <span className="flex flex-col items-center gap-1 md:flex-row md:gap-2">
+                      <span className="font-heading text-[13px] font-semibold text-accent">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-sm text-on-brand-muted md:hidden">
+                        {step.short}
+                      </span>
+                      <span className="hidden text-sm text-on-brand-muted md:inline">
+                        {step.long}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </div>
 
-            {/* HP: 3 kotak sejajar; >= 768 px: tersusun ke bawah */}
-            <ol className="mt-6 grid grid-cols-3 gap-2 md:mt-0 md:grid-cols-1 md:gap-3">
-              {STEPS.map((step, index) => (
-                <li
-                  key={step.long}
-                  className="flex flex-col items-center gap-2 rounded-xl bg-brand-raised px-2 py-3 text-center md:flex-row md:gap-4 md:px-4 md:py-4 md:text-left"
-                >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-brand md:size-9">
-                    {index + 1}
-                  </span>
-                  <span className="text-[13px] font-semibold text-white md:hidden">
-                    {step.short}
-                  </span>
-                  <span className="hidden font-semibold text-white md:inline">
-                    {step.long}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {/* Ilustrasi: HP di atas eyebrow (order-first), desktop kolom kanan */}
+            <div className="order-first mb-4 w-[250px] md:order-none md:mb-0 md:w-[420px] md:justify-self-end">
+              <HeroIllustration className="h-auto w-full" />
+            </div>
           </div>
         </section>
 
@@ -67,7 +104,7 @@ export default function Home() {
         <section id="produk" className="scroll-mt-4">
           <div className="mx-auto w-full max-w-[1120px] px-4 py-8 md:px-8 md:py-12">
             <div className="mb-4 flex items-baseline justify-between gap-4 md:mb-6">
-              <h2 className="font-heading text-2xl font-semibold">
+              <h2 className="font-heading text-lg font-semibold md:text-2xl">
                 Pilih produk
               </h2>
               <p className="text-sm text-muted">{products.length} produk</p>

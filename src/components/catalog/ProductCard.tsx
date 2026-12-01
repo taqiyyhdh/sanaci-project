@@ -33,12 +33,12 @@ export default function ProductCard({ product, eager = false }: ProductCardProps
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3 md:p-4">
-        <h3 className="font-heading font-semibold md:text-lg">{product.name}</h3>
+        <h3 className="font-heading text-[13px] font-semibold md:text-base">{product.name}</h3>
         {/* Keterangan disembunyikan di HP */}
-        <p className="hidden text-[13px] text-muted md:block">
+        <p className="hidden text-xs text-muted md:block">
           {printDescription(product)}
         </p>
-        <p className="font-semibold text-accent-strong md:text-lg">
+        <p className="text-[13px] font-semibold text-accent-strong md:text-base">
           {formatRupiah(product.price)}
         </p>
 
@@ -46,7 +46,7 @@ export default function ProductCard({ product, eager = false }: ProductCardProps
         <div className="mt-auto pt-2 md:pt-3">
           <Link
             href={`/editor/${product.id}`}
-            className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-white hover:bg-primary-hover"
+            className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-hover md:text-sm"
           >
             <span className="md:hidden">Desain</span>
             <span className="hidden md:inline">Desain Sekarang</span>

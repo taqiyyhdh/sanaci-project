@@ -33,6 +33,7 @@
 @theme inline {
   --font-heading: var(--font-poppins);
   --font-body: var(--font-inter);
+  --font-script: var(--font-sacramento); /* hanya "Anda sendiri" di hero */
 }
 
 body {

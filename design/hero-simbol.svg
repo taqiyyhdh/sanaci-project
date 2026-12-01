@@ -1,0 +1,9 @@
+<!-- Simbol logo bergaris emas untuk latar hero (Variasi 6). Dipakai dengan opacity rendah. -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="-170 -170 340 340">
+<g transform="rotate(45)" fill="none" stroke="#C9A86A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 -64 H-52 V40 H-12"/>
+<path d="M-14 -22 H52 V82 H12"/>
+<path d="M-48 -108 H-104 V66 H-74"/>
+<path d="M48 126 H104 V-48 H74"/>
+</g>
+</svg>
