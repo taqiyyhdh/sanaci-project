@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, FabricImage, type FabricObject } from "fabric";
+import { Canvas, FabricImage, Point, type FabricObject } from "fabric";
 import { CANVAS_THEME } from "@/constants/theme";
 import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 import type { CleanRender } from "@/utils/textureBridge";
@@ -156,8 +156,11 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
       );
       img.scale(scale);
       styleObject(img);
+      // Tengah kanvas dalam koordinat ASLI produk. centerObject() memakai
+      // ukuran tampilan (setelah zoom < 1), sehingga foto jatuh ke kiri atas.
+      img.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
       canvas.add(img);
-      canvas.centerObject(img);
+      img.setCoords();
       canvas.setActiveObject(img);
       canvas.requestRenderAll();
       saveHistory();
