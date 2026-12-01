@@ -143,6 +143,123 @@ function styleObject(obj: FabricObject) {
   rotate.positionHandler = rotatePositionHandler;
 }
 
+// Batas ukuran saat dicubit: sisi terpanjang foto 10% s.d. 4x sisi
+// terpanjang kanvas produk
+const PINCH_MIN_RATIO = 0.1;
+const PINCH_MAX_RATIO = 4;
+
+type TwoFingerOptions = {
+  productWidth: number;
+  productHeight: number;
+  onGestureEnd: () => void; // dipanggil sekali jika foto berubah
+};
+
+// Cubit (ubah ukuran), putar, dan geser foto terpilih dengan dua jari.
+// Fabric hanya mengikuti jari pertama, jadi gerakan dua jari dibaca sendiri.
+// Listener dipasang di pembungkus kanvas dengan mode capture sehingga
+// berjalan SEBELUM Fabric; selama gerakan, event jari tidak diteruskan ke
+// Fabric agar seret satu jari bawaan tidak ikut jalan.
+// Mengembalikan fungsi untuk melepas listener.
+function attachTwoFingerGesture(
+  wrapper: HTMLElement,
+  canvas: Canvas,
+  { productWidth, productHeight, onGestureEnd }: TwoFingerOptions,
+) {
+  type Start = {
+    target: FabricObject | null;
+    distance: number;
+    angle: number; // radian
+    midX: number;
+    midY: number;
+    scale: number;
+    objectAngle: number; // derajat
+    center: Point;
+  };
+  let start: Start | null = null; // null = tidak sedang gerakan dua jari
+  let changed = false;
+
+  const measure = (touches: TouchList) => {
+    const [a, b] = [touches[0], touches[1]];
+    const dx = b.clientX - a.clientX;
+    const dy = b.clientY - a.clientY;
+    return {
+      distance: Math.hypot(dx, dy),
+      angle: Math.atan2(dy, dx),
+      midX: (a.clientX + b.clientX) / 2,
+      midY: (a.clientY + b.clientY) / 2,
+    };
+  };
+
+  const onTouchStart = (e: TouchEvent) => {
+    if (e.touches.length < 2) return; // satu jari: biarkan Fabric
+    e.stopPropagation(); // jari kedua tidak dianggap seret baru oleh Fabric
+    if (start) return; // jari ketiga dst. diabaikan
+    const target = canvas.getActiveObject() ?? null;
+    const m = measure(e.touches);
+    start = {
+      target,
+      ...m,
+      scale: target?.scaleX ?? 1,
+      objectAngle: target?.angle ?? 0,
+      center: target?.getCenterPoint() ?? new Point(0, 0),
+    };
+    changed = false;
+  };
+
+  const onTouchMove = (e: TouchEvent) => {
+    if (!start) return;
+    e.stopPropagation(); // seret satu jari Fabric tidak ikut jalan
+    e.preventDefault();
+    const { target } = start;
+    // Satu jari sudah diangkat: abaikan sampai semua jari lepas
+    if (!target || e.touches.length < 2 || start.distance === 0) return;
+
+    const m = measure(e.touches);
+    const longestSide = Math.max(target.width, target.height);
+    const longestProduct = Math.max(productWidth, productHeight);
+    const minScale = (longestProduct * PINCH_MIN_RATIO) / longestSide;
+    const maxScale = (longestProduct * PINCH_MAX_RATIO) / longestSide;
+    const scale = Math.min(
+      Math.max(start.scale * (m.distance / start.distance), minScale),
+      maxScale,
+    );
+    const angle =
+      (start.objectAngle + ((m.angle - start.angle) * 180) / Math.PI) % 360;
+    // Geseran jari (px layar) dibagi zoom = geseran di koordinat produk
+    const zoom = canvas.getZoom();
+    const center = new Point(
+      start.center.x + (m.midX - start.midX) / zoom,
+      start.center.y + (m.midY - start.midY) / zoom,
+    );
+
+    target.set({ scaleX: scale, scaleY: scale, angle });
+    target.setPositionByOrigin(center, "center", "center");
+    target.setCoords();
+    canvas.requestRenderAll();
+    changed = true;
+  };
+
+  const onTouchEnd = (e: TouchEvent) => {
+    if (!start || e.touches.length > 0) return;
+    // Semua jari lepas. Event ini tetap diteruskan agar Fabric
+    // membereskan seret jari pertamanya.
+    start = null;
+    if (changed) onGestureEnd();
+  };
+
+  const options = { capture: true, passive: false } as const;
+  wrapper.addEventListener("touchstart", onTouchStart, options);
+  wrapper.addEventListener("touchmove", onTouchMove, options);
+  wrapper.addEventListener("touchend", onTouchEnd, options);
+  wrapper.addEventListener("touchcancel", onTouchEnd, options);
+  return () => {
+    wrapper.removeEventListener("touchstart", onTouchStart, options);
+    wrapper.removeEventListener("touchmove", onTouchMove, options);
+    wrapper.removeEventListener("touchend", onTouchEnd, options);
+    wrapper.removeEventListener("touchcancel", onTouchEnd, options);
+  };
+}
+
 export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -210,7 +327,25 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     canvas.on("selection:updated", updateSelection);
     canvas.on("selection:cleared", updateSelection);
     // geser, ubah ukuran, putar
-    canvas.on("object:modified", saveHistory);
+    let ignoreModified = false;
+    canvas.on("object:modified", () => {
+      if (!ignoreModified) saveHistory();
+    });
+
+    // Gerakan dua jari di layar sentuh. Saat selesai, undo disimpan SEKALI;
+    // "object:modified" dari seret jari pertama yang dibereskan Fabric pada
+    // event yang sama diabaikan agar tidak tercatat dua kali.
+    const detachGesture = attachTwoFingerGesture(wrapper, canvas, {
+      productWidth: width,
+      productHeight: height,
+      onGestureEnd: () => {
+        saveHistory();
+        ignoreModified = true;
+        setTimeout(() => {
+          ignoreModified = false;
+        }, 0);
+      },
+    });
     // Fabric menggambar garis seleksi dan pegangan di kanvas yang SAMA
     // dengan foto, jadi elemen kanvas tidak boleh disalin langsung ke 3D.
     // toCanvasElement() menggambar salinan tanpa kontrol (dipakai juga
@@ -232,6 +367,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
 
     return () => {
       observer.disconnect();
+      detachGesture();
       canvasRef.current = null;
       void canvas.dispose().then(() => el.remove());
     };

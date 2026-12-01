@@ -69,6 +69,7 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
   - Pegangan putar (`mtr`): lingkaran `primary` 28 px berisi ikon panah melingkar putih (digambar dengan Canvas 2D, tanpa library); area sentuh 44 px; tanpa garis penghubung.
   - Pegangan putar berada 40 px di atas foto. Jika keluar dari kanvas (foto dekat tepi atas), pindah ke bawah foto; jika masih keluar, dijepit ke dalam kanvas.
   - Gaya dipasang lagi setelah undo. Kontrol tidak pernah ikut ke tekstur 3D, gambar preview 4 sudut, atau file cetak.
+  - Gerakan dua jari (layar sentuh, `attachTwoFingerGesture` di `useFabric.ts`): pada foto terpilih, cubit = ubah ukuran seragam, putar dua jari = putar, geser titik tengah = pindah. Sisi terpanjang foto dibatasi 10% s.d. 4x sisi terpanjang kanvas produk. Satu gerakan = satu langkah undo. Pegangan sudut dan putar tetap ada.
 - Latar 3D: kanvas R3F tetap transparan; cukup ganti wadahnya menjadi `bg-soft`. **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
 - `PREVIEW_THEME` (gambar preview 4 sudut untuk admin): `divider` diganti `#DCE3D1` (nilai `line` baru) dan `labelText` diganti `#14261B` (nilai `foreground` baru). Tidak boleh ada sisa warna pink lama.
