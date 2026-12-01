@@ -75,7 +75,7 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
 
   return (
     // Kartu "Foto Anda" (DESIGN.md bagian 5.2 dan 5.3)
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 lg:gap-4 lg:p-5">
+    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 lg:flex-1 lg:p-5">
       {/* Kepala: HP tombol unggah turun selebar kartu; >= 1024 px di kanan */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-baseline justify-between gap-3 lg:justify-start">
@@ -123,8 +123,8 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
         </div>
       )}
 
-      {/* 5 slot thumbnail */}
-      <ul className="grid grid-cols-5 gap-2 lg:gap-3">
+      {/* 5 slot thumbnail: HP 5 kolom selebar kartu; desktop 80 px per slot agar kartu ringkas */}
+      <ul className="grid grid-cols-5 gap-2 lg:grid-cols-[repeat(5,80px)] lg:gap-3">
         {Array.from({ length: MAX_PHOTOS }, (_, i) => {
           const photo = photos[i];
           if (!photo) {

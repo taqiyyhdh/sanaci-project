@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 
 // Kerangka tata letak studio (DESIGN.md bagian 5).
 // - Layar >= 1024 px: chip langkah, lalu grid 60:40. Kolom kiri: kartu Desain,
-//   kartu Foto Anda. Kolom kanan (menempel): Preview 3D dan kartu harga.
+//   kartu Foto Anda. Kolom kanan: Preview 3D (mengisi sisa tinggi) dan kartu
+//   harga di dasar. Kedua kolom sama tinggi, dasarnya rata.
 // - Layar < 1024 px: tab "Desain" / "Preview 3D", lalu Foto Anda, dan bar
 //   bawah yang menempel berisi harga dan "Pesan sekarang".
 // Dipakai SATU grid (bukan dua kolom terpisah) supaya urutan di HP tetap
@@ -114,20 +115,25 @@ export default function EditorLayout({
           {canvas}
         </section>
 
-        {/* Kolom kanan membentang 2 baris; Preview 3D + kartu harga menempel saat digulir */}
+        {/* Kolom kanan membentang 2 baris, jadi setinggi kolom kiri.
+            Isinya setinggi kolom (h-full): Preview 3D mengisi sisa, kartu harga di dasar. */}
         <section
           id="panel-preview"
           role="tabpanel"
           aria-labelledby="tab-preview"
           className={`${panelClass("preview")} lg:col-start-2 lg:row-span-2 lg:row-start-1`}
         >
-          <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <div className="flex flex-col gap-4 lg:h-full lg:gap-6">
             {viewer}
             <div className="hidden lg:block">{priceCard}</div>
           </div>
         </section>
 
-        <div className="lg:col-start-1 lg:row-start-2">{gallery}</div>
+        {/* flex: kartu Foto Anda bisa meregang jika kolom kanan lebih tinggi,
+            supaya dasar kedua kolom tetap rata */}
+        <div className="lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col">
+          {gallery}
+        </div>
       </div>
 
       <div className="lg:hidden">{bottomBar}</div>

@@ -170,7 +170,7 @@ export default function Viewer3D({
   return (
     // Latar wadah = latar gambar preview 4 sudut (line-strong), cukup gelap
     // agar gelas putih kontras. Kanvas R3F sendiri tetap transparan.
-    <div className="aspect-square w-full overflow-hidden rounded-lg bg-line-strong">
+    <div className="aspect-square w-full overflow-hidden rounded-lg bg-line-strong lg:aspect-auto lg:h-full">
       <Canvas
         camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
         dpr={[1, 2]}

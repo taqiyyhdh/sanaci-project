@@ -181,21 +181,24 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
           />
         }
         viewer={
-          // Kartu "Preview 3D" (DESIGN.md bagian 5.2 dan 5.3)
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 lg:gap-4 lg:p-5">
+          // Kartu "Preview 3D" (DESIGN.md bagian 5.2 dan 5.3).
+          // Desktop: kartu mengisi sisa tinggi kolom kanan, kotak 3D ikut meregang.
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 lg:min-h-0 lg:flex-1 lg:gap-4 lg:p-5">
             {/* Judul hanya di layar lebar; di HP sudah ada tab "Preview 3D" */}
             <h2 className="hidden font-heading text-lg font-semibold lg:block">
               Preview 3D
             </h2>
-            <Viewer3D
-              radius={product.radius}
-              height={product.height}
-              hasHandle={product.hasHandle}
-              printArcDeg={product.printArcDeg}
-              textureBridge={textureBridge}
-              productName={product.name}
-              onReady={handleViewerReady}
-            />
+            <div className="lg:min-h-[280px] lg:flex-1">
+              <Viewer3D
+                radius={product.radius}
+                height={product.height}
+                hasHandle={product.hasHandle}
+                printArcDeg={product.printArcDeg}
+                textureBridge={textureBridge}
+                productName={product.name}
+                onReady={handleViewerReady}
+              />
+            </div>
             <p className="text-[13px] text-muted">
               <span className="hidden lg:inline">
                 Seret untuk memutar 360 derajat.

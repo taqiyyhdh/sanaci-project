@@ -155,22 +155,24 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 ```
 [ 1 · Pilih produk ✓ ] [ 2 · Tata foto ] [ 3 · Kirim ke WA ]       ← chip langkah
 
-┌ kolom kiri (±60%) ──────────────┐  ┌ kolom kanan (±40%), sticky ┐
+┌ kolom kiri (±60%) ──────────────┐  ┌ kolom kanan (±40%) ─────────┐
 │ Kartu "Desain"                  │  │ Kartu "Preview 3D"          │
-│  toolbar + kanvas + keterangan  │  │  kotak persegi line-strong  │
-├─────────────────────────────────┤  ├─────────────────────────────┤
-│ Kartu "Foto Anda"               │  │ Kartu harga + "Pesan        │
-│  unggah + 5 slot + catatan      │  │  sekarang →"                │
+│  toolbar + kanvas + keterangan  │  │  kotak line-strong mengisi  │
+├─────────────────────────────────┤  │  sisa tinggi kolom          │
+│ Kartu "Foto Anda" (ringkas)     │  ├─────────────────────────────┤
+│  unggah + 5 slot 80 px + catatan│  │ Kartu harga + "Pesan        │
+│                                 │  │  sekarang →" (di dasar)     │
 └─────────────────────────────────┘  └─────────────────────────────┘
+        dasar kedua kolom rata (sama tinggi)
 ```
 
 - **Chip langkah** (statis: langkah 2 selalu aktif): tinggi 36 px, `rounded-full`. Selesai = `bg-soft text-primary` + "✓" (boleh SVG centang); aktif = `bg-primary text-white`; belum = `bg-surface border-line text-muted`.
-- **Kolom**: flex wrap; kiri `flex: 3 1 560px`, kanan `flex: 2 1 340px`, jarak 24 px. Kolom kanan `sticky top-6`.
+- **Kolom**: satu CSS grid `minmax(0,3fr) minmax(0,2fr)`, jarak 24 px (lihat PROGRESS Langkah 16). Kedua kolom **sama tinggi** dan dasarnya rata: kolom kanan membentang dua baris grid; isinya `h-full`, Preview 3D mengisi sisa tinggi dan kartu harga di dasar. Jika kolom kanan lebih tinggi, kartu Foto Anda yang meregang. Kolom kanan **tidak lagi sticky** (sejak perbaikan Fase UI poin 6).
 - **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
 - **Kanvas kosong**: selama belum ada foto di kanvas, tampilkan di tengah wadah (di atas kanvas, `pointer-events-none`): "Kanvas masih kosong" (`primary`, 600) dan "Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain." (`muted`). Hilang begitu ada foto.
-- **Kartu Foto Anda** (tepat di bawah kartu Desain): judul "Foto Anda" + "{n} dari 5" (`muted`) di kiri, tombol unggah di kanan (tepi 2 px putus-putus `primary`, latar `background`, teks `primary` 600, ikon plus). Grid 5 kolom, jarak 12 px. Tiap slot: thumbnail persegi `rounded-lg object-cover` (berupa tombol: klik = tambah ke kanvas, tanpa garis tepi khusus), lalu tepat di bawahnya tombol teks "Hapus" selebar slot, tinggi 44 px, teks 13 px `error`, tanpa latar, `aria-label="Hapus foto {n}"`. Tombol Hapus sengaja dipisah di bawah thumbnail, bukan ikon × di atas foto, supaya di HP tidak salah ketuk. Slot kosong: kotak persegi bertepi putus-putus `line`, tanpa tombol Hapus. Di bawah grid satu paragraf: "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. Foto disimpan sementara selama 7 hari untuk keperluan pesanan." Pesan galat galeri tampil di atas grid dengan warna `error`.
-- **Kartu Preview 3D**: judul "Preview 3D", kotak `aspect-square` `bg-line-strong rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat."
-- **Kartu harga**: "Harga per pcs" (`muted`) dan harga (Poppins 600, `accent-strong`) sebaris; tombol `primary` "Pesan sekarang →" (52 px, selebar kartu) yang membuka drawer. Saat kanvas kosong: tombol nonaktif (`bg-line text-muted`, `cursor-not-allowed`) dan di bawahnya teks "Tambahkan minimal 1 foto ke kanvas untuk memesan." (`muted`, 13 px).
+- **Kartu Foto Anda** (tepat di bawah kartu Desain): judul "Foto Anda" + "{n} dari 5" (`muted`) di kiri, tombol unggah di kanan (tepi 2 px putus-putus `primary`, latar `background`, teks `primary` 600, ikon plus; sejajar judul). Desktop: 5 slot selebar 80 px (`grid-cols-[repeat(5,80px)]`), jarak 12 px, agar kartu ringkas; HP: 5 kolom selebar kartu, jarak 8 px. Tiap slot: thumbnail persegi `rounded-lg object-cover` (berupa tombol: klik = tambah ke kanvas, tanpa garis tepi khusus), lalu tepat di bawahnya tombol teks "Hapus" selebar slot, tinggi 44 px, teks 13 px `error`, tanpa latar, `aria-label="Hapus foto {n}"`. Tombol Hapus sengaja dipisah di bawah thumbnail, bukan ikon × di atas foto, supaya di HP tidak salah ketuk. Slot kosong: kotak persegi bertepi putus-putus `line`, tanpa tombol Hapus. Di bawah grid satu paragraf: "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. Foto disimpan sementara selama 7 hari untuk keperluan pesanan." Pesan galat galeri tampil di atas grid dengan warna `error`.
+- **Kartu Preview 3D**: judul "Preview 3D", kotak `bg-line-strong rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat." Kartu mengisi sisa tinggi kolom kanan; kotak 3D ikut meregang (minimal 280 px, tidak lagi persegi di desktop) dan gelas tetap di tengah karena kamera menghadap pusat. Di HP kotak tetap persegi.
+- **Kartu harga** (di dasar kolom kanan, rata dengan dasar kartu Foto Anda): "Harga per pcs" (`muted`) dan harga (Poppins 600, `accent-strong`) sebaris; tombol `primary` "Pesan sekarang →" (52 px, selebar kartu) yang membuka drawer. Saat kanvas kosong: tombol nonaktif (`bg-line text-muted`, `cursor-not-allowed`) dan di bawahnya teks "Tambahkan minimal 1 foto ke kanvas untuk memesan." (`muted`, 13 px).
 
 ### 5.2a Posisi sementara di Langkah 16
 
