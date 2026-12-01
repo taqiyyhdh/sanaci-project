@@ -70,7 +70,7 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
   - Pegangan putar berada 40 px di atas foto. Jika keluar dari kanvas (foto dekat tepi atas), pindah ke bawah foto; jika masih keluar, dijepit ke dalam kanvas.
   - Gaya dipasang lagi setelah undo. Kontrol tidak pernah ikut ke tekstur 3D, gambar preview 4 sudut, atau file cetak.
   - Gerakan dua jari (layar sentuh, `attachTwoFingerGesture` di `useFabric.ts`): pada foto terpilih, cubit = ubah ukuran seragam, putar dua jari = putar, geser titik tengah = pindah. Sisi terpanjang foto dibatasi 10% s.d. 4x sisi terpanjang kanvas produk. Satu gerakan = satu langkah undo. Pegangan sudut dan putar tetap ada.
-- Latar 3D: kanvas R3F tetap transparan; cukup ganti wadahnya menjadi `bg-soft`. **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
+- Latar 3D: kanvas R3F tetap transparan; warna latar datang dari wadahnya, `bg-line-strong` (`#A9C4A0`), sama dengan latar kotak gambar preview 4 sudut agar gelas putih kontras (`bg-soft` sebelumnya terlalu terang). **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
 - `PREVIEW_THEME` (gambar preview 4 sudut untuk admin, `preview-mockup.png`), bertema Sanaci:
   - Latar tiap kotak `#A9C4A0` (nilai `line-strong`), cukup gelap agar gelas putih kontras (`soft` terlalu terang).
@@ -157,7 +157,7 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 
 ┌ kolom kiri (±60%) ──────────────┐  ┌ kolom kanan (±40%), sticky ┐
 │ Kartu "Desain"                  │  │ Kartu "Preview 3D"          │
-│  toolbar + kanvas + keterangan  │  │  kotak persegi bg-soft      │
+│  toolbar + kanvas + keterangan  │  │  kotak persegi line-strong  │
 ├─────────────────────────────────┤  ├─────────────────────────────┤
 │ Kartu "Foto Anda"               │  │ Kartu harga + "Pesan        │
 │  unggah + 5 slot + catatan      │  │  sekarang →"                │
@@ -169,7 +169,7 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 - **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
 - **Kanvas kosong**: selama belum ada foto di kanvas, tampilkan di tengah wadah (di atas kanvas, `pointer-events-none`): "Kanvas masih kosong" (`primary`, 600) dan "Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain." (`muted`). Hilang begitu ada foto.
 - **Kartu Foto Anda** (tepat di bawah kartu Desain): judul "Foto Anda" + "{n} dari 5" (`muted`) di kiri, tombol unggah di kanan (tepi 2 px putus-putus `primary`, latar `background`, teks `primary` 600, ikon plus). Grid 5 kolom, jarak 12 px. Tiap slot: thumbnail persegi `rounded-lg object-cover` (berupa tombol: klik = tambah ke kanvas, tanpa garis tepi khusus), lalu tepat di bawahnya tombol teks "Hapus" selebar slot, tinggi 44 px, teks 13 px `error`, tanpa latar, `aria-label="Hapus foto {n}"`. Tombol Hapus sengaja dipisah di bawah thumbnail, bukan ikon × di atas foto, supaya di HP tidak salah ketuk. Slot kosong: kotak persegi bertepi putus-putus `line`, tanpa tombol Hapus. Di bawah grid satu paragraf: "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. Foto disimpan sementara selama 7 hari untuk keperluan pesanan." Pesan galat galeri tampil di atas grid dengan warna `error`.
-- **Kartu Preview 3D**: judul "Preview 3D", kotak `aspect-square` `bg-soft rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat."
+- **Kartu Preview 3D**: judul "Preview 3D", kotak `aspect-square` `bg-line-strong rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat."
 - **Kartu harga**: "Harga per pcs" (`muted`) dan harga (Poppins 600, `accent-strong`) sebaris; tombol `primary` "Pesan sekarang →" (52 px, selebar kartu) yang membuka drawer. Saat kanvas kosong: tombol nonaktif (`bg-line text-muted`, `cursor-not-allowed`) dan di bawahnya teks "Tambahkan minimal 1 foto ke kanvas untuk memesan." (`muted`, 13 px).
 
 ### 5.2a Posisi sementara di Langkah 16
@@ -182,7 +182,7 @@ Urutan dari atas: header → tab "Desain" / "Preview 3D" → panel tab → kartu
 
 - **Tab**: wadah `bg-surface border-line rounded-xl p-1`, 2 tombol 44 px; aktif `bg-primary text-white`. Panel yang tidak aktif disembunyikan dengan CSS, **tidak di-unmount** (aturan Langkah 4 tetap berlaku).
 - **Panel Desain**: toolbar 4 tombol sama lebar ("Undo", "Depan", "Belakang", "Hapus"), wadah kanvas, keterangan versi pendek "Area cetak {printArcDeg} derajat. Seret foto untuk menggeser." Kanvas kosong sama seperti desktop, teks cukup "Unggah foto di bawah untuk mulai mendesain."
-- **Panel Preview 3D**: kotak persegi `bg-soft`, keterangan "Geser untuk memutar 360 derajat."
+- **Panel Preview 3D**: kotak persegi `bg-line-strong`, keterangan "Geser untuk memutar 360 derajat."
 - **Kartu Foto Anda**: tombol unggah selebar kartu, grid 5 kolom jarak 8 px (thumbnail + tombol Hapus seperti desktop), lalu satu paragraf "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Foto disimpan sementara selama 7 hari untuk keperluan pesanan."
 - **Bar bawah** (`fixed bottom-0`, `bg-brand`, garis atas 2 px `accent`, padding 12 px 16 px): kiri "Harga per pcs" (`accent`, 12 px) dan harga (Poppins 600, putih); kanan tombol emas "Pesan sekarang" (`bg-accent text-brand`, 52 px, `flex-1`). Saat kanvas kosong: tombol nonaktif `bg-brand-raised text-on-brand-muted`, tanpa teks tambahan di bar (petunjuk kanvas kosong sudah menjelaskan langkahnya). Isi halaman diberi padding bawah agar tidak tertutup bar.
 - **Perubahan dari aturan lama**: tombol "Kirim ke WA" **tidak lagi** menempel di bawah layar HP. Yang menempel adalah "Pesan sekarang"; "Kirim ke WA" ada di dalam bottom sheet.
@@ -249,7 +249,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `src/components/editor/Canvas2D.tsx` | ada | Wadah, tampilan kanvas kosong, dan toolbar (urutan, label, gaya); logika Fabric tidak diubah |
 | `src/hooks/useFabric.ts` | ada | Langkah 17: tambah `exportThumbnail()` saja; fungsi lama tidak diubah |
 | `src/components/editor/ImageGallery.tsx` | ada | Gaya baru; validasi tidak diubah |
-| `src/components/editor/Viewer3D.tsx` | ada | Tidak diubah (wadahnya saja yang jadi `bg-soft`); geometri dan cahaya tetap. Prop `productName` hanya diteruskan ke gambar preview 4 sudut |
+| `src/components/editor/Viewer3D.tsx` | ada | Tidak diubah (wadahnya saja yang jadi `bg-line-strong`); geometri dan cahaya tetap. Prop `productName` hanya diteruskan ke gambar preview 4 sudut |
 | `src/components/editor/OrderDrawer.tsx` | baru | Drawer/bottom sheet (bagian 6) |
 | `src/components/editor/OrderForm.tsx` | ada | Dipindah ke drawer; stepper jumlah; validasi tidak diubah |
 | `src/components/editor/WhatsAppButton.tsx` | ada | Dipindah ke kaki drawer; logika kirim tidak diubah |
