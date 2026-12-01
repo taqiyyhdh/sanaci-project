@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, FabricImage, type FabricObject } from "fabric";
 import { CANVAS_THEME } from "@/constants/theme";
 import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
+import type { CleanRender } from "@/utils/textureBridge";
 
 // Inisialisasi dan event Fabric.js (PRD bagian 5 dan 8, Langkah 6).
 // Kanvas memakai resolusi penuh produk; tampilannya diperkecil dengan zoom
@@ -16,9 +17,10 @@ const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
   height: number; // canvasHeight produk (px)
-  // Dipanggil setiap kanvas selesai digambar, dengan elemen kanvas bawah
-  // (hanya foto + latar, tanpa garis seleksi). Dipakai untuk tekstur 3D.
-  onAfterRender?: (canvasEl: HTMLCanvasElement) => void;
+  // Dipanggil setiap kanvas tampilan selesai digambar, dengan fungsi yang
+  // menggambar salinan bersih (latar + foto, tanpa garis seleksi).
+  // Dipakai untuk tekstur 3D.
+  onAfterRender?: (render: CleanRender) => void;
 };
 
 // Gaya pegangan objek. Pegangan tengah sisi disembunyikan agar foto
@@ -105,9 +107,23 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     canvas.on("selection:cleared", updateSelection);
     // geser, ubah ukuran, putar
     canvas.on("object:modified", saveHistory);
-    // Setiap selesai menggambar: kirim isi kanvas ke tekstur 3D
-    canvas.on("after:render", () => {
-      onAfterRenderRef.current?.(canvas.getElement());
+    // Fabric menggambar garis seleksi dan pegangan di kanvas yang SAMA
+    // dengan foto, jadi elemen kanvas tidak boleh disalin langsung ke 3D.
+    // toCanvasElement() menggambar salinan tanpa kontrol (dipakai juga
+    // oleh ekspor). Dipanggil oleh textureBridge setelah throttle.
+    const renderClean: CleanRender = (targetWidth) => {
+      if (canvasRef.current !== canvas) return null; // kanvas sudah dibuang
+      const displayWidth = canvas.getWidth();
+      if (displayWidth === 0) return null;
+      return canvas.toCanvasElement(targetWidth / displayWidth);
+    };
+
+    // Setiap kanvas tampilan selesai digambar: kabari tekstur 3D.
+    // toCanvasElement() juga memicu "after:render" (ke kanvas lain);
+    // itu diabaikan agar tidak berputar tanpa henti.
+    canvas.on("after:render", ({ ctx }) => {
+      if (ctx !== canvas.getContext()) return;
+      onAfterRenderRef.current?.(renderClean);
     });
 
     return () => {
@@ -207,7 +223,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
   }, []);
 
   // Gambar kecil untuk ringkasan desain di drawer (Langkah 17).
-  // Garis seleksi tidak ikut (digambar di kanvas atas). Kosong jika kanvas belum siap.
+  // Garis seleksi tidak ikut (toDataURL melewatinya). Kosong jika kanvas belum siap.
   const exportThumbnail = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas || canvas.getWidth() === 0) return "";

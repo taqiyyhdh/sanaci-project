@@ -6,15 +6,22 @@ import { CANVAS_THEME } from "@/constants/theme";
 // padahal tekstur WebGL sebaiknya bersumber dari kanvas berukuran tetap.
 // Jadi isi kanvas Fabric disalin ke kanvas tekstur berukuran tetap dengan
 // rasio yang SAMA dengan kanvas produk, sehingga foto tidak melar.
+//
+// Kanvas tampilan Fabric juga berisi garis seleksi dan pegangan, jadi tidak
+// disalin langsung. Fabric memberi fungsi `render` yang menggambar salinan
+// bersih (hanya latar + foto); fungsi itu baru dipanggil setelah throttle.
 
 export const TEXTURE_WIDTH = 1024; // px; cukup tajam untuk preview
 export const THROTTLE_MS = 100; // maksimal 10 pembaruan per detik (ringan di HP)
+
+/** Menggambar salinan kanvas tanpa kontrol seleksi selebar `targetWidth` px; null jika belum bisa */
+export type CleanRender = (targetWidth: number) => HTMLCanvasElement | null;
 
 export type TextureBridge = {
   /** Kanvas sumber tekstur 3D (dibuat saat pertama dipakai) */
   getCanvas: () => HTMLCanvasElement;
   /** Dipanggil setiap Fabric selesai menggambar */
-  push: (source: HTMLCanvasElement) => void;
+  push: (render: CleanRender) => void;
   /** Daftar pendengar pembaruan; mengembalikan fungsi untuk berhenti */
   subscribe: (listener: () => void) => () => void;
 };
@@ -28,7 +35,7 @@ export function createTextureBridge(
 
   // Dibuat malas karena `document` tidak ada saat render di server
   let target: HTMLCanvasElement | null = null;
-  let latestSource: HTMLCanvasElement | null = null;
+  let latestRender: CleanRender | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<() => void>();
 
@@ -46,10 +53,10 @@ export function createTextureBridge(
     return target;
   }
 
-  // Salin gambar terbaru ke kanvas tekstur lalu beri tahu 3D
+  // Gambar salinan bersih terbaru ke kanvas tekstur lalu beri tahu 3D
   function flush() {
     timer = null;
-    const source = latestSource;
+    const source = latestRender?.(width);
     if (!source || source.width === 0 || source.height === 0) return;
     const ctx = getCanvas().getContext("2d");
     if (!ctx) return;
@@ -59,8 +66,8 @@ export function createTextureBridge(
 
   // Throttle: banyak render beruntun digabung menjadi satu pembaruan
   // per THROTTLE_MS, dan gambar terakhir selalu ikut terkirim.
-  function push(source: HTMLCanvasElement) {
-    latestSource = source;
+  function push(render: CleanRender) {
+    latestRender = render;
     if (timer === null) timer = setTimeout(flush, THROTTLE_MS);
   }
 

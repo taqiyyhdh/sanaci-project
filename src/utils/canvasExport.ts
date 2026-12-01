@@ -30,7 +30,7 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
  * File cetak: gambar datar kanvas Fabric dalam resolusi PENUH produk
  * (misalnya 2200x1050). Kanvas ditampilkan dengan zoom < 1, jadi
  * multiplier = 1 / zoom mengembalikan ukuran aslinya.
- * Garis seleksi tidak ikut (digambar di kanvas atas, bukan di hasil ekspor).
+ * Garis seleksi tidak ikut (toDataURL menggambar salinan tanpa kontrol).
  */
 export async function exportPrint(canvas: Canvas): Promise<Blob> {
   const fullMultiplier = 1 / canvas.getZoom();
