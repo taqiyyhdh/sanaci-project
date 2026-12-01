@@ -193,6 +193,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
               hasHandle={product.hasHandle}
               printArcDeg={product.printArcDeg}
               textureBridge={textureBridge}
+              productName={product.name}
               onReady={handleViewerReady}
             />
             <p className="text-[13px] text-muted">

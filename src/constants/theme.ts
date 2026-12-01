@@ -40,10 +40,14 @@ export const HERO_ART_THEME = {
   shadow: "#000000", // bayangan di lantai
 } as const;
 
-// Gambar preview 3D empat sudut yang dikirim ke admin (canvasExport)
+// Gambar preview 3D empat sudut yang dikirim ke admin (canvasExport), bertema
+// Sanaci. File cetak TIDAK memakai ini (latarnya tetap putih).
 export const PREVIEW_THEME = {
-  background: "#ffffff", // latar gambar, tetap putih
-  divider: "#DCE3D1", // garis antarkotak dan tepi label (sama dengan token line)
-  labelBackground: "#ffffff",
-  labelText: "#14261B", // teks label sudut (sama dengan token foreground)
+  cellBackground: "#A9C4A0", // latar tiap kotak sudut (sama dengan token line-strong; lebih gelap agar gelas putih kontras)
+  divider: "#F6F7EC", // garis antarkotak (sama dengan token background, krem)
+  labelBackground: "#0A341B", // pil label sudut (sama dengan token brand)
+  labelText: "#C9A86A", // teks pil label (sama dengan token accent)
+  stripBackground: "#0A341B", // strip bawah (brand)
+  stripTitle: "#C9A86A", // "Sanaci Project" di strip (accent)
+  stripText: "#D3E0C8", // "· {nama produk}" di strip (on-brand-muted)
 } as const;

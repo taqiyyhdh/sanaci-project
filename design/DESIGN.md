@@ -72,7 +72,12 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
   - Gerakan dua jari (layar sentuh, `attachTwoFingerGesture` di `useFabric.ts`): pada foto terpilih, cubit = ubah ukuran seragam, putar dua jari = putar, geser titik tengah = pindah. Sisi terpanjang foto dibatasi 10% s.d. 4x sisi terpanjang kanvas produk. Satu gerakan = satu langkah undo. Pegangan sudut dan putar tetap ada.
 - Latar 3D: kanvas R3F tetap transparan; cukup ganti wadahnya menjadi `bg-soft`. **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
-- `PREVIEW_THEME` (gambar preview 4 sudut untuk admin): `divider` diganti `#DCE3D1` (nilai `line` baru) dan `labelText` diganti `#14261B` (nilai `foreground` baru). Tidak boleh ada sisa warna pink lama.
+- `PREVIEW_THEME` (gambar preview 4 sudut untuk admin, `preview-mockup.png`), bertema Sanaci:
+  - Latar tiap kotak `#A9C4A0` (nilai `line-strong`), cukup gelap agar gelas putih kontras (`soft` terlalu terang).
+  - Label sudut berbentuk pil (sudut bulat penuh), latar `#0A341B` (`brand`), teks `#C9A86A` (`accent`), tanpa garis tepi.
+  - Garis pemisah krem `#F6F7EC` (`background`), tebal ±4 px di kotak 1024.
+  - Strip bawah setinggi 8% sisi kotak, latar `brand`: "Sanaci Project" (`accent`, tebal) lalu " · {nama produk}" (`#D3E0C8`, `on-brand-muted`).
+  - Ukuran 2048 x (2048 + 82) px (kotak 1024; turun ke 768 jika > 5 MB). Pengaturan render gelas (cahaya, tone mapping, kamera) tidak berubah. Tidak boleh ada sisa warna pink lama.
 - `HERO_ART_THEME` (ilustrasi hero katalog, `HeroArt.tsx`): hanya warna KHUSUS ilustrasi (krem badan gelas, emas tutup, langit foto, hijau bukit/daun, bayangan). Warna yang sama dengan token (`brand`, `primary`, `accent`, `surface`) dipanggil lewat variabel CSS (`style={{ fill: "var(--color-primary)" }}`), bukan hex.
 
 ---
@@ -244,7 +249,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `src/components/editor/Canvas2D.tsx` | ada | Wadah, tampilan kanvas kosong, dan toolbar (urutan, label, gaya); logika Fabric tidak diubah |
 | `src/hooks/useFabric.ts` | ada | Langkah 17: tambah `exportThumbnail()` saja; fungsi lama tidak diubah |
 | `src/components/editor/ImageGallery.tsx` | ada | Gaya baru; validasi tidak diubah |
-| `src/components/editor/Viewer3D.tsx` | ada | Tidak diubah (wadahnya saja yang jadi `bg-soft`); geometri dan cahaya tetap |
+| `src/components/editor/Viewer3D.tsx` | ada | Tidak diubah (wadahnya saja yang jadi `bg-soft`); geometri dan cahaya tetap. Prop `productName` hanya diteruskan ke gambar preview 4 sudut |
 | `src/components/editor/OrderDrawer.tsx` | baru | Drawer/bottom sheet (bagian 6) |
 | `src/components/editor/OrderForm.tsx` | ada | Dipindah ke drawer; stepper jumlah; validasi tidak diubah |
 | `src/components/editor/WhatsAppButton.tsx` | ada | Dipindah ke kaki drawer; logika kirim tidak diubah |
@@ -263,7 +268,7 @@ File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tet
 
 ## 8. Yang tidak boleh berubah
 
-- Rasio kanvas, ukuran ekspor, latar putih file cetak, dan isi kedua file yang diunggah.
+- Rasio kanvas, ukuran ekspor file cetak, latar putih file cetak, dan isi file cetak (`cetakan-produksi.png`). Gambar preview (`preview-mockup.png`) tetap berisi gelas dari 4 sudut tetap yang berlabel; hanya tampilannya yang bertema (bagian 1) dan ditambah strip nama produk.
 - Validasi galeri dan form, teks galat, dan format pesan WhatsApp (PRD bagian 7 dan 9).
 - Alur upload (`/api/upload-url` + `uploadToSignedUrl`) dan semua logika di `src/utils/`.
 - Tab "Desain" / "Preview 3D" di HP dan aturan tidak meng-unmount panel.
