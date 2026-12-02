@@ -425,6 +425,18 @@ Catatan:
 - PRD bagian 4 dan 7 serta DESIGN.md 5.2 dan 8 diperbarui. Isi file cetak tumbler kini memuat bagian sambungan (disengaja); rasio dan ukuran file cetak tetap.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`WrapCanvas` dan `normalizeWrap` disalin): 13/13 lolos (tumbler 2200x1050 zoom 0,3: foto lewat tepi kanan muncul di tepi kiri di `toCanvasElement` (3D), salinan resolusi penuh (file cetak, lebar 2200), dan layar; lebar sambungan tepat 150 px; total piksel = luas foto, tidak hilang dan tidak ganda; foto diputar lewat tepi kiri muncul di tepi kanan; pegangan seleksi mengubah 0 piksel di sisi sambungan; objek lebih lebar dari kanvas tidak disambung; kanvas mug tanpa sambungan; normalisasi memindah titik tengah ke dalam dengan hasil render identik (0 piksel beda), putaran tetap, JSON tetap 1 objek). Dua uji awal sempat gagal karena kesalahan di uji (antialias dihitung sebagai pegangan; harapan luas salah hitung), bukan di kode; diperbaiki lalu lolos. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap.
 
+### Perbaikan: label posisi gelas di bawah kanvas
+- [ ] Label tampil rapi dan tidak bertumpuk di 1280 px dan 360 px, mug dan tumbler (dicek pengguna)
+- [ ] Label cocok dengan 3D: foto di "Depan" tampil di tampilan awal 3D; di mug, foto di "Seberang gagang" berada di seberang gagang (dicek pengguna)
+- [x] Label tidak ikut ke file cetak, 3D, atau preview (HTML di luar kanvas Fabric)
+
+Catatan:
+- Referensi `design/referensi/image.png` (penggaris inci, zona aman bergaris, label posisi). Keputusan pengguna: hanya label posisi sekarang; penggaris (butuh ukuran asli cm) dan zona aman (butuh spesifikasi percetakan) ditunda ke fase produk. Nama label sama dengan gambar preview 4 sudut, ditambah "Gagang" dan "Seberang gagang" untuk mug.
+- File baru `src/constants/printLayout.ts` (disetujui lewat rencana; dicatat di DESIGN.md bagian 7): `MUG_THETA_START_DEG = 135`, `TUMBLER_THETA_START_DEG = 180` (dipindah dari `Viewer3D.tsx`, yang kini mengimpornya; nilai sama, geometri tidak berubah), `getThetaStartDeg`, dan `getPositionLabels({ hasHandle, printArcDeg })`: sudut tampilan 0/90/180/270 → posisi `((θ − thetaStart + 360) mod 360) / busur`, yang > 1 (celah gagang) dibuang; mug: sudut di seberang pusat gagang dinamai "Seberang gagang" + "Gagang" di kedua tepi; tumbler: label tepi kiri diulang di tepi kanan.
+- Hasil: mug Gagang 0 · Belakang 0,167 · Seberang gagang 0,5 · Depan 0,833 · Gagang 1; tumbler Belakang 0 · Kiri 0,25 · Depan 0,5 · Kanan 0,75 · Belakang 1. Cocok dengan catatan Langkah 8 (tumbler: tengah desain di depan; mug: tengah desain di seberang gagang, tampilan depan memperlihatkan bagian kanan desain).
+- `Canvas2D.tsx`: prop `positionLabels` dan komponen lokal `PositionLabels` (`<ol aria-label="Letak di gelas">`, ▲ dari border CSS, perataan tepi, HP dua baris untuk label ke-2 dan ke-4). `EditorWorkspace.tsx` menghitung label dan mengirimkannya. Sempat dihitung di `Canvas2D`, tetapi build menunjukkan bundler menaruh `printLayout.ts` di chunk three.js (386 KB, karena juga dipakai `Viewer3D`), sehingga kanvas ikut menunggu chunk 3D; setelah dipindah ke `EditorWorkspace`, kode label ada di chunk halaman (24 KB) tanpa three.js maupun Fabric.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node pada `printLayout.ts` asli (di-transpile `tsc`, tidak disalin): 4/4 lolos (label dan posisi mug dan tumbler persis, mug tanpa "Kanan", `thetaStart` = 135/180). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih.
+
 ---
 
 ## Masalah terbuka

@@ -297,6 +297,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Tombol unggah | + Unggah foto |
 | Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya lagi ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
 | Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
+| Label posisi kanvas (di bawah kanvas, kiri ke kanan) | Mug: Gagang · Belakang · Seberang gagang · Depan · Gagang. Tumbler: Belakang · Kiri · Depan · Kanan · Belakang. Nama sisi sama dengan label gambar preview 4 sudut; posisi dihitung dari geometri 3D (`src/constants/printLayout.ts`). Label aksesibilitas daftar: Letak di gelas |
 | Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah untuk mulai mendesain. (sama di desktop dan HP) |
 | Keterangan Preview 3D | Seret untuk memutar 360 derajat. (HP: Geser untuk memutar 360 derajat.) |
 | Label harga | Harga per pcs |

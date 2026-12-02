@@ -15,6 +15,7 @@ import WhatsAppButton from "@/components/editor/WhatsAppButton";
 import Loader from "@/components/ui/Loader";
 import type { Canvas2DApi } from "@/components/editor/Canvas2D";
 import type { Viewer3DApi } from "@/components/editor/Viewer3D";
+import { getPositionLabels } from "@/constants/printLayout";
 import type { Product } from "@/constants/products";
 import { createTextureBridge, THROTTLE_MS } from "@/utils/textureBridge";
 import { uploadDesign } from "@/utils/uploadDesign";
@@ -208,6 +209,10 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             onReady={handleCanvasReady}
             onObjectCountChange={setObjectCount}
             textureBridge={textureBridge}
+            positionLabels={getPositionLabels({
+              hasHandle: product.hasHandle,
+              printArcDeg: product.printArcDeg,
+            })}
             isReplacing={isReplacing}
             onReplaceModeChange={setIsReplacing}
           />

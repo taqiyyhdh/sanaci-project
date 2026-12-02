@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import type { PositionLabel } from "@/constants/printLayout";
 import { useFabric } from "@/hooks/useFabric";
 import type { TextureBridge } from "@/utils/textureBridge";
 import PositionMenu from "./PositionMenu";
@@ -46,6 +47,10 @@ type Canvas2DProps = {
   // Jumlah foto di kanvas berubah (untuk mengaktifkan tombol kirim)
   onObjectCountChange: (count: number) => void;
   textureBridge: TextureBridge; // penyalur gambar kanvas ke 3D
+  // Label posisi di bawah kanvas, dihitung di EditorWorkspace dengan
+  // getPositionLabels (printLayout.ts dimuat di bundle halaman, bukan
+  // di bundle three.js)
+  positionLabels: PositionLabel[];
   // Mode ganti foto (Langkah 20). State-nya di EditorWorkspace karena
   // galeri juga memakainya.
   isReplacing: boolean;
@@ -111,6 +116,47 @@ function ToolButton({
   );
 }
 
+// Label posisi di bawah kanvas (DESIGN.md 5.2): tanda ▲ tepat di posisi
+// sisi gelas, teks di bawahnya. Tepi kiri rata kiri, tepi kanan rata kanan,
+// sisanya rata tengah. Di HP label ke-2 dan ke-4 turun satu baris agar
+// tidak bertumpuk (mug: "Gagang" 0% dan "Belakang" 17% berdekatan).
+// px-0.5 = tebal garis wadah kanvas (2 px) agar sejajar dengan kanvasnya.
+function PositionLabels({ labels }: { labels: PositionLabel[] }) {
+  return (
+    <ol aria-label="Letak di gelas" className="relative h-10 px-0.5 lg:h-6">
+      {labels.map((item, index) => {
+        const isStart = item.fraction === 0;
+        const isEnd = item.fraction === 1;
+        const align = isStart
+          ? "items-start"
+          : isEnd
+            ? "items-end -translate-x-full"
+            : "items-center -translate-x-1/2";
+        const isLowered = index % 2 === 1; // baris kedua di HP
+        return (
+          <li
+            key={`${item.label}-${item.fraction}`}
+            className={`absolute top-0 flex flex-col ${align}`}
+            style={{ left: `${item.fraction * 100}%` }}
+          >
+            {/* Segitiga ▲ dari garis tepi CSS */}
+            <span
+              aria-hidden="true"
+              className="h-0 w-0 border-x-4 border-b-[6px] border-x-transparent border-b-muted"
+            />
+            {isLowered && (
+              <span aria-hidden="true" className="h-3.5 w-px bg-line-strong lg:hidden" />
+            )}
+            <span className="text-[11px] leading-4 whitespace-nowrap text-muted lg:text-xs">
+              {item.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 // Layar >= 1024 px (breakpoint lg Tailwind). Dipakai untuk menaruh menu
 // Posisi di SATU tempat saja: di bawah tombol (desktop) atau di bawah
 // kanvas (HP), agar fokus dan listener menu tidak terpasang dua kali.
@@ -137,6 +183,7 @@ export default function Canvas2D({
   onReady,
   onObjectCountChange,
   textureBridge,
+  positionLabels,
   isReplacing,
   onReplaceModeChange,
 }: Canvas2DProps) {
@@ -308,6 +355,9 @@ export default function Canvas2D({
           </div>
         )}
       </div>
+
+      {/* Label posisi: bagian kanvas mana yang jatuh di sisi gelas mana */}
+      <PositionLabels labels={positionLabels} />
 
       {/* Menu Posisi versi HP: di bawah kanvas, tidak menimpa apa pun,
           supaya hasil perataan langsung terlihat (DESIGN.md 5.5) */}
