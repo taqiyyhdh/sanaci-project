@@ -15,11 +15,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Selesai (diuji di URL preview Vercel; menunggu merge ke `main`) |
+| UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Belum dimulai (dokumen siap, branch `feat/studio`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna merge branch `feat/ui-baru` ke `main` (commit terakhir `6603808` sudah diuji di URL preview Vercel di laptop dan HP asli). Setelah merge: cek deploy produksi. Rencana berikutnya dari pengguna: melengkapi form pesanan WhatsApp (ditunda; field belum ditentukan, akan mengubah PRD bagian 7 dan 9). Tugas terpisah lain ada di "Masalah terbuka" (migrasi Vercel Cron ke Schedules, `fetch failed` lokal). Acuan tampilan ada di `design/DESIGN.md`. Urutan Fase UI: token → header dan footer → katalog → tata letak studio → drawer form → perbaikan setelah uji Vercel (poin 1-6 dan tambahan): semua selesai.
+Langkah berikutnya: Langkah 18 (toolbar ikon, Duplikat, Cermin) di branch `feat/studio`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -325,6 +326,43 @@ Catatan:
 - Perbaikan setelah uji Vercel, poin 6 (kolom studio desktop sama tinggi): di `EditorLayout.tsx` wadah kolom kanan `lg:sticky lg:top-6` diganti `lg:h-full` (section kanan sudah meregang dua baris grid), jadi Preview 3D + kartu harga setinggi kolom kiri; **sticky dihapus**. Pembungkus galeri `lg:flex lg:flex-col` dan kartu Foto Anda `lg:flex-1`, supaya dasar tetap rata walau kolom kanan lebih tinggi. Di `EditorWorkspace.tsx` (hanya kelas slot `viewer`) kartu Preview 3D `lg:flex-1 lg:min-h-0`, dan `Viewer3D` dibungkus `div` `lg:flex-1 lg:min-h-[280px]`. Di `Viewer3D.tsx` wadah `lg:aspect-auto lg:h-full` (HP tetap persegi); gelas tetap di tengah karena kamera menghadap pusat dan aspek kamera R3F menyesuaikan sendiri; `capturePreview` memakai ukuran kotak sendiri, jadi gambar preview tidak terpengaruh. `ImageGallery.tsx`: thumbnail desktop `lg:grid-cols-[repeat(5,80px)]` jarak 12 px; tombol Hapus tetap 44 px; tombol unggah sudah sejajar judul; validasi tidak diubah. `handleSubmit` tidak diubah (dicek dengan `git diff`). DESIGN.md 5.2 dan DoD Langkah 16 di PRD diperbarui. Diuji agen: `tsc`, lint, build lolos. Pengguna mengecek (1024-1440 px, 360 px, tumbler dan mug, gambar preview): sesuai. Commit `f089611`.
 - Tambahan sebelum push (permintaan pengguna): judul daftar produk di katalog diganti blok rata tengah sesuai `design/katalog-judul-desktop.png` / `katalog-judul-hp.png`. Isinya `HeroSymbol` (dipakai ulang, 40/30 px, `accent-strong`), "Pilih produk" 28/18 px diapit garis `accent` 1 px (maks 96/56 px, `aria-hidden`), lalu kalimat "Setiap gelas dicetak khusus dari desain Anda" (14/13 px, `muted`). "{n} produk" dihapus. Grid desktop `repeat(auto-fit,240px)` + `justify-center`, jarak 20 px (maks 4 kolom); HP tetap 2 kolom. `ProductCard.tsx` tidak diubah. PRD bagian 7 (kalimat baru; "{n} produk" memang tidak ada di PRD) dan DESIGN.md bagian 4 dan 7 diperbarui. Diuji agen: `tsc`, lint, build lolos; di `next start` kalimat baru ada, "2 produk" tidak ada, `id="produk"` tetap. Pengguna menyetujui dan meminta commit.
 - Pengguna mengecek di `npm run dev`: drawer dan bottom sheet, keempat cara menutup, kunci saat proses, isian tetap ada, fokus, stepper, keyboard HP, dan alur Kirim ke WA lengkap: semua sesuai. Belum diuji di URL preview Vercel karena perubahan belum di-commit dan branch `feat/ui-baru` belum ada di remote.
+
+---
+
+## Fase Studio bagian 1: Pelengkap editor
+
+Acuan: PRD bagian 8 (Langkah 18-21 dan DoD) dan `design/DESIGN.md` bagian 5.4-5.7. Branch: `feat/studio`. Pola toolbar diambil dari screenshot web lain di `design/referensi/` (masuk `.gitignore`, tidak di-commit).
+
+Keputusan pengguna (2026-12-02): pelengkap editor dikerjakan sebelum teks + font; toolbar ikon saja dengan keterangan saat hover di desktop, termasuk tombol lama; HP dua baris ikon. Ditunda: hapus warna putih, atur warna foto, crop, bentuk foto, transparansi, warna latar desain (aturan latar cetak putih tetap), peringatan resolusi (ke fase produk), remove background.
+
+### Langkah 18: Toolbar ikon, Duplikat, Cermin
+- [ ] Semua tombol toolbar berupa ikon dengan urutan DESIGN.md 5.4
+- [ ] Keterangan muncul saat hover dan fokus keyboard di desktop (dicek pengguna)
+- [ ] Setiap tombol punya `aria-label` sesuai PRD bagian 7 dan target sentuh minimal 44 px
+- [ ] Toolbar dua baris 5 kolom di 360 px dan tidak keluar dari kartu (dicek pengguna)
+- [ ] Duplikat dan Cermin bekerja, masing-masing satu langkah undo, dan terlihat di 3D (dicek pengguna)
+- [ ] Tombol yang butuh seleksi nonaktif tanpa seleksi
+- [ ] Fungsi lama (undo, urutan, hapus, dua jari) tetap berjalan (dicek pengguna)
+
+### Langkah 19: Isi, pas, dan posisi
+- [ ] "Isi area cetak" menutupi seluruh area cetak; "Pas di area cetak" utuh di dalamnya; di tengah, putaran 0, tanpa melar (dicek pengguna)
+- [ ] Menu Posisi berisi enam perataan yang memakai kotak foto setelah diputar (dicek pengguna)
+- [ ] Menu tertutup lewat tombol Posisi, klik di luar, dan Esc
+- [ ] Setiap aksi satu langkah undo
+
+### Langkah 20: Ganti foto
+- [ ] Foto terpilih diganti dengan titik tengah, putaran, cermin, dan urutan lapisan tetap, sisi terpanjang tampil sama, tanpa melar (dicek pengguna)
+- [ ] Satu langkah undo
+- [ ] Selama mode, mengetuk thumbnail tidak menambah foto baru
+- [ ] Petunjuk dan "Batal" tampil di kartu Foto Anda (dicek pengguna)
+- [ ] Mode berakhir lewat kelima cara di PRD Langkah 20
+- [ ] Batas 5 foto galeri tidak berubah
+
+### Langkah 21: Garis bantu tengah
+- [ ] Objek menempel ke garis tengah vertikal dan horizontal dalam jarak tempel; garis tampil hanya saat menempel dan hilang saat dilepas (dicek pengguna)
+- [ ] Garis bantu tidak ada di 3D, `preview-mockup.png`, dan `cetakan-produksi.png` (dicek pengguna)
+- [ ] Geser biasa, dua jari, dan undo tetap berjalan (dicek pengguna)
+- [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
 
 ---
 

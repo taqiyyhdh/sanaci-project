@@ -172,7 +172,7 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 
 - **Chip langkah** (statis: langkah 2 selalu aktif): tinggi 36 px, `rounded-full`. Selesai = `bg-soft text-primary` + "✓" (boleh SVG centang); aktif = `bg-primary text-white`; belum = `bg-surface border-line text-muted`.
 - **Kolom**: satu CSS grid `minmax(0,3fr) minmax(0,2fr)`, jarak 24 px (lihat PROGRESS Langkah 16). Kedua kolom **sama tinggi** dan dasarnya rata: kolom kanan membentang dua baris grid; isinya `h-full`, Preview 3D mengisi sisa tinggi dan kartu harga di dasar. Jika kolom kanan lebih tinggi, kartu Foto Anda yang meregang. Kolom kanan **tidak lagi sticky** (sejak perbaikan Fase UI poin 6).
-- **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
+- **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. **Sejak Langkah 18 toolbar menjadi ikon; lihat bagian 5.4.** Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
 - **Kanvas kosong**: selama belum ada foto di kanvas, tampilkan di tengah wadah (di atas kanvas, `pointer-events-none`): "Kanvas masih kosong" (`primary`, 600) dan "Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain." (`muted`). Hilang begitu ada foto.
 - **Kartu Foto Anda** (tepat di bawah kartu Desain): judul "Foto Anda" + "{n} dari 5" (`muted`) di kiri, tombol unggah di kanan (tepi 2 px putus-putus `primary`, latar `background`, teks `primary` 600, ikon plus; sejajar judul). Desktop: 5 slot selebar 80 px (`grid-cols-[repeat(5,80px)]`), jarak 12 px, agar kartu ringkas; HP: 5 kolom selebar kartu, jarak 8 px. Tiap slot: thumbnail persegi `rounded-lg object-cover` (berupa tombol: klik = tambah ke kanvas, tanpa garis tepi khusus), lalu tepat di bawahnya tombol teks "Hapus" selebar slot, tinggi 44 px, teks 13 px `error`, tanpa latar, `aria-label="Hapus foto {n}"`. Tombol Hapus sengaja dipisah di bawah thumbnail, bukan ikon × di atas foto, supaya di HP tidak salah ketuk. Slot kosong: kotak persegi bertepi putus-putus `line`, tanpa tombol Hapus. Di bawah grid satu paragraf: "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. Foto disimpan sementara selama 7 hari untuk keperluan pesanan." Pesan galat galeri tampil di atas grid dengan warna `error`.
 - **Kartu Preview 3D**: judul "Preview 3D", kotak `bg-line-strong rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat." Kartu mengisi sisa tinggi kolom kanan; kotak 3D ikut meregang (minimal 280 px, tidak lagi persegi di desktop) dan gelas tetap di tengah karena kamera menghadap pusat. Di HP kotak tetap persegi.
@@ -187,11 +187,78 @@ Sampai Langkah 17 selesai, form pesanan dan tombol "Kirim ke WA" ditaruh di bawa
 Urutan dari atas: header → tab "Desain" / "Preview 3D" → panel tab → kartu Foto Anda → bar bawah.
 
 - **Tab**: wadah `bg-surface border-line rounded-xl p-1`, 2 tombol 44 px; aktif `bg-primary text-white`. Panel yang tidak aktif disembunyikan dengan CSS, **tidak di-unmount** (aturan Langkah 4 tetap berlaku).
-- **Panel Desain**: toolbar 4 tombol sama lebar ("Undo", "Depan", "Belakang", "Hapus"), wadah kanvas, keterangan versi pendek "Area cetak {printArcDeg} derajat. Seret foto untuk menggeser." Kanvas kosong sama seperti desktop, teks cukup "Unggah foto di bawah untuk mulai mendesain."
+- **Panel Desain**: toolbar 4 tombol sama lebar ("Undo", "Depan", "Belakang", "Hapus"; sejak Langkah 18 dua baris ikon, lihat bagian 5.4), wadah kanvas, keterangan versi pendek "Area cetak {printArcDeg} derajat. Seret foto untuk menggeser." Kanvas kosong sama seperti desktop, teks cukup "Unggah foto di bawah untuk mulai mendesain."
 - **Panel Preview 3D**: kotak persegi `bg-line-strong`, keterangan "Geser untuk memutar 360 derajat."
 - **Kartu Foto Anda**: tombol unggah selebar kartu, grid 5 kolom jarak 8 px (thumbnail + tombol Hapus seperti desktop), lalu satu paragraf "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Foto disimpan sementara selama 7 hari untuk keperluan pesanan."
 - **Bar bawah** (`fixed bottom-0`, `bg-brand`, garis atas 2 px `accent`, padding 12 px 16 px): kiri "Harga per pcs" (`accent`, 12 px) dan harga (Poppins 600, putih); kanan tombol emas "Pesan sekarang" (`bg-accent text-brand`, 52 px, `flex-1`). Saat kanvas kosong: tombol nonaktif `bg-brand-raised text-on-brand-muted`, tanpa teks tambahan di bar (petunjuk kanvas kosong sudah menjelaskan langkahnya). Isi halaman diberi padding bawah agar tidak tertutup bar.
 - **Perubahan dari aturan lama**: tombol "Kirim ke WA" **tidak lagi** menempel di bawah layar HP. Yang menempel adalah "Pesan sekarang"; "Kirim ke WA" ada di dalam bottom sheet.
+
+### 5.4 Toolbar ikon (Fase Studio, Langkah 18-20)
+
+Acuan pola: screenshot toolbar web lain di `design/referensi/` (tidak di-commit). Yang ditiru hanya pola (satu baris ikon, keterangan saat hover); warna, bentuk, dan ukuran mengikuti file ini.
+
+Urutan tombol (keterangan = `aria-label` = teks PRD bagian 7):
+
+| # | Keterangan | Ikon (garis) | Butuh seleksi | Langkah |
+| --- | --- | --- | --- | --- |
+| 1 | Undo | panah melengkung ke kiri | tidak (nonaktif jika tidak ada riwayat) | 18 |
+| 2 | Bawa ke depan | dua kotak bertumpuk, kotak depan terisi | ya | 18 |
+| 3 | Kirim ke belakang | dua kotak bertumpuk, kotak belakang terisi | ya | 18 |
+| 4 | Duplikat | dua kotak bertumpuk bergaris | ya | 18 |
+| 5 | Cermin | dua segitiga berhadapan dengan garis tengah putus-putus | ya | 18 |
+| 6 | Isi area cetak | empat sudut mengarah ke luar | ya | 19 |
+| 7 | Pas di area cetak | empat sudut mengarah ke dalam | ya | 19 |
+| 8 | Posisi | tanda silang berpanah empat arah | ya | 19 |
+| 9 | Ganti foto | dua panah berlawanan (⇄) | ya | 20 |
+| 10 | Hapus | tempat sampah | ya | 18 |
+
+```
+Desktop (satu baris, kanan judul "Desain"):
+Desain                     [↶][▣][▢][⧉][◁▷][⤢][⤡][✥][⇄][Hps]
+
+HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
+[ ↶ ][ ▣ ][ ▢ ][ ⧉ ][◁▷]
+[ ⤢ ][ ⤡ ][ ✥ ][ ⇄ ][Hps]
+
+(Simbol di sketsa hanya penanda posisi; bentuk ikon asli di tabel atas. "Hps" = ikon tempat sampah.)
+```
+
+- **Tombol**: 44 x 44 px di desktop (HP: lebar mengikuti kolom, tinggi 44 px), `rounded-lg`, `bg-surface border border-line text-foreground`, hover `border-primary`. Nonaktif: `opacity-50 cursor-not-allowed`. Hapus: `text-error border-error-soft`, hover `border-error`. Jarak antar tombol 8 px (desktop dan HP).
+- **Tombol aktif** (Posisi saat menu terbuka, Ganti foto saat mode pilih pengganti): `bg-soft border-primary text-primary`, `aria-pressed="true"` (Ganti foto) atau `aria-expanded="true"` (Posisi).
+- **Ikon**: SVG inline bergaris 20 x 20 px, `stroke="currentColor"`, tebal garis 1,75, ujung bulat, tanpa isi kecuali bagian yang disebut "terisi" (isi `currentColor`). Semua ikon di satu file `ToolbarIcons.tsx`; tanpa library ikon.
+- **Keterangan (tooltip)**, hanya ≥ 1024 px: muncul tepat di bawah tombol (jarak 6 px), rata tengah, saat hover dan saat fokus keyboard (`focus-visible`); `bg-brand text-white`, Inter 500 12 px, `rounded-md`, padding 4 px 8 px, satu baris (`whitespace-nowrap`), `pointer-events-none`, di atas kanvas (`z-10`). Tanpa jeda dan tanpa animasi selain `opacity`. Keterangan tombol nonaktif tetap muncul saat hover. Di HP keterangan tidak ada; label dibacakan lewat `aria-label`.
+- Sampai Langkah 19 dan 20 selesai, tombol 6-9 belum ada; HP sementara 5 + 1 tombol (baris kedua hanya Hapus, rata kiri). Branch `feat/studio` baru di-merge setelah Langkah 21, jadi keadaan sementara ini tidak sampai ke produksi.
+
+### 5.5 Menu Posisi (Langkah 19)
+
+```
+                         [✥] ← aktif
+   ┌────────────────────────────────────────┐
+   │ [⇤ Rata kiri         ] [⤒ Rata atas      ] │
+   │ [↔ Tengah horizontal ] [↕ Tengah vertikal ] │
+   │ [⇥ Rata kanan        ] [⤓ Rata bawah     ] │
+   └────────────────────────────────────────┘
+```
+
+- Panel kecil di bawah tombol Posisi (jarak 8 px), lebar 360 px dan rata kanan dengan tombol di desktop; di HP selebar kartu Desain, tepat di bawah toolbar, menutupi bagian atas kanvas.
+- Kartu `bg-surface border border-line rounded-xl`, bayangan sama gaya dengan drawer (`shadow-[0_8px_24px_-12px_var(--color-brand)]`), padding 8 px, `z-20`. Grid 2 kolom x 3 baris (kolom kiri: perataan horizontal; kolom kanan: vertikal), jarak 4 px, sama di desktop dan HP agar label muat di 360 px. Tiap item tombol 44 px tinggi: ikon 20 px + label (Inter 500 13 px, `foreground`), rata kiri, `rounded-lg`, hover `bg-soft`. Label selalu tampil (di HP tidak ada tooltip).
+- Menu tetap terbuka setelah item dipilih (supaya rata horizontal dan vertikal bisa dipakai berurutan). Tertutup lewat tombol Posisi lagi, klik/ketuk di luar menu, Esc, atau saat seleksi hilang. Saat dibuka fokus masuk ke item pertama; saat ditutup dengan Esc fokus kembali ke tombol Posisi.
+- Perataan memakai kotak pembatas foto setelah diputar, terhadap area cetak penuh (`canvasWidth` x `canvasHeight`). Catatan untuk mug: tepi kiri dan kanan area cetak bertemu di gagang.
+
+### 5.6 Mode ganti foto (Langkah 20)
+
+- Tombol Ganti foto aktif (gaya 5.4). Di kartu Foto Anda, di atas grid thumbnail, muncul baris petunjuk: "Pilih foto pengganti di bawah." (`primary`, Inter 600 14 px) dan tombol teks "Batal" di kanan (44 px, `text-primary`, tanpa latar).
+- Semua thumbnail diberi cincin `ring-2 ring-primary ring-offset-2`. Thumbnail milik foto yang sedang dipilih tidak dibedakan (mengetuknya tetap mengganti dengan foto yang sama, tanpa efek).
+- Di HP, kartu Foto Anda berada di bawah panel Desain, jadi petunjuk dan thumbnail terlihat tanpa berganti tab.
+- Foto pengganti: titik tengah, putaran, cermin, dan urutan lapisan sama dengan foto lama; skala seragam sehingga sisi terpanjang tampilnya sama dengan sisi terpanjang tampil foto lama. Foto pengganti langsung terpilih.
+
+### 5.7 Garis bantu tengah (Langkah 21)
+
+- Dua garis: vertikal di tengah lebar area cetak dan horizontal di tengah tinggi. Hanya garis yang sedang ditempeli yang tampil.
+- Jarak tempel: titik tengah objek berada dalam 8 px **layar** dari garis (dihitung `8 / zoom` dalam koordinat kanvas produk), lalu titik tengah objek diset tepat di garis. Hanya saat geser satu jari/mouse (`object:moving`); gerakan dua jari tidak menempel.
+- Garis: 1 px layar, putus-putus 6/4 px, warna `CANVAS_THEME.guide` = `#8A6A2F` (nilai `accent-strong`, beda dari garis seleksi hijau), selebar/setinggi seluruh area cetak.
+- Digambar di lapisan atas Fabric (`contextTop`), bukan sebagai objek, sehingga tidak masuk JSON undo, tekstur 3D, gambar preview, atau file cetak. Dihapus saat `mouse:up`.
+- Catatan: di mug, garis tengah vertikal = sisi seberang gagang; di tumbler = bagian depan.
 
 ---
 
@@ -269,6 +336,18 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `design/hero-desktop.png`, `design/hero-hp.png` | baru | Gambar acuan hero |
 | `design/katalog-judul-desktop.png`, `design/katalog-judul-hp.png` | baru | Gambar acuan judul daftar produk |
 
+**Fase Studio bagian 1 (Langkah 18-21):**
+
+| Komponen | Status | Perubahan |
+| --- | --- | --- |
+| `src/components/editor/ToolbarIcons.tsx` | baru | Komponen ikon SVG toolbar (bagian 5.4) |
+| `src/components/editor/PositionMenu.tsx` | baru | Menu Posisi (bagian 5.5), Langkah 19 |
+| `src/components/editor/Canvas2D.tsx` | ada | Toolbar ikon + keterangan; tombol baru; Langkah 20: memberi tahu induk saat mode ganti foto berubah |
+| `src/hooks/useFabric.ts` | ada | Fungsi baru: duplikat, cermin (18); isi, pas, rata (19); ganti foto terpilih (20); garis bantu dan tempel (21). Fungsi lama dan `styleObject` dipakai ulang, tidak diubah perilakunya |
+| `src/components/editor/EditorWorkspace.tsx` | ada | Langkah 20: state mode ganti foto, meneruskan ketukan thumbnail ke penggantian |
+| `src/components/editor/ImageGallery.tsx` | ada | Langkah 20: petunjuk, "Batal", dan cincin thumbnail saat mode ganti foto; validasi tidak diubah |
+| `src/constants/theme.ts` | ada | Langkah 21: `CANVAS_THEME.guide` |
+
 File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tetap harus ditanyakan dulu.
 
 ---
@@ -280,3 +359,4 @@ File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tet
 - Alur upload (`/api/upload-url` + `uploadToSignedUrl`) dan semua logika di `src/utils/`.
 - Tab "Desain" / "Preview 3D" di HP dan aturan tidak meng-unmount panel.
 - Target sentuh minimal 44 px, hanya tema terang, tanpa hex di komponen.
+- Fase Studio: alat baru hanya mengubah objek di kanvas. Kontrol, menu, dan garis bantu tidak pernah ikut ke tekstur 3D, gambar preview, atau file cetak; batas 5 foto dan validasi galeri tetap.
