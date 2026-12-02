@@ -171,7 +171,7 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 ```
 
 - **Chip langkah** (statis: langkah 2 selalu aktif): tinggi 36 px, `rounded-full`. Selesai = `bg-soft text-primary` + "✓" (boleh SVG centang); aktif = `bg-primary text-white`; belum = `bg-surface border-line text-muted`.
-- **Kolom**: satu CSS grid `minmax(0,3fr) minmax(0,2fr)`, jarak 24 px (lihat PROGRESS Langkah 16). Kedua kolom **sama tinggi** dan dasarnya rata: kolom kanan membentang dua baris grid; isinya `h-full`, Preview 3D mengisi sisa tinggi dan kartu harga di dasar. Jika kolom kanan lebih tinggi, kartu Foto Anda yang meregang. Kolom kanan **tidak lagi sticky** (sejak perbaikan Fase UI poin 6).
+- **Kolom**: satu CSS grid `minmax(0,3fr) minmax(0,2fr)`, jarak 24 px (lihat PROGRESS Langkah 16). Kedua kolom **sama tinggi** dan dasarnya rata: kolom kanan membentang dua baris grid; isinya `h-full`, Preview 3D mengisi sisa tinggi dan kartu harga di dasar. Jika kolom kanan lebih tinggi, kartu Foto Anda yang meregang. Kolom kanan **tidak lagi sticky** (sejak perbaikan Fase UI poin 6). **Pengecualian:** selama menu Posisi terbuka, kolom kanan mempertahankan tingginya (dikunci di `EditorLayout` lewat atribut `data-locked` dan variabel `--preview-lock-height`, hanya desktop); kolom kiri memanjang dan dasar kedua kolom sementara tidak rata, lalu kembali rata saat menu ditutup. Tanpa kunci ini, kotak Preview 3D ikut memanjang dan tidak kembali mengecil karena kanvas 3D menahan tinggi kolom.
 - **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. **Sejak Langkah 18 toolbar menjadi ikon; lihat bagian 5.4.** Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
 - **Kanvas kosong**: selama belum ada foto di kanvas, tampilkan di tengah wadah (di atas kanvas, `pointer-events-none`): "Kanvas masih kosong" (`primary`, 600) dan "Unggah foto di bawah untuk mulai mendesain." (`muted`, sama di desktop dan HP; sejak perbaikan setelah Fase Studio bagian 1 foto unggahan langsung masuk kanvas). Hilang begitu ada foto.
 - **Sambungan tepi (tumbler)**: bagian foto yang keluar dari tepi kiri/kanan wadah kanvas tampil lagi di tepi seberang, tanpa garis seleksi (hanya gambar; untuk menggeser, pegang bagian utama). Setelah dilepas, bagian utama otomatis pindah ke sisi tempat titik tengah foto berada. Mug tidak memakai sambungan.
@@ -234,7 +234,9 @@ HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
 ### 5.5 Menu Posisi (Langkah 19)
 
 ```
-                         [✥] ← aktif
+   (toolbar: tombol [✥] Posisi aktif)
+   [ kanvas ]
+   [ label posisi ]
    ┌────────────────────────────────────────┐
    │ Ratakan                                │
    │ [⇤ Rata kiri         ] [⤒ Rata atas      ] │
@@ -244,15 +246,18 @@ HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
    │ [   ←   ] [   ↑   ] [   ↓   ] [   →   ] │
    │ Bisa juga dengan tombol panah keyboard. │  ← hanya desktop
    └────────────────────────────────────────┘
+
+   Desktop (Ratakan 3 kolom x 2 baris, menu ±48 px lebih pendek):
+   │ Ratakan                                                         │
+   │ [⇤ Rata kiri] [↔ Tengah horizontal] [⇥ Rata kanan]               │
+   │ [⤒ Rata atas] [↕ Tengah vertikal  ] [⤓ Rata bawah]               │
 ```
 
-- Desktop: panel melayang di bawah tombol Posisi (jarak 8 px), lebar 360 px, rata kanan dengan tombol.
-- HP: panel **tidak melayang**. Ia tampil dalam alur halaman tepat di bawah wadah kanvas (di antara kanvas dan keterangan area cetak), selebar kartu Desain, sehingga kanvas tidak tertutup dan tidak bergeser; kartu di bawahnya ikut turun selama menu terbuka. Alasan: tinggi menu ±158 px, lebih tinggi dari kanvas di 360 px (tumbler ±155 px, mug ±115 px), jadi versi melayang menutupi hampir seluruh kanvas.
-- Menu dirender di satu tempat saja sesuai lebar layar (media query `min-width: 1024px`), bukan dua salinan yang disembunyikan CSS.
-- Kartu `bg-surface border border-line rounded-xl`, bayangan sama gaya dengan drawer (`shadow-[0_8px_24px_-12px_var(--color-brand)]`), padding 8 px, `z-20`. Grid 2 kolom x 3 baris (kolom kiri: perataan horizontal; kolom kanan: vertikal), jarak 4 px, sama di desktop dan HP agar label muat di 360 px. Tiap item tombol 44 px tinggi: ikon 20 px + label (Inter 500 13 px, `foreground`), rata kiri, `rounded-lg`, hover `bg-soft`. Label selalu tampil (di HP tidak ada tooltip).
+- Desktop dan HP sama: panel **tidak melayang**. Ia tampil dalam alur halaman di bawah label posisi kanvas (di atas keterangan area cetak), selebar kartu Desain, sehingga kanvas tidak tertutup dan tidak bergeser; kartu di bawahnya ikut turun selama menu terbuka; di desktop hanya kolom kiri yang memanjang, kotak Preview 3D tidak berubah ukuran (lihat pengecualian di 5.2). Alasan: tinggi menu ±230 px (dengan bagian Geser), lebih tinggi dari kanvas di HP 360 px (tumbler ±155 px, mug ±115 px) maupun desktop (tumbler ±250 px, mug ±185 px), jadi versi melayang menutupi hampir seluruh kanvas. Sebelumnya desktop memakai panel melayang 360 px di bawah tombol; diganti setelah temuan pengguna (perbaikan setelah Fase Studio bagian 1).
+- Kartu `bg-surface border border-line rounded-xl`, bayangan sama gaya dengan drawer (`shadow-[0_8px_24px_-12px_var(--color-brand)]`), padding 8 px, `z-20`. Grid Ratakan: HP 2 kolom x 3 baris (kolom kiri: perataan horizontal; kolom kanan: vertikal) agar label muat di 360 px; desktop 3 kolom x 2 baris (baris atas horizontal, baris bawah vertikal; `lg:grid-flow-col lg:grid-rows-2 lg:grid-cols-3`, urutan item sama) agar menu lebih pendek. Jarak 4 px. Teks tidak dikecilkan karena tinggi menu ditentukan tombol 44 px, bukan teks. Tiap item tombol 44 px tinggi: ikon 20 px + label (Inter 500 13 px, `foreground`), rata kiri, `rounded-lg`, hover `bg-soft`. Label selalu tampil (di HP tidak ada tooltip).
 - Menu tetap terbuka setelah item dipilih (supaya rata horizontal dan vertikal bisa dipakai berurutan). Tertutup lewat tombol Posisi lagi, klik/ketuk di luar menu, Esc, atau saat seleksi hilang. Saat dibuka fokus masuk ke item pertama; saat ditutup dengan Esc fokus kembali ke tombol Posisi.
 - Perataan memakai kotak pembatas foto setelah diputar, terhadap area cetak penuh (`canvasWidth` x `canvasHeight`). Catatan untuk mug: tepi kiri dan kanan area cetak bertemu di gagang.
-- **Bagian Geser** (perbaikan setelah Fase Studio bagian 1): judul bagian "Ratakan" dan "Geser" (Inter 600 11 px, `muted`, padding samping 8 px). Geser = satu baris 4 tombol ikon panah (← ↑ ↓ →) sama lebar (`grid-cols-4`, jarak 4 px), tinggi 44 px, `rounded-lg border border-line`, hover `bg-soft`, `touch-manipulation` dan `select-none` agar tahan lama di HP tidak memilih teks atau membuka menu konteks. Di bawahnya, hanya desktop: "Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh." (12 px `muted`). Menu jadi ±70 px lebih tinggi; di HP tetap di bawah kanvas.
+- **Bagian Geser** (perbaikan setelah Fase Studio bagian 1): judul bagian "Ratakan" dan "Geser" (Inter 600 11 px, `muted`, padding samping 8 px). Geser = satu baris 4 tombol ikon panah (← ↑ ↓ →) sama lebar (`grid-cols-4`, jarak 4 px), tinggi 44 px, `rounded-lg border border-line`, hover `bg-soft`, `touch-manipulation` dan `select-none` agar tahan lama di HP tidak memilih teks atau membuka menu konteks. Di bawahnya, hanya desktop: "Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh." (12 px `muted`). Menu jadi ±70 px lebih tinggi.
 - Perilaku geser: satu ketukan = 1% lebar kanvas (sama untuk mendatar dan tegak); tahan = ulang tiap 80 ms setelah 400 ms; Enter/Spasi pada tombol = satu langkah. Rentetan geseran disimpan sebagai **satu** langkah undo setelah jeda 500 ms (Undo di tengah jeda langsung membatalkan geseran itu). Tumbler: sambungan tepi tetap berlaku. Geseran tidak menempel ke garis bantu. Panah atas/bawah di dalam menu tetap memindah fokus antar 10 item.
 - **Tombol panah keyboard** (desktop, saat foto terpilih, menu tidak perlu dibuka): panah = 1 langkah, Shift + panah = 5 langkah; halaman tidak ikut tergulir. Diabaikan saat fokus di isian form, di dalam menu, atau di drawer pesanan. Petunjuknya juga di keterangan kanvas desktop (PRD bagian 7).
 

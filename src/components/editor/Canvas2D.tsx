@@ -4,9 +4,9 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -55,6 +55,9 @@ type Canvas2DProps = {
   // galeri juga memakainya.
   isReplacing: boolean;
   onReplaceModeChange: (active: boolean) => void;
+  // Menu Posisi terbuka/tertutup: induk mengunci tinggi kolom Preview 3D
+  // di desktop selama menu terbuka (EditorLayout)
+  onPositionMenuChange: (open: boolean) => void;
 };
 
 // Tombol ikon toolbar (DESIGN.md bagian 5.4). Nama tombol ada di aria-label
@@ -157,24 +160,6 @@ function PositionLabels({ labels }: { labels: PositionLabel[] }) {
   );
 }
 
-// Layar >= 1024 px (breakpoint lg Tailwind). Dipakai untuk menaruh menu
-// Posisi di SATU tempat saja: di bawah tombol (desktop) atau di bawah
-// kanvas (HP), agar fokus dan listener menu tidak terpasang dua kali.
-const DESKTOP_QUERY = "(min-width: 1024px)";
-
-function subscribeDesktop(onChange: () => void) {
-  const media = window.matchMedia(DESKTOP_QUERY);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function useIsDesktop() {
-  return useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP_QUERY).matches,
-    () => false, // server: Canvas2D hanya dirender di browser (ssr: false)
-  );
-}
 
 export default function Canvas2D({
   width,
@@ -186,6 +171,7 @@ export default function Canvas2D({
   positionLabels,
   isReplacing,
   onReplaceModeChange,
+  onPositionMenuChange,
 }: Canvas2DProps) {
   const {
     wrapperRef,
@@ -222,7 +208,6 @@ export default function Canvas2D({
   const isPositionMenuOpen = isPositionOpen && hasSelection;
   const positionButtonRef = useRef<HTMLButtonElement>(null);
   const positionMenuId = useId();
-  const isDesktop = useIsDesktop();
 
   const closePositionMenu = useCallback((returnFocus: boolean) => {
     setIsPositionOpen(false);
@@ -290,6 +275,14 @@ export default function Canvas2D({
     onObjectCountChange(objectCount);
   }, [onObjectCountChange, objectCount]);
 
+  // Termasuk saat menu tertutup sendiri karena seleksi hilang.
+  // useLayoutEffect (bukan useEffect): induk harus mengunci tinggi kolom
+  // Preview 3D SEBELUM browser menghitung tata letak dengan menu terbuka,
+  // supaya tinggi yang dikunci adalah tinggi sebelum menu muncul.
+  useLayoutEffect(() => {
+    onPositionMenuChange(isPositionMenuOpen);
+  }, [onPositionMenuChange, isPositionMenuOpen]);
+
   const isEmpty = objectCount === 0;
 
   return (
@@ -329,30 +322,17 @@ export default function Canvas2D({
             <FitIcon />
           </ToolButton>
 
-          {/* Posisi. Di desktop menunya muncul di bawah tombol, rata kanan
-              (DESIGN.md 5.5); di HP menu ada di bawah kanvas (lihat bawah). */}
-          <div className="relative grid">
-            <ToolButton
-              label="Posisi"
-              onClick={() => setIsPositionOpen((open) => !open)}
-              disabled={!hasSelection}
-              expanded={isPositionMenuOpen}
-              controls={positionMenuId}
-              buttonRef={positionButtonRef}
-            >
-              <PositionIcon />
-            </ToolButton>
-            {isPositionMenuOpen && isDesktop && (
-              <PositionMenu
-                id={positionMenuId}
-                onAlign={align}
-                onNudge={nudge}
-                onClose={closePositionMenu}
-                buttonRef={positionButtonRef}
-                className="absolute top-full right-0 mt-2 w-[360px]"
-              />
-            )}
-          </div>
+          {/* Posisi: menunya tampil di bawah kanvas (lihat bawah) */}
+          <ToolButton
+            label="Posisi"
+            onClick={() => setIsPositionOpen((open) => !open)}
+            disabled={!hasSelection}
+            expanded={isPositionMenuOpen}
+            controls={positionMenuId}
+            buttonRef={positionButtonRef}
+          >
+            <PositionIcon />
+          </ToolButton>
           <ToolButton
             label="Ganti foto"
             onClick={() => onReplaceModeChange(!isReplacing)}
@@ -391,9 +371,9 @@ export default function Canvas2D({
       {/* Label posisi: bagian kanvas mana yang jatuh di sisi gelas mana */}
       <PositionLabels labels={positionLabels} />
 
-      {/* Menu Posisi versi HP: di bawah kanvas, tidak menimpa apa pun,
-          supaya hasil perataan langsung terlihat (DESIGN.md 5.5) */}
-      {isPositionMenuOpen && !isDesktop && (
+      {/* Menu Posisi di bawah kanvas (desktop dan HP), tidak menimpa apa pun,
+          supaya hasil perataan dan geseran langsung terlihat (DESIGN.md 5.5) */}
+      {isPositionMenuOpen && (
         <PositionMenu
           id={positionMenuId}
           onAlign={align}

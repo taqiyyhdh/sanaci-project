@@ -452,6 +452,19 @@ Catatan:
 - `Canvas2D.tsx`: `onNudge={nudge}` untuk menu desktop dan HP; listener `keydown` di `document` saat ada seleksi (panah = 1, Shift = 5 langkah, `preventDefault`; diabaikan dengan Alt/Ctrl/Meta, dan jika target di dalam input/textarea/select/contenteditable/`[role="menu"]`/`[role="dialog"]`); keterangan kanvas desktop + "Tombol panah keyboard menggeser sedikit.".
 - PRD bagian 7 (keterangan kanvas, teks menu Posisi) dan DESIGN.md 5.5 diperbarui.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli dan timer tiruan (logika `nudge`/`saveHistory`/flush `undo` disalin): 16/16 lolos (tumbler dan mug: 1 langkah = 1% lebar, 5 langkah = 5%; 10 geseran beruntun = 1 snapshot dan tidak ada simpanan ganda; Undo dalam jeda membatalkan geseran dan timer kosong; tanpa seleksi tidak bergeser; tumbler lewat tepi dinormalisasi, mug tidak). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap; semua teks baru ada di bundle.
+- Pengguna mengecek: tombol geser, keyboard, petunjuk, dan sambungan tepi sesuai. Commit `f8fab0e`.
+
+### Perbaikan: menu Posisi di desktop tidak menutupi kanvas
+- [ ] Desktop: menu Posisi tampil di bawah kanvas, kanvas tetap terlihat utuh dan tidak bergeser (dicek pengguna)
+- [ ] HP tetap seperti sebelumnya; cara menutup menu, perataan, geser, dan fokus tetap berjalan (dicek pengguna)
+- [ ] Desktop: buka/tutup menu berkali-kali, kotak Preview 3D dan kartu harga tidak berubah ukuran; hanya kolom kiri yang memanjang lalu kembali, dasar kolom rata lagi setelah ditutup (dicek pengguna)
+
+Catatan:
+- Temuan pengguna: di desktop menu melayang (±230 px setelah bagian Geser) menutupi hampir seluruh kanvas (tumbler ±250 px, mug ±185 px). Keputusan pengguna: opsi A, desktop disamakan dengan HP (menu dalam alur halaman di bawah kanvas). Opsi lain yang ditolak: satu baris 10 ikon di desktop (label perataan hilang) dan menu di samping kanvas (tidak cukup ruang / menutupi Preview 3D).
+- `Canvas2D.tsx`: menu dirender di satu tempat saja, di bawah label posisi; hook `useIsDesktop` (`useSyncExternalStore` + `matchMedia`) dan pembungkus `relative grid` tombol Posisi dihapus karena tidak diperlukan lagi. `PositionMenu.tsx` dan logika tidak berubah.
+- Temuan pengguna setelah menu dipindah ke bawah kanvas: di desktop kotak Preview 3D ikut memanjang saat menu dibuka dan tidak kembali ke ukuran semula setelah ditutup. Penyebab: grid membuat kedua kolom sama tinggi, lalu React Three Fiber mengatur `<canvas>` 3D ke ukuran piksel yang besar sehingga menahan tinggi kolom kanan. Pengguna menolak menu melayang dan memilih: menu tetap di bawah kanvas, hanya kolom kiri yang berubah. Solusi: `EditorLayout.tsx` mengunci tinggi kolom kanan selama menu terbuka (prop `lockPreviewHeight`; `ResizeObserver` mencatat tinggi terakhir selama tidak dikunci; `useLayoutEffect` memasang `data-locked` + variabel CSS `--preview-lock-height` lewat ref tanpa setState; kelas `lg:data-locked:h-(--preview-lock-height) lg:data-locked:self-start`, hanya desktop). `Canvas2D.tsx` mengirim status menu lewat `onPositionMenuChange` dari `useLayoutEffect` (bukan `useEffect`), supaya kunci terpasang sebelum browser menghitung tata letak dengan menu terbuka; `EditorWorkspace.tsx` menyimpan state `isPositionMenuOpen`. Akar masalah kanvas 3D (bisa juga muncul saat jendela diperkecil) diperbaiki di commit terpisah sesudahnya (`Viewer3D.tsx`).
+- Menu lebih ringkas (permintaan pengguna sebelum commit): pengguna merasa menu terlalu besar dan memilih "lebih ringkas", bukan "teks lebih kecil" (teks 13 px sudah dekat batas nyaman dibaca, dan tinggi menu ditentukan tombol 44 px). `PositionMenu.tsx`: grid Ratakan di desktop `lg:grid-flow-col lg:grid-rows-2 lg:grid-cols-3` (3 kolom x 2 baris; baris atas horizontal, bawah vertikal; urutan `ALIGN_ITEMS` dan navigasi panah tetap), menu ±48 px lebih pendek. HP tetap 2 kolom x 3 baris.
+- DESIGN.md 5.5 diperbarui. Diuji agen: `tsc`, lint, build lolos.
 
 ---
 

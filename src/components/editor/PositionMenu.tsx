@@ -152,7 +152,11 @@ export default function PositionMenu({
           <p aria-hidden="true" className={sectionTitleClass}>
             Ratakan
           </p>
-          <div className="grid grid-cols-2 gap-1">
+          {/* HP: 2 kolom x 3 baris (kiri horizontal, kanan vertikal).
+              Desktop: 3 kolom x 2 baris agar menu lebih pendek; grid-flow-col
+              mengisi per kolom, jadi baris atas = horizontal, bawah = vertikal
+              tanpa mengubah urutan ALIGN_ITEMS. */}
+          <div className="grid grid-cols-2 gap-1 lg:grid-flow-col lg:grid-cols-3 lg:grid-rows-2">
             {ALIGN_ITEMS.map((item, index) => (
               <button
                 key={item.position}

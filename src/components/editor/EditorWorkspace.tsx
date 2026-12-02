@@ -75,6 +75,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   // Mode ganti foto (Langkah 20): ketukan thumbnail mengganti foto terpilih
   const [isReplacing, setIsReplacing] = useState(false);
+  // Menu Posisi terbuka: kolom Preview 3D dikunci tingginya (desktop)
+  const [isPositionMenuOpen, setIsPositionMenuOpen] = useState(false);
 
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
@@ -201,6 +203,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   return (
     <>
       <EditorLayout
+        lockPreviewHeight={isPositionMenuOpen}
         canvas={
           <Canvas2D
             width={product.canvasWidth}
@@ -215,6 +218,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             })}
             isReplacing={isReplacing}
             onReplaceModeChange={setIsReplacing}
+            onPositionMenuChange={setIsPositionMenuOpen}
           />
         }
         viewer={
