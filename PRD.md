@@ -152,6 +152,7 @@ export const PRODUCT_LIST = {
 - Area cetak: silinder kedua yang terbuka di atas dan bawah (`openEnded`), radiusnya sedikit lebih besar (misalnya radius x 1,002) agar tidak bertumpuk dengan badan. Nilai `thetaLength` diisi `printArcDeg` dalam radian, dan teksturnya berasal dari kanvas Fabric.
 - Untuk mug, atur `thetaStart` agar celah 90 derajat menghadap gagang, lalu pasang `torusGeometry` di sisi celah itu. Nilai awal yang dicoba: `thetaStart` = 135 derajat; sesuaikan saat implementasi.
 - Tumbler dengan sudut 360 derajat memiliki satu garis sambungan tekstur di bagian belakang; letakkan di sisi yang menghadap ke belakang saat posisi awal.
+- **Sambungan tepi tumbler** (perbaikan setelah Fase Studio bagian 1, permintaan pengguna): karena tepi kiri dan kanan kanvas tumbler bertemu di sambungan belakang, bagian foto yang keluar dari satu tepi digambar lagi di tepi seberang, di layar, tekstur 3D, dan file cetak, sehingga menyambung mulus. Ini sengaja mengubah **isi** file cetak tumbler (bagian sambungan ikut tercetak); rasio dan ukuran file cetak tidak berubah. Objek selebar kanvas atau lebih tidak disambung. Mug (270 derajat) tetap terpotong di tepi karena tepinya dipisah celah gagang.
 
 ## 5. Struktur Folder Next.js (MVP)
 
@@ -268,7 +269,9 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 - **Studio di layar 1024 px ke atas:** kolom kiri (±60%) berisi kartu Desain lalu kartu Foto Anda di bawahnya; kolom kanan (±40%, menempel saat digulir) berisi Preview 3D persegi dan kartu harga dengan tombol "Pesan sekarang".
 - **Studio di layar di bawah 1024 px:** tab "Desain" dan "Preview 3D", kartu Foto Anda di bawahnya, dan bar bawah yang menempel berisi harga dan tombol "Pesan sekarang".
 - **Form pesanan:** tidak lagi tampil di halaman. "Pesan sekarang" membuka drawer dari kanan (desktop) atau bottom sheet dari bawah (HP) berisi ringkasan desain, form, total, dan tombol "Kirim ke WA". Tombol "Kirim ke WA" tidak lagi menempel di bawah layar HP.
-- **Toolbar kanvas:** Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus).
+- **Toolbar kanvas:** Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus). Sejak Fase Studio (Langkah 18): tombol ikon tanpa teks dengan keterangan (tooltip) di desktop; urutan dan bentuknya di `DESIGN.md` bagian 5.4.
+- **Galeri dan kanvas** (perbaikan setelah Fase Studio bagian 1): foto yang lolos validasi saat diunggah langsung masuk ke kanvas (beberapa foto sekaligus ditaruh berjenjang); klik thumbnail menambah foto itu lagi. Tombol Hapus di bawah thumbnail menghapus foto dari galeri **dan** semua salinannya di kanvas (satu langkah undo). Tombol Hapus di toolbar hanya menghapus objek di kanvas; galeri tetap.
+- **Sambungan tepi tumbler**: foto yang digeser melewati tepi kiri/kanan kanvas tumbler tersambung di tepi seberang (aturan di bagian 4). Mug tidak.
 
 **Teks antarmuka**
 
@@ -292,9 +295,10 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Penghitung foto | {n} dari 5 |
 | Tombol hapus di bawah thumbnail | Hapus |
 | Tombol unggah | + Unggah foto |
-| Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
-| Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
-| Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain. (HP: Unggah foto di bawah untuk mulai mendesain.) |
+| Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya lagi ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
+| Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. Tombol panah keyboard menggeser sedikit. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
+| Label posisi kanvas (di bawah kanvas, kiri ke kanan) | Mug: Gagang · Belakang · Seberang gagang · Depan · Gagang. Tumbler: Belakang · Kiri · Depan · Kanan · Belakang. Nama sisi sama dengan label gambar preview 4 sudut; posisi dihitung dari geometri 3D (`src/constants/printLayout.ts`). Label aksesibilitas daftar: Letak di gelas |
+| Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah untuk mulai mendesain. (sama di desktop dan HP) |
 | Keterangan Preview 3D | Seret untuk memutar 360 derajat. (HP: Geser untuk memutar 360 derajat.) |
 | Label harga | Harga per pcs |
 | Tombol buka form | Pesan sekarang |
@@ -316,9 +320,12 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Produk tidak ada | Produk tidak ditemukan. (tombol: Kembali ke katalog) |
 | Judul tab browser | Sanaci Project |
 | Catatan privasi | Foto disimpan sementara selama 7 hari untuk keperluan pesanan. |
-| Label aksesibilitas | Tutup · Kurangi jumlah · Tambah jumlah · Hapus foto {n} |
+| Label aksesibilitas | Tutup · Kurangi jumlah · Tambah jumlah · Hapus foto {n} · Ganti dengan foto {n} (thumbnail saat mode ganti foto) |
+| Keterangan dan label aksesibilitas tombol toolbar (Fase Studio) | Undo · Bawa ke depan · Kirim ke belakang · Duplikat · Cermin · Isi area cetak · Pas di area cetak · Posisi · Ganti foto · Hapus |
+| Menu Posisi | Judul bagian: Ratakan · Geser. Ratakan: Rata kiri · Tengah horizontal · Rata kanan · Rata atas · Tengah vertikal · Rata bawah. Geser (tombol ikon, label aksesibilitas): Geser ke kiri · Geser ke atas · Geser ke bawah · Geser ke kanan. Petunjuk (desktop): Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh. |
+| Mode ganti foto (di kartu Foto Anda) | Pilih foto pengganti di bawah. (tombol: Batal) |
 
-## 8. Alur Pengembangan (Fase 1-3 dan Fase UI)
+## 8. Alur Pengembangan (Fase 1-3, Fase UI, dan Fase Studio)
 
 Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan. Fase UI (Langkah 13-17) mengganti tampilan tanpa mengubah logika MVP.
 
@@ -353,6 +360,17 @@ Dikerjakan di branch `feat/ui-baru`, satu langkah satu commit. Acuan: `design/DE
 16. **Tata letak studio.** Kolom 60:40, kartu Foto Anda di bawah kanvas, Preview 3D persegi yang menempel, chip langkah, toolbar dengan urutan dan label baru, tombol Hapus di bawah thumbnail, tampilan kanvas kosong (`DESIGN.md` bagian 5). Sementara, form pesanan dan tombol "Kirim ke WA" ditaruh di bawah kartu Foto Anda tanpa menempel (`DESIGN.md` bagian 5.2a).
 17. **Drawer form pesanan.** Buat `OrderDrawer` (drawer kanan di desktop, bottom sheet di HP), pindahkan `OrderForm` dan `WhatsAppButton` ke dalamnya, buat kartu harga (desktop) dan bar bawah (HP) dengan tombol "Pesan sekarang", stepper jumlah, dan fungsi `exportThumbnail()` untuk ringkasan desain (`DESIGN.md` bagian 6). Uji ulang alur lengkap di URL preview Vercel dari branch, lalu merge ke `main`.
 
+**Fase Studio bagian 1: pelengkap editor**
+
+Dikerjakan di branch `feat/studio`, satu langkah satu commit. Acuan tampilan: `design/DESIGN.md` bagian 5.4-5.7. Fitur ini menambah alat di kanvas 2D; validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tidak berubah. Setiap aksi baru tercatat di undo (batas 20 perubahan tetap). Foto tidak pernah diskalakan tidak seragam (tidak melar). Tidak ada paket baru. Teks dan font (bagian 2 fase ini) direncanakan setelah Langkah 21.
+
+18. **Toolbar ikon.** Ganti tombol teks toolbar dengan tombol ikon (SVG buatan sendiri) yang punya keterangan saat hover dan fokus di desktop, serta `aria-label`. Tambah "Duplikat" (salin objek terpilih, sedikit bergeser) dan "Cermin" (balik kiri-kanan).
+19. **Isi, pas, dan posisi.** "Isi area cetak" membuat foto terpilih menutupi seluruh area cetak; "Pas di area cetak" membuat foto terpilih masuk utuh. Keduanya meletakkan foto di tengah dan mengembalikan putaran ke 0 derajat. "Posisi" membuka menu berisi enam perataan terhadap area cetak.
+20. **Ganti foto.** Tombol "Ganti foto" membuat galeri masuk mode pilih pengganti; mengetuk thumbnail mengganti foto terpilih tanpa mengubah titik tengah, putaran, cermin, dan urutan lapisan. Mode berakhir setelah foto diganti, lewat "Batal", tombol "Ganti foto" lagi, Esc, atau saat seleksi hilang.
+21. **Garis bantu tengah.** Saat objek digeser dan titik tengahnya dekat garis tengah area cetak (vertikal atau horizontal), objek menempel ke garis itu dan garis bantu tampil; garis hilang saat objek dilepas. Garis bantu tidak pernah ikut ke tekstur 3D, gambar preview, atau file cetak.
+
+Ditunda (bukan bagian Fase Studio bagian 1): hapus warna putih, atur warna foto, potong (crop), bentuk foto, transparansi, warna latar desain, dan peringatan resolusi (menunggu ukuran asli produk).
+
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
 | Langkah | Selesai jika |
@@ -374,6 +392,10 @@ Dikerjakan di branch `feat/ui-baru`, satu langkah satu commit. Acuan: `design/DE
 | 15 | Hero, tiga langkah, dan grid produk sesuai gambar `katalog-desktop.png` dan `katalog-hp.png`; harga memakai `formatRupiah`; tombol "Desain Sekarang" tetap menuju `/editor/[id]`; "Lihat produk" menggulir ke daftar produk; `id` tidak dikenal tetap "Produk tidak ditemukan." |
 | 16 | Studio sesuai `studio-desktop.png` dan `studio-hp.png` di 1280 px dan 360 px (kecuali kartu harga dan bar bawah, yang dibuat di Langkah 17); kartu Foto Anda di bawah kanvas; tombol Hapus di bawah tiap thumbnail; form dan "Kirim ke WA" sementara di bawah kartu Foto Anda dan tetap berfungsi; Preview 3D persegi dan menempel saat digulir di desktop (sejak perbaikan Fase UI: kolom desktop sama tinggi, Preview 3D mengisi sisa tinggi dan tidak menempel; lihat `DESIGN.md` 5.2); tampilan kanvas kosong muncul dan hilang dengan benar; tab Desain/Preview 3D di HP tetap tidak meng-unmount kanvas dan 3D; semua fungsi Langkah 5-8 tetap berjalan |
 | 17 | "Pesan sekarang" membuka drawer (desktop) dan bottom sheet (HP) dan nonaktif saat kanvas kosong; drawer tertutup lewat ×, lapisan gelap, Esc, dan "Ubah desain", tetapi tidak saat proses kirim; isian tetap ada setelah ditutup dan dibuka lagi; stepper jumlah membatasi 1-100; fokus masuk dan kembali dengan benar; di HP tombol "Kirim ke WA" tetap terlihat saat keyboard muncul; alur Kirim ke WA (validasi, upload dua file, pesan WhatsApp, "Coba lagi") tetap sesuai DoD Langkah 10-11; diuji di URL preview Vercel di HP asli |
+| 18 | Semua tombol toolbar berupa ikon dengan urutan `DESIGN.md` 5.4; di desktop keterangan muncul saat hover dan saat fokus keyboard; setiap tombol punya `aria-label` sesuai PRD bagian 7 dan target sentuh minimal 44 px; di 360 px toolbar dua baris berisi 5 kolom dan tidak keluar dari kartu; Duplikat dan Cermin bekerja pada foto terpilih, masing-masing satu langkah undo, dan hasilnya terlihat di 3D; tombol yang butuh seleksi nonaktif tanpa seleksi; fungsi lama (undo, urutan, hapus, dua jari) tetap berjalan |
+| 19 | "Isi area cetak" membuat foto menutupi seluruh area cetak tanpa celah dan "Pas di area cetak" membuat foto utuh di dalamnya, keduanya di tengah, putaran 0 derajat, tanpa melar; menu Posisi berisi enam perataan yang menempelkan tepi atau tengah foto (setelah diputar) ke tepi atau tengah area cetak; menu tertutup lewat tombol Posisi, klik di luar, dan Esc; setiap aksi satu langkah undo |
+| 20 | Foto terpilih diganti foto lain dari galeri dengan titik tengah, putaran, cermin, dan urutan lapisan tetap, serta sisi terpanjang tampil sama; tanpa melar; satu langkah undo; selama mode, mengetuk thumbnail tidak menambah foto baru; petunjuk dan "Batal" tampil di kartu Foto Anda; mode berakhir lewat kelima cara di Langkah 20; batas 5 foto galeri tidak berubah |
+| 21 | Saat digeser, objek menempel ke garis tengah vertikal dan horizontal area cetak dalam jarak tempel `DESIGN.md` 5.7, dan garis bantu tampil hanya saat menempel; garis hilang saat dilepas; garis bantu tidak ada di 3D, `preview-mockup.png`, dan `cetakan-produksi.png`; geser biasa, dua jari, dan undo tetap berjalan; diuji di URL preview Vercel di laptop dan HP asli |
 
 ## 9. Alur Pengguna End-to-End
 

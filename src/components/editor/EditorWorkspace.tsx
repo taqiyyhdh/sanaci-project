@@ -15,6 +15,7 @@ import WhatsAppButton from "@/components/editor/WhatsAppButton";
 import Loader from "@/components/ui/Loader";
 import type { Canvas2DApi } from "@/components/editor/Canvas2D";
 import type { Viewer3DApi } from "@/components/editor/Viewer3D";
+import { getPositionLabels } from "@/constants/printLayout";
 import type { Product } from "@/constants/products";
 import { createTextureBridge, THROTTLE_MS } from "@/utils/textureBridge";
 import { uploadDesign } from "@/utils/uploadDesign";
@@ -72,6 +73,10 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   // Drawer form pesanan (Langkah 17)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
+  // Mode ganti foto (Langkah 20): ketukan thumbnail mengganti foto terpilih
+  const [isReplacing, setIsReplacing] = useState(false);
+  // Menu Posisi terbuka: kolom Preview 3D dikunci tingginya (desktop)
+  const [isPositionMenuOpen, setIsPositionMenuOpen] = useState(false);
 
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
@@ -81,9 +86,37 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
     viewerApiRef.current = api;
   }, []);
 
-  // Thumbnail galeri diketuk -> foto masuk ke tengah kanvas
-  const handleSelectPhoto = useCallback((url: string) => {
-    void canvasApiRef.current?.addImage(url);
+  // Thumbnail galeri diketuk -> foto masuk ke tengah kanvas, atau
+  // (saat mode ganti foto) menggantikan foto terpilih, lalu mode selesai
+  const handleSelectPhoto = useCallback(
+    async (url: string) => {
+      const canvasApi = canvasApiRef.current;
+      if (!canvasApi) return;
+      if (isReplacing) {
+        await canvasApi.replaceSelected(url);
+        setIsReplacing(false);
+      } else {
+        await canvasApi.addImage(url);
+      }
+    },
+    [isReplacing],
+  );
+
+  // Foto baru diunggah -> langsung masuk kanvas, berjenjang jika lebih dari
+  // satu. Satu per satu (await) agar urutannya sesuai dan foto terakhir
+  // terpilih. Mode ganti foto diakhiri dulu.
+  const handleUpload = useCallback(async (urls: string[]) => {
+    setIsReplacing(false);
+    const canvasApi = canvasApiRef.current;
+    if (!canvasApi) return;
+    for (const [index, url] of urls.entries()) {
+      await canvasApi.addImage(url, index);
+    }
+  }, []);
+
+  // Foto dihapus dari galeri -> semua salinannya di kanvas ikut dihapus
+  const handleRemovePhoto = useCallback((url: string) => {
+    canvasApiRef.current?.removeImagesBySrc(url);
   }, []);
 
   const orderErrors = validateOrder(order);
@@ -170,6 +203,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   return (
     <>
       <EditorLayout
+        lockPreviewHeight={isPositionMenuOpen}
         canvas={
           <Canvas2D
             width={product.canvasWidth}
@@ -178,6 +212,13 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             onReady={handleCanvasReady}
             onObjectCountChange={setObjectCount}
             textureBridge={textureBridge}
+            positionLabels={getPositionLabels({
+              hasHandle: product.hasHandle,
+              printArcDeg: product.printArcDeg,
+            })}
+            isReplacing={isReplacing}
+            onReplaceModeChange={setIsReplacing}
+            onPositionMenuChange={setIsPositionMenuOpen}
           />
         }
         viewer={
@@ -207,7 +248,15 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             </p>
           </div>
         }
-        gallery={<ImageGallery onSelect={handleSelectPhoto} />}
+        gallery={
+          <ImageGallery
+            onSelect={(url) => void handleSelectPhoto(url)}
+            isReplacing={isReplacing}
+            onCancelReplace={() => setIsReplacing(false)}
+            onUpload={(urls) => void handleUpload(urls)}
+            onRemove={handleRemovePhoto}
+          />
+        }
         priceCard={
           // Kartu harga (desktop), DESIGN.md bagian 5.2
           <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">

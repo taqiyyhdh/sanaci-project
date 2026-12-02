@@ -30,6 +30,8 @@ next-env.d.ts
 # Pengujian dan log
 coverage/
 test-assets/
+# Screenshot web referensi untuk desain (tidak di-commit)
+design/referensi/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

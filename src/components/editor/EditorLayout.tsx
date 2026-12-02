@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 // Kerangka tata letak studio (DESIGN.md bagian 5).
 // - Layar >= 1024 px: chip langkah, lalu grid 60:40. Kolom kiri: kartu Desain,
@@ -19,6 +19,9 @@ type EditorLayoutProps = {
   gallery: ReactNode;
   priceCard: ReactNode; // kartu harga, hanya >= 1024 px
   bottomBar: ReactNode; // bar bawah menempel, hanya < 1024 px
+  // true selama menu Posisi terbuka: kolom kanan (Preview 3D) mempertahankan
+  // tingginya, jadi hanya kolom kiri yang memanjang (DESIGN.md 5.2)
+  lockPreviewHeight?: boolean;
 };
 
 const TABS: { id: Tab; label: string }[] = [
@@ -65,8 +68,45 @@ export default function EditorLayout({
   gallery,
   priceCard,
   bottomBar,
+  lockPreviewHeight = false,
 }: EditorLayoutProps) {
   const [activeTab, setActiveTab] = useState<Tab>("design");
+
+  // --- Kunci tinggi kolom kanan selama menu Posisi terbuka (desktop) ---
+  // Tanpa ini, kolom kanan ikut memanjang (kolom sama tinggi), lalu kanvas
+  // 3D yang sudah membesar menahan kolom sehingga tidak kembali mengecil.
+  const previewRef = useRef<HTMLElement>(null);
+  const lastHeightRef = useRef(0); // tinggi kolom kanan sebelum dikunci
+  const isLockedRef = useRef(false);
+
+  // Catat tinggi kolom kanan selama TIDAK dikunci
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (!isLockedRef.current) lastHeightRef.current = el.offsetHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // useLayoutEffect berjalan saat commit, sebelum ResizeObserver mencatat
+  // tinggi baru, jadi yang dikunci adalah tinggi sebelum menu dibuka.
+  // Hanya mengubah DOM lewat ref (atribut + variabel CSS), tanpa setState.
+  useLayoutEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+    const height = lastHeightRef.current;
+    if (lockPreviewHeight && height > 0) {
+      el.style.setProperty("--preview-lock-height", `${height}px`);
+      el.dataset.locked = "";
+      isLockedRef.current = true;
+    } else {
+      el.style.removeProperty("--preview-lock-height");
+      delete el.dataset.locked;
+      isLockedRef.current = false;
+    }
+  }, [lockPreviewHeight]);
 
   // Panel yang tidak aktif hanya DISEMBUNYIKAN (CSS), tidak dihapus,
   // supaya kanvas Fabric dan scene 3D tetap hidup saat tab berganti.
@@ -116,12 +156,15 @@ export default function EditorLayout({
         </section>
 
         {/* Kolom kanan membentang 2 baris, jadi setinggi kolom kiri.
-            Isinya setinggi kolom (h-full): Preview 3D mengisi sisa, kartu harga di dasar. */}
+            Isinya setinggi kolom (h-full): Preview 3D mengisi sisa, kartu harga di dasar.
+            Kecuali selama menu Posisi terbuka (data-locked): tinggi dikunci
+            dan kolom tidak meregang, hanya di desktop. */}
         <section
+          ref={previewRef}
           id="panel-preview"
           role="tabpanel"
           aria-labelledby="tab-preview"
-          className={`${panelClass("preview")} lg:col-start-2 lg:row-span-2 lg:row-start-1`}
+          className={`${panelClass("preview")} lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:data-locked:h-(--preview-lock-height) lg:data-locked:self-start`}
         >
           <div className="flex flex-col gap-4 lg:h-full lg:gap-6">
             {viewer}

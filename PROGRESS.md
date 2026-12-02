@@ -15,11 +15,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 1. Fondasi dan katalog | 1-3 | Selesai |
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
-| UI. Tampilan baru Sanaci Project | 13-17 | Selesai (diuji di URL preview Vercel; menunggu merge ke `main`) |
+| UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Selesai (branch `feat/studio`, belum di-merge; ada perbaikan studio dari pengguna) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna merge branch `feat/ui-baru` ke `main` (commit terakhir `6603808` sudah diuji di URL preview Vercel di laptop dan HP asli). Setelah merge: cek deploy produksi. Rencana berikutnya dari pengguna: melengkapi form pesanan WhatsApp (ditunda; field belum ditentukan, akan mengubah PRD bagian 7 dan 9). Tugas terpisah lain ada di "Masalah terbuka" (migrasi Vercel Cron ke Schedules, `fetch failed` lokal). Acuan tampilan ada di `design/DESIGN.md`. Urutan Fase UI: token → header dan footer → katalog → tata letak studio → drawer form → perbaikan setelah uji Vercel (poin 1-6 dan tambahan): semua selesai.
+Langkah berikutnya: perbaikan studio yang diminta pengguna (di branch `feat/studio`), lalu merge `feat/studio` ke `main` oleh pengguna. Sesudahnya: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -328,12 +329,155 @@ Catatan:
 
 ---
 
+## Fase Studio bagian 1: Pelengkap editor
+
+Acuan: PRD bagian 8 (Langkah 18-21 dan DoD) dan `design/DESIGN.md` bagian 5.4-5.7. Branch: `feat/studio`. Pola toolbar diambil dari screenshot web lain di `design/referensi/` (masuk `.gitignore`, tidak di-commit).
+
+Keputusan pengguna (2026-12-02): pelengkap editor dikerjakan sebelum teks + font; toolbar ikon saja dengan keterangan saat hover di desktop, termasuk tombol lama; HP dua baris ikon. Ditunda: hapus warna putih, atur warna foto, crop, bentuk foto, transparansi, warna latar desain (aturan latar cetak putih tetap), peringatan resolusi (ke fase produk), remove background.
+
+### Langkah 18: Toolbar ikon, Duplikat, Cermin
+- [x] Semua tombol toolbar berupa ikon dengan urutan DESIGN.md 5.4 (Langkah 18: Undo, Bawa ke depan, Kirim ke belakang, Duplikat, Cermin, Hapus)
+- [x] Keterangan muncul saat hover dan fokus keyboard di desktop (dicek pengguna)
+- [x] Setiap tombol punya `aria-label` sesuai PRD bagian 7 dan target sentuh minimal 44 px
+- [x] Toolbar dua baris 5 kolom di 360 px dan tidak keluar dari kartu (dicek pengguna)
+- [x] Duplikat dan Cermin bekerja, masing-masing satu langkah undo, dan terlihat di 3D (dicek pengguna)
+- [x] Tombol yang butuh seleksi nonaktif tanpa seleksi
+- [x] Fungsi lama (undo, urutan, hapus, dua jari) tetap berjalan (dicek pengguna)
+
+Catatan:
+- File baru `src/components/editor/ToolbarIcons.tsx` (disetujui lewat DESIGN.md bagian 7): `UndoIcon`, `BringFrontIcon`, `SendBackIcon`, `DuplicateIcon`, `FlipIcon`, `DeleteIcon`; pembungkus `Icon` (20 px, viewBox 24, stroke `currentColor` 1,75, `aria-hidden`). Ikon Cermin: segitiga kiri bergaris, kanan terisi, garis tengah putus-putus.
+- `useFabric.ts`: fungsi baru `duplicate()` dan `flipHorizontal()`; fungsi lama tidak diubah. `duplicate` memakai `obj.clone()` (Promise di Fabric 7), geser `DUPLICATE_OFFSET` = 3% lebar kanvas produk ke kanan-bawah, `styleObject` dipasang lagi, `canvas.add` (paling depan), langsung terpilih, satu `saveHistory()`. `isDuplicatingRef` mencegah salinan ganda saat diklik beruntun. `flipHorizontal` membalik `flipX` (tersimpan di JSON undo).
+- `Canvas2D.tsx`: komponen lokal `ToolButton` (aria-label + keterangan `bg-brand` 12 px di bawah tombol, `hidden lg:block`, tampil lewat `group-hover`/`group-focus-visible`). Toolbar `grid-cols-5` di HP, `lg:flex` di desktop; tombol `h-11`, `lg:w-11`. Saat nonaktif yang dipudarkan hanya ikonnya (`group-disabled:opacity-50`), bukan seluruh tombol, supaya keterangan tetap terbaca saat hover (DESIGN.md 5.4: keterangan tombol nonaktif tetap muncul). `Canvas2DApi` tidak berubah.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di komponen; enam label ada di bundle browser; `next start`: `/editor/tumbler-sakura` dan `/editor/mug-keramik` HTTP 200, `/editor/xyz` tetap "Produk tidak ditemukan.", log bersih. Toolbar tidak ada di HTML server karena `Canvas2D` dimuat `ssr: false`.
+- Pengguna mengecek di `npm run dev` (desktop): ikon, keterangan, Duplikat, Cermin, undo, dan fungsi lama sesuai. Setelah push, pengguna mengecek URL preview Vercel di HP asli (toolbar 360 px 5 + 1, gerakan dua jari termasuk pada salinan dan foto tercermin): sesuai. Langkah 18 selesai (commit `a71c13b`).
+
+### Langkah 19: Isi, pas, dan posisi
+- [x] "Isi area cetak" menutupi seluruh area cetak; "Pas di area cetak" utuh di dalamnya; di tengah, putaran 0, tanpa melar (dicek pengguna)
+- [x] Menu Posisi berisi enam perataan yang memakai kotak foto setelah diputar (dicek pengguna)
+- [x] Menu tertutup lewat tombol Posisi, klik di luar, dan Esc (dicek pengguna)
+- [x] Setiap aksi satu langkah undo (dicek pengguna)
+
+Catatan:
+- File baru `src/components/editor/PositionMenu.tsx` (disetujui lewat DESIGN.md bagian 7): `role="menu"`, grid 2 kolom (urutan array = urutan baca: kiri/atas, tengah horizontal/tengah vertikal, kanan/bawah), item 44 px ikon + label 13 px. Fokus ke item pertama saat muncul; tombol panah memindah fokus; Esc menutup dan mengembalikan fokus ke tombol Posisi; `pointerdown` (capture) di luar menu dan tombol menutup tanpa memindah fokus. Menu tetap terbuka setelah item dipilih.
+- `ToolbarIcons.tsx`: `FillIcon`, `FitIcon`, `PositionIcon`, dan enam ikon perataan.
+- `useFabric.ts`: fungsi baru `fillPrintArea`, `fitPrintArea` (helper `scaleToPrintArea`), `align(position)` dan tipe `AlignPosition`. Isi/Pas: putaran 0, skala seragam max/min dari `width / obj.width` dan `height / obj.height`, `flipX` tetap, ke tengah lewat `setPositionByOrigin` (pola `addImage`). `align` memakai `getBoundingRect()` (Fabric 7: dari `aCoords`, koordinat asli produk, termasuk putaran); jika geseran < 0,5 px (`ALIGN_EPSILON`) tidak disimpan ke undo. Fungsi lama tidak diubah.
+- `Canvas2D.tsx`: toolbar kini 9 tombol (HP 5 + 4). `ToolButton` mendapat prop `expanded`, `controls`, `buttonRef` (`aria-expanded`, `aria-haspopup="menu"`, gaya aktif `bg-soft border-primary text-primary`). Menu terbuka = `isPositionOpen && hasSelection`, jadi tertutup sendiri saat seleksi hilang (tanpa setState di effect). Penempatan: toolbar `relative`, pembungkus tombol Posisi `grid lg:relative`; di HP menu `inset-x-0` selebar toolbar, di desktop `lg:left-auto lg:w-[360px]` rata kanan dengan tombol.
+- Di desktop 1024-±1100 px, toolbar 9 tombol (460 px) bisa turun ke baris di bawah judul "Desain" karena baris judul `flex-wrap`; tetap di dalam kartu.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`fabric/node`, kanvas di-zoom 0,3 seperti di layar), logika disalin dari `useFabric.ts`: 48/48 lolos (tumbler 2200x1050 dan mug 2000x707; objek potret, lanskap, kotak yang diputar 37 derajat dan dicermin: isi menutupi seluruh area, pas utuh dan menyentuh dua sisi, tengah, putaran 0, skala seragam, `flipX` tetap; enam perataan pada objek diputar 25 derajat tepat ke tepi/tengah; perataan ulang tanpa geseran tidak menyimpan undo). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih; 9 label toolbar dan 6 label menu ada di bundle.
+- Pengguna mengecek di `npm run dev`: isi, pas, enam perataan, cara menutup menu, dan undo sesuai. Tampilan HP (toolbar 5 + 4, menu selebar kartu) dicek lewat URL preview setelah push.
+- Perbaikan (temuan pengguna): di HP menu Posisi (±158 px) menutupi hampir seluruh kanvas (tumbler ±155 px, mug ±115 px di 360 px), jadi hasil perataan tidak terlihat. Spesifikasi DESIGN.md 5.5 lama memang menyuruh menu menimpa kanvas; pengguna memilih opsi A: di HP menu tampil dalam alur halaman di bawah kanvas (kanvas tidak tertutup dan tidak bergeser). Desktop tetap melayang di bawah tombol. `Canvas2D.tsx`: hook kecil `useIsDesktop` (`useSyncExternalStore` + `matchMedia("(min-width: 1024px)")`) agar `PositionMenu` dirender di satu tempat saja (bukan dua salinan berisi listener dan fokus ganda); `relative` di toolbar dihapus, pembungkus tombol Posisi kini `relative grid`. Logika perataan, undo, dan cara menutup tidak berubah. DESIGN.md 5.5 diperbarui. Diuji agen: `tsc`, lint, build lolos. Pengguna mengecek di HP lewat URL preview (menu di bawah kanvas, perataan, isi, pas, toolbar 5 + 4): sesuai. Langkah 19 selesai (commit `5e1cac9` dan `430f84f`).
+
+### Langkah 20: Ganti foto
+- [x] Foto terpilih diganti dengan titik tengah, putaran, cermin, dan urutan lapisan tetap, sisi terpanjang tampil sama, tanpa melar (dicek pengguna)
+- [x] Satu langkah undo (dicek pengguna)
+- [x] Selama mode, mengetuk thumbnail tidak menambah foto baru (dicek pengguna)
+- [x] Petunjuk dan "Batal" tampil di kartu Foto Anda (dicek pengguna)
+- [x] Mode berakhir lewat kelima cara di PRD Langkah 20 (dicek pengguna)
+- [x] Batas 5 foto galeri tidak berubah
+
+Catatan:
+- `useFabric.ts`: fungsi baru `replaceSelected(url)`. Hanya untuk `FabricImage`; jika `getSrc()` sama dengan URL thumbnail, tidak terjadi apa-apa dan undo tidak tercatat. Foto baru: skala seragam = sisi terpanjang tampil foto lama (`getScaledWidth/Height`, sebelum diputar) / sisi terpanjang foto baru; `angle`, `flipX`, `flipY` disalin; titik tengah = `getCenterPoint()` foto lama; diganti di indeks lapisan yang sama (`remove` + `insertAt`); `styleObject`, langsung terpilih, satu `saveHistory()`. `isReplacingRef` mencegah penggantian ganda.
+- `ToolbarIcons.tsx`: `ReplaceIcon` (⇄). `Canvas2D.tsx`: tombol "Ganti foto" di antara Posisi dan Hapus (toolbar 10 tombol, HP 5 + 5); `ToolButton` mendapat prop `pressed` (`aria-pressed`, gaya aktif sama dengan Posisi saat terbuka). Prop baru `isReplacing` dan `onReplaceModeChange`; mode diakhiri saat seleksi hilang (effect yang memanggil callback induk, pola sama dengan `onObjectCountChange`) dan saat Esc. `Canvas2DApi` mendapat `replaceSelected`.
+- `EditorWorkspace.tsx`: state `isReplacing`; `handleSelectPhoto` mengganti foto terpilih saat mode aktif (lalu mode selesai), selain itu menambah foto seperti biasa.
+- `ImageGallery.tsx`: prop `isReplacing` dan `onCancelReplace`; saat mode aktif muncul "Pilih foto pengganti di bawah." (`role="status"`, `primary`, 600) dan tombol teks "Batal" (44 px), thumbnail diberi `ring-2 ring-primary ring-offset-2`, label aksesibilitas thumbnail menjadi "Ganti dengan foto {n}" (keputusan pengguna; ditambahkan ke PRD bagian 7). Validasi, batas 5 foto, dan tombol Hapus tidak diubah.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`fabric/node`, gambar dibuat dengan `canvas`), logika disalin dari `replaceSelected`: 13/13 lolos (tumbler dan mug; potret/lanskap/kotak saling mengganti; foto lama diputar 33 derajat, dicermin, di lapisan tengah dari 3 foto: titik tengah, putaran, cermin, indeks lapisan, jumlah objek, sisi terpanjang tampil, skala seragam, rasio foto baru tetap; foto yang sama tidak diganti). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih; "Ganti foto", petunjuk, "Batal", "Ganti dengan foto" ada di bundle.
+- Pengguna mengecek di HP lewat URL preview: penggantian, lapisan, mode pilih pengganti, cara mengakhiri mode, undo, dan toolbar 5 + 5 sesuai. Langkah 20 selesai (commit `095e0d9`).
+
+### Langkah 21: Garis bantu tengah
+- [x] Objek menempel ke garis tengah vertikal dan horizontal dalam jarak tempel; garis tampil hanya saat menempel dan hilang saat dilepas (dicek pengguna)
+- [x] Garis bantu tidak ada di 3D, `preview-mockup.png`, dan `cetakan-produksi.png` (dicek pengguna)
+- [x] Geser biasa, dua jari, dan undo tetap berjalan (dicek pengguna)
+- [x] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Catatan:
+- `theme.ts`: `CANVAS_THEME.guide = "#8A6A2F"` (nilai `accent-strong`).
+- `useFabric.ts`, hanya tambahan di effect inisialisasi kanvas (fungsi lama tidak diubah): konstanta `SNAP_DISTANCE = 8` (px layar) dan `GUIDE_DASH = [6, 4]`. `object:moving`: ambang = `8 / zoom` dalam koordinat produk; garis vertikal dan horizontal diperiksa terpisah; jika menempel, titik tengah dipasang tepat di garis lewat `setPositionByOrigin`. `mouse:up`: status garis dihapus lalu render ulang. Gambar: `before:render` membersihkan `contextTop`, `after:render` menggambar garis aktif di `contextTop` (1 px, `+0.5` agar tajam, putus-putus, selebar area cetak dalam px layar; `contextTop` sudah diskalakan retina oleh Fabric). Kedua handler mengabaikan render ke konteks lain (`toCanvasElement`), sama seperti handler tekstur. Pola sama dengan ekstensi aligning guidelines Fabric.
+- Gerakan dua jari (`attachTwoFingerGesture`) mengubah posisi langsung tanpa `object:moving`, jadi tidak menempel (DESIGN.md 5.7). Undo tetap tersimpan sekali lewat `object:modified`.
+- Diuji agen: `tsc`, lint, build lolos; hex hanya di `theme.ts`. Uji Node dengan Fabric asli (`fabric/node` `Canvas` interaktif), handler disalin dari `useFabric.ts`: 48/48 lolos (tumbler dan mug, zoom 0,15 dan 0,5, objek diputar 20 derajat): menempel keduanya / hanya vertikal / hanya horizontal tepat di 8 px layar, tidak menempel di 9 px; garis ada di lapisan atas hanya saat menempel dan hilang setelah `mouse:up`; tidak ada piksel garis di kanvas bawah, `toCanvasElement` (bahan tekstur 3D), salinan resolusi penuh (seperti file cetak), maupun JSON undo; putaran tidak berubah. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih.
+- Pengguna mengecek di URL preview Vercel (laptop dan HP): tempel, garis muncul dan hilang, dua jari, undo, dan pesanan uji (garis tidak ada di gambar preview dan file cetak) sesuai. Langkah 21 selesai (commit `8f37211`); Fase Studio bagian 1 selesai.
+
+### Perbaikan setelah Fase Studio bagian 1
+- [x] Unggah 1 foto langsung muncul di kanvas dan terpilih; 3 foto sekaligus berjenjang (dicek pengguna)
+- [x] Klik thumbnail tetap menambah foto itu lagi ke kanvas (dicek pengguna)
+- [x] Hapus di toolbar tidak mengubah galeri (dicek pengguna)
+- [x] Hapus di galeri menghapus semua salinan foto itu dari kanvas dan 3D; satu kali undo mengembalikannya (dicek pengguna)
+- [x] Validasi galeri dan batas 5 foto tidak berubah
+
+Catatan:
+- Keputusan pengguna (2026-12-02): (1) unggahan otomatis masuk kanvas, berjenjang jika beberapa; (2) Hapus di kanvas tidak menghapus galeri (galeri = stok foto; aman untuk salinan Duplikat dan undo); (3) Hapus di galeri ikut menghapus semua salinan foto itu dari kanvas, satu langkah undo (agar salah unggah cukup dihapus sekali).
+- `useFabric.ts`: `addImage(url, cascadeIndex = 0)`, titik tengah digeser `cascadeIndex x DUPLICATE_OFFSET x width` ke kanan-bawah (pemanggilan lama tidak berubah). Fungsi baru `removeImagesBySrc(url)`: hapus semua `FabricImage` dengan `getSrc() === url` (salinan Duplikat memakai src yang sama), lepas seleksi jika objek terpilih ikut terhapus, satu `saveHistory()`, tanpa undo jika tidak ada yang cocok.
+- `Canvas2DApi`: `addImage(url, cascadeIndex?)` dan `removeImagesBySrc`. `ImageGallery.tsx`: prop `onUpload(urls)` (setelah validasi) dan `onRemove(url)`; validasi, batas, dan blob URL tidak diubah. `EditorWorkspace.tsx`: `handleUpload` mengakhiri mode ganti foto lalu `await addImage(url, i)` satu per satu (foto terakhir terpilih; tiap foto satu langkah undo); `handleRemovePhoto` memanggil `removeImagesBySrc`.
+- Teks: kanvas kosong kini "Unggah foto di bawah untuk mulai mendesain." di desktop dan HP; keterangan galeri desktop "Klik foto untuk menambahkannya lagi ke kanvas.". PRD bagian 7 (teks + aturan galeri dan kanvas) dan DESIGN.md 5.2 diperbarui.
+- Catatan perilaku: setelah foto dihapus dari galeri, undo mengembalikan foto di kanvas tetapi tidak di galeri (blob URL masih berlaku sampai halaman ditutup, jadi foto tetap tampil dan bisa dipesan).
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli, logika disalin dari `useFabric.ts`: 20/20 lolos (tumbler dan mug: 1 foto di tengah dan terpilih; 3 foto berjenjang tepat 3% lebar, foto terakhir terpilih, 3 langkah undo; salinan clone memakai src sama; hapus dari galeri menghapus foto + salinannya, urutan foto lain tetap, seleksi dilepas, satu langkah undo; foto yang tidak ada di kanvas tidak menyimpan undo; seleksi objek lain tidak terganggu). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap; teks baru ada di bundle, teks lama tidak.
+- Pengguna mengecek di HP lewat URL preview: unggah langsung ke kanvas (1 dan 3 foto), klik thumbnail, Hapus di toolbar, Hapus di galeri + undo, dan validasi sesuai (commit `a6df65c`).
+
+### Perbaikan: sambungan tepi kanvas tumbler (360 derajat)
+- [x] Tumbler: foto yang digeser melewati tepi kanan/kiri muncul di tepi seberang dan di 3D menyambung mulus di belakang gelas (dicek pengguna)
+- [x] Foto yang dilepas dengan sebagian besar di luar kanvas pindah ke sisi seberang tanpa berubah tampilan (dicek pengguna)
+- [x] Mug tetap terpotong di tepi (dicek pengguna)
+- [x] Pesanan uji tumbler: file cetak memuat bagian sambungan (dicek pengguna)
+
+Catatan:
+- Permintaan pengguna: di tumbler, bagian foto yang keluar dari tepi kanvas tersambung ke tepi seberang, tidak terpotong. Mug tidak ikut karena tepinya dipisah celah gagang 90 derajat.
+- `useFabric.ts`: kelas `WrapCanvas extends Canvas` dengan properti `wrapWidth` (lebar produk; 0 = mati). Override `_renderObjects` (dipakai tampilan layar, `toCanvasElement` untuk tekstur 3D, dan `toDataURL` untuk file cetak dan thumbnail): setelah render biasa, objek yang kotak luarnya lewat tepi kanan digambar lagi dengan `translate(-wrapWidth)`, yang lewat tepi kiri dengan `translate(+wrapWidth)`; objek selebar kanvas atau lebih dilewati. Kotak luar dihitung `sceneBounds` = `util.makeBoundingBoxFromPoints(calcACoords())` (koordinat produk, termasuk putaran, tetap benar saat sedang diseret). Pegangan seleksi digambar Fabric terpisah sehingga tidak tersalin. Kanvas tumbler `skipOffscreen: false` agar sambungan tetap tergambar saat foto asli di luar layar. `normalizeWrap` di `object:modified` dan akhir gerakan dua jari (sebelum `saveHistory`): titik tengah > lebar → geser satu keliling ke dalam (tampilan, 3D, dan file cetak identik). Opsi hook baru `wrapX`; `Canvas2D.tsx` mengirim `wrapX: printArcDeg >= 360`.
+- Batasan: bagian sambungan hanya gambar (tidak bisa diklik); garis seleksi hanya di bagian utama.
+- PRD bagian 4 dan 7 serta DESIGN.md 5.2 dan 8 diperbarui. Isi file cetak tumbler kini memuat bagian sambungan (disengaja); rasio dan ukuran file cetak tetap.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`WrapCanvas` dan `normalizeWrap` disalin): 13/13 lolos (tumbler 2200x1050 zoom 0,3: foto lewat tepi kanan muncul di tepi kiri di `toCanvasElement` (3D), salinan resolusi penuh (file cetak, lebar 2200), dan layar; lebar sambungan tepat 150 px; total piksel = luas foto, tidak hilang dan tidak ganda; foto diputar lewat tepi kiri muncul di tepi kanan; pegangan seleksi mengubah 0 piksel di sisi sambungan; objek lebih lebar dari kanvas tidak disambung; kanvas mug tanpa sambungan; normalisasi memindah titik tengah ke dalam dengan hasil render identik (0 piksel beda), putaran tetap, JSON tetap 1 objek). Dua uji awal sempat gagal karena kesalahan di uji (antialias dihitung sebagai pegangan; harapan luas salah hitung), bukan di kode; diperbaiki lalu lolos. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap.
+
+### Perbaikan: label posisi gelas di bawah kanvas
+- [x] Label tampil rapi dan tidak bertumpuk di 1280 px dan 360 px, mug dan tumbler (dicek pengguna)
+- [x] Label cocok dengan 3D: foto di "Depan" tampil di tampilan awal 3D; di mug, foto di "Seberang gagang" berada di seberang gagang (dicek pengguna)
+- [x] Label tidak ikut ke file cetak, 3D, atau preview (HTML di luar kanvas Fabric)
+
+Catatan:
+- Referensi `design/referensi/image.png` (penggaris inci, zona aman bergaris, label posisi). Keputusan pengguna: hanya label posisi sekarang; penggaris (butuh ukuran asli cm) dan zona aman (butuh spesifikasi percetakan) ditunda ke fase produk. Nama label sama dengan gambar preview 4 sudut, ditambah "Gagang" dan "Seberang gagang" untuk mug.
+- File baru `src/constants/printLayout.ts` (disetujui lewat rencana; dicatat di DESIGN.md bagian 7): `MUG_THETA_START_DEG = 135`, `TUMBLER_THETA_START_DEG = 180` (dipindah dari `Viewer3D.tsx`, yang kini mengimpornya; nilai sama, geometri tidak berubah), `getThetaStartDeg`, dan `getPositionLabels({ hasHandle, printArcDeg })`: sudut tampilan 0/90/180/270 → posisi `((θ − thetaStart + 360) mod 360) / busur`, yang > 1 (celah gagang) dibuang; mug: sudut di seberang pusat gagang dinamai "Seberang gagang" + "Gagang" di kedua tepi; tumbler: label tepi kiri diulang di tepi kanan.
+- Hasil: mug Gagang 0 · Belakang 0,167 · Seberang gagang 0,5 · Depan 0,833 · Gagang 1; tumbler Belakang 0 · Kiri 0,25 · Depan 0,5 · Kanan 0,75 · Belakang 1. Cocok dengan catatan Langkah 8 (tumbler: tengah desain di depan; mug: tengah desain di seberang gagang, tampilan depan memperlihatkan bagian kanan desain).
+- `Canvas2D.tsx`: prop `positionLabels` dan komponen lokal `PositionLabels` (`<ol aria-label="Letak di gelas">`, ▲ dari border CSS, perataan tepi, HP dua baris untuk label ke-2 dan ke-4). `EditorWorkspace.tsx` menghitung label dan mengirimkannya. Sempat dihitung di `Canvas2D`, tetapi build menunjukkan bundler menaruh `printLayout.ts` di chunk three.js (386 KB, karena juga dipakai `Viewer3D`), sehingga kanvas ikut menunggu chunk 3D; setelah dipindah ke `EditorWorkspace`, kode label ada di chunk halaman (24 KB) tanpa three.js maupun Fabric.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node pada `printLayout.ts` asli (di-transpile `tsc`, tidak disalin): 4/4 lolos (label dan posisi mug dan tumbler persis, mug tanpa "Kanan", `thetaStart` = 135/180). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih.
+- Pengguna mengecek di HP lewat URL preview: sambungan tepi tumbler dan label posisi sesuai (dicatat di commit berikutnya, pilihan A).
+
+### Perbaikan: tombol geser foto (menu Posisi + tombol panah keyboard)
+- [x] Ketuk dan tahan keempat tombol arah: foto bergeser halus; beberapa ketukan = satu kali Undo (dicek pengguna)
+- [x] Desktop: panah dan Shift + panah menggeser; halaman tidak tergulir; panah di dalam menu tetap memindah fokus; mengetik di form pesanan tidak menggeser foto (dicek pengguna)
+- [x] Petunjuk keyboard hanya tampil di desktop (dicek pengguna)
+- [x] Tumbler: geser melewati tepi tetap tersambung (dicek pengguna)
+
+Catatan:
+- Permintaan pengguna: tombol untuk menggeser foto tanpa menyeret. Keputusan: pilihan A (tombol arah di menu Posisi, toolbar tetap 10 tombol, ditambah tombol panah keyboard di desktop); bentuk satu baris 4 tombol; petunjuk keyboard di keterangan kanvas dan di bagian Geser (hanya desktop).
+- `useFabric.ts`: `NUDGE_STEP = 0.01` (1% lebar kanvas, sama untuk kedua arah), `NUDGE_SHIFT_MULTIPLIER = 5` (diekspor untuk keyboard), `NUDGE_COMMIT_MS = 500`. Fungsi baru `nudge(dx, dy)`: geser objek aktif, `normalizeWrap` untuk tumbler, render, lalu simpan undo sekali setelah jeda (`nudgeTimerRef`). `saveHistory` membatalkan timer geser yang menunggu (snapshot sudah memuat posisi terbaru); `undo` menyimpan geseran yang menunggu dulu (flush) sehingga Undo tepat setelah menggeser membatalkan geseran itu; timer dibersihkan saat kanvas dibuang. Dependensi `undo` kini `[saveHistory]`.
+- `PositionMenu.tsx`: dua bagian (`role="group"` "Ratakan" dan "Geser"); `role="menu"` dipindah ke elemen dalam (id untuk `aria-controls`) agar petunjuk keyboard berada di luar menu. Tombol geser: `onPointerDown` = geser + mulai ulang (400 ms lalu tiap 80 ms), berhenti di `pointerup/leave/cancel` dan saat menu dilepas; `onClick` hanya untuk keyboard (`detail === 0`); `onContextMenu` dicegah. Navigasi panah antar 10 item.
+- `ToolbarIcons.tsx`: `ArrowLeftIcon`, `ArrowUpIcon`, `ArrowDownIcon`, `ArrowRightIcon`.
+- `Canvas2D.tsx`: `onNudge={nudge}` untuk menu desktop dan HP; listener `keydown` di `document` saat ada seleksi (panah = 1, Shift = 5 langkah, `preventDefault`; diabaikan dengan Alt/Ctrl/Meta, dan jika target di dalam input/textarea/select/contenteditable/`[role="menu"]`/`[role="dialog"]`); keterangan kanvas desktop + "Tombol panah keyboard menggeser sedikit.".
+- PRD bagian 7 (keterangan kanvas, teks menu Posisi) dan DESIGN.md 5.5 diperbarui.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli dan timer tiruan (logika `nudge`/`saveHistory`/flush `undo` disalin): 16/16 lolos (tumbler dan mug: 1 langkah = 1% lebar, 5 langkah = 5%; 10 geseran beruntun = 1 snapshot dan tidak ada simpanan ganda; Undo dalam jeda membatalkan geseran dan timer kosong; tanpa seleksi tidak bergeser; tumbler lewat tepi dinormalisasi, mug tidak). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap; semua teks baru ada di bundle.
+- Pengguna mengecek: tombol geser, keyboard, petunjuk, dan sambungan tepi sesuai. Commit `f8fab0e`.
+
+### Perbaikan: menu Posisi di desktop tidak menutupi kanvas
+- [ ] Desktop: menu Posisi tampil di bawah kanvas, kanvas tetap terlihat utuh dan tidak bergeser (dicek pengguna)
+- [ ] HP tetap seperti sebelumnya; cara menutup menu, perataan, geser, dan fokus tetap berjalan (dicek pengguna)
+- [ ] Desktop: buka/tutup menu berkali-kali, kotak Preview 3D dan kartu harga tidak berubah ukuran; hanya kolom kiri yang memanjang lalu kembali, dasar kolom rata lagi setelah ditutup (dicek pengguna)
+
+Catatan:
+- Temuan pengguna: di desktop menu melayang (±230 px setelah bagian Geser) menutupi hampir seluruh kanvas (tumbler ±250 px, mug ±185 px). Keputusan pengguna: opsi A, desktop disamakan dengan HP (menu dalam alur halaman di bawah kanvas). Opsi lain yang ditolak: satu baris 10 ikon di desktop (label perataan hilang) dan menu di samping kanvas (tidak cukup ruang / menutupi Preview 3D).
+- `Canvas2D.tsx`: menu dirender di satu tempat saja, di bawah label posisi; hook `useIsDesktop` (`useSyncExternalStore` + `matchMedia`) dan pembungkus `relative grid` tombol Posisi dihapus karena tidak diperlukan lagi. `PositionMenu.tsx` dan logika tidak berubah.
+- Temuan pengguna setelah menu dipindah ke bawah kanvas: di desktop kotak Preview 3D ikut memanjang saat menu dibuka dan tidak kembali ke ukuran semula setelah ditutup. Penyebab: grid membuat kedua kolom sama tinggi, lalu React Three Fiber mengatur `<canvas>` 3D ke ukuran piksel yang besar sehingga menahan tinggi kolom kanan. Pengguna menolak menu melayang dan memilih: menu tetap di bawah kanvas, hanya kolom kiri yang berubah. Solusi: `EditorLayout.tsx` mengunci tinggi kolom kanan selama menu terbuka (prop `lockPreviewHeight`; `ResizeObserver` mencatat tinggi terakhir selama tidak dikunci; `useLayoutEffect` memasang `data-locked` + variabel CSS `--preview-lock-height` lewat ref tanpa setState; kelas `lg:data-locked:h-(--preview-lock-height) lg:data-locked:self-start`, hanya desktop). `Canvas2D.tsx` mengirim status menu lewat `onPositionMenuChange` dari `useLayoutEffect` (bukan `useEffect`), supaya kunci terpasang sebelum browser menghitung tata letak dengan menu terbuka; `EditorWorkspace.tsx` menyimpan state `isPositionMenuOpen`. Akar masalah kanvas 3D (bisa juga muncul saat jendela diperkecil) diperbaiki di commit terpisah sesudahnya (`Viewer3D.tsx`).
+- Menu lebih ringkas (permintaan pengguna sebelum commit): pengguna merasa menu terlalu besar dan memilih "lebih ringkas", bukan "teks lebih kecil" (teks 13 px sudah dekat batas nyaman dibaca, dan tinggi menu ditentukan tombol 44 px). `PositionMenu.tsx`: grid Ratakan di desktop `lg:grid-flow-col lg:grid-rows-2 lg:grid-cols-3` (3 kolom x 2 baris; baris atas horizontal, bawah vertikal; urutan `ALIGN_ITEMS` dan navigasi panah tetap), menu ±48 px lebih pendek. HP tetap 2 kolom x 3 baris.
+- DESIGN.md 5.5 diperbarui. Diuji agen: `tsc`, lint, build lolos.
+- Perbaikan akar masalah wadah 3D (commit terpisah, disetujui pengguna): di `Viewer3D.tsx` wadah diberi `relative` dan `<Canvas>` R3F diberi `style={{ position: "absolute", inset: 0 }}`, jadi `<canvas>` 3D tidak lagi ikut menentukan tinggi kotak, dan kotak bisa mengecil lagi (misalnya saat jendela diperkecil). Lewat `style`, bukan kelas `absolute`, karena R3F memasang `position: relative` sebagai inline style pada pembungkusnya (dicek di kode `@react-three/fiber`). Scene, kamera, tekstur, screenshot, dan geometri tidak diubah. Diuji agen: `tsc`, lint, build lolos.
+  - [ ] (dicek pengguna) Kotak Preview 3D tampil seperti biasa di desktop dan HP; saat jendela browser desktop diperbesar lalu diperkecil, kotak 3D ikut mengecil kembali.
+
+---
+
 ## Masalah terbuka
 
 - Vercel Cron Jobs berstatus "legacy" dan diganti fitur Schedules. Cron `/api/cleanup` masih berjalan; migrasi ke Schedules jadi tugas terpisah setelah Fase UI.
 - `fetch failed` saat server menghubungi Supabase (`/api/upload-url` 500) masih kambuh di `npm run dev` lokal (Langkah 9, 10, 12, dan 16), kadang berulang beberapa kali sebelum berhasil. Belum pernah dilaporkan di Vercel. Jika kambuh lagi: cek status proyek di dashboard Supabase (proyek gratis bisa dijeda), coba lewat URL Vercel atau hotspot HP. Opsi perbaikan terpisah (perlu izin): percobaan ulang di server.
 
 ## Keputusan yang diambil
+
+- Commit penanda "langkah selesai" (keputusan pengguna 2026-12-02, pilihan A): hasil cek pengguna setelah push dicatat di `PROGRESS.md` tetapi tidak di-commit sendiri; ikut di commit langkah atau perbaikan berikutnya. Commit `docs: tandai langkah N selesai` per langkah (18-21) tidak dibuat lagi.
 
 - Tailwind v4: token warna PRD bagian 7 nanti ditulis di blok `@theme` di `src/app/globals.css` (bukan `tailwind.config.ts` seperti di PRD bagian 5). Token dan font dibuat saat UI pertama (Langkah 3).
 - React 19.3.0 dan tailwindcss 4.3.3 mengikuti versi bawaan `create-next-app@16.4.6`, tidak dinaikkan ke versi npm terbaru.

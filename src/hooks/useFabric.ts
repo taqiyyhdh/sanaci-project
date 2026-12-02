@@ -5,6 +5,7 @@ import {
   Canvas,
   FabricImage,
   Point,
+  util,
   type FabricObject,
   type InteractiveFabricObject,
   type TMat2D,
@@ -20,10 +21,89 @@ import type { CleanRender } from "@/utils/textureBridge";
 const MAX_UNDO = 20; // undo hingga 20 perubahan terakhir
 const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
 const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
+const DUPLICATE_OFFSET = 0.03; // salinan digeser 3% lebar kanvas ke kanan-bawah
+const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
+
+// Garis bantu tengah (Langkah 21, DESIGN.md 5.7). Ukuran dalam px LAYAR.
+const SNAP_DISTANCE = 8; // jarak tempel titik tengah foto ke garis tengah
+const GUIDE_DASH = [6, 4]; // putus-putus 6 px garis, 4 px celah
+
+// Tombol geser (menu Posisi dan tombol panah keyboard). Satu langkah = 1%
+// lebar kanvas, sama untuk arah mendatar dan tegak. Rentetan geseran
+// disimpan ke undo SEKALI setelah jeda NUDGE_COMMIT_MS.
+const NUDGE_STEP = 0.01;
+export const NUDGE_SHIFT_MULTIPLIER = 5; // Shift + panah = 5 langkah
+const NUDGE_COMMIT_MS = 500;
+
+// Perataan terhadap area cetak (menu Posisi, Langkah 19)
+export type AlignPosition =
+  | "left"
+  | "centerH"
+  | "right"
+  | "top"
+  | "centerV"
+  | "bottom";
+
+// Kotak luar objek dalam koordinat ASLI produk (termasuk putaran).
+// calcACoords() menghitung ulang tanpa bergantung pada setCoords(), jadi
+// tetap benar saat objek sedang diseret.
+function sceneBounds(obj: FabricObject) {
+  return util.makeBoundingBoxFromPoints(Object.values(obj.calcACoords()));
+}
+
+// Kanvas tumbler (cetak 360 derajat): tepi kiri dan kanan bertemu di
+// sambungan belakang gelas. Bagian foto yang keluar dari satu tepi digambar
+// lagi di tepi seberang. _renderObjects dipakai untuk tampilan layar,
+// toCanvasElement (tekstur 3D), dan toDataURL (file cetak, thumbnail),
+// jadi ketiganya selalu sama. Pegangan seleksi digambar terpisah oleh
+// Fabric, jadi tidak ikut tersalin.
+class WrapCanvas extends Canvas {
+  // Lebar area cetak dalam koordinat produk (canvasWidth). 0 = tanpa
+  // sambungan (produk yang tidak dicetak 360 derajat, misalnya mug).
+  wrapWidth = 0;
+
+  _renderObjects(ctx: CanvasRenderingContext2D, objects: FabricObject[]) {
+    super._renderObjects(ctx, objects);
+    const wrapWidth = this.wrapWidth;
+    if (wrapWidth <= 0) return;
+    for (const obj of objects) {
+      if (!obj || !obj.visible) continue;
+      const box = sceneBounds(obj);
+      // Selebar kanvas atau lebih: sudah melingkari gelas, jangan disambung
+      if (box.width >= wrapWidth) continue;
+      // ctx sudah memakai zoom kanvas, jadi translate memakai satuan produk
+      if (box.left + box.width > wrapWidth) this.renderShifted(ctx, obj, -wrapWidth);
+      if (box.left < 0) this.renderShifted(ctx, obj, wrapWidth);
+    }
+  }
+
+  private renderShifted(ctx: CanvasRenderingContext2D, obj: FabricObject, dx: number) {
+    ctx.save();
+    ctx.translate(dx, 0);
+    obj.render(ctx);
+    ctx.restore();
+  }
+}
+
+// Setelah foto dilepas: jika titik tengahnya keluar dari kanvas, pindahkan
+// tepat satu keliling ke dalam. Tampilan, 3D, dan file cetak tidak berubah,
+// tetapi bagian utama (yang bisa diklik) kini bagian yang ada di kanvas.
+function normalizeWrap(obj: FabricObject, wrapWidth: number) {
+  const centerX = obj.getCenterPoint().x;
+  let dx = 0;
+  if (centerX > wrapWidth) dx = -wrapWidth;
+  if (centerX < 0) dx = wrapWidth;
+  if (dx === 0) return;
+  obj.set({ left: obj.left + dx });
+  obj.setCoords();
+}
 
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
   height: number; // canvasHeight produk (px)
+  // Foto yang keluar dari tepi kiri/kanan tersambung di tepi seberang
+  // (hanya produk cetak 360 derajat, misalnya tumbler)
+  wrapX?: boolean;
   // Dipanggil setiap kanvas tampilan selesai digambar, dengan fungsi yang
   // menggambar salinan bersih (latar + foto, tanpa garis seleksi).
   // Dipakai untuk tekstur 3D.
@@ -260,7 +340,12 @@ function attachTwoFingerGesture(
   };
 }
 
-export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
+export function useFabric({
+  width,
+  height,
+  wrapX = false,
+  onAfterRender,
+}: UseFabricOptions) {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   // Simpan callback terbaru tanpa membuat ulang kanvas
@@ -271,6 +356,10 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
   const canvasRef = useRef<Canvas | null>(null);
   const historyRef = useRef<string[]>([]); // snapshot JSON kanvas
   const isRestoringRef = useRef(false);
+  const isDuplicatingRef = useRef(false); // cegah salinan ganda saat klik beruntun
+  const isReplacingRef = useRef(false); // cegah penggantian ganda saat ketukan beruntun
+  // Timer undo geseran yang masih menunggu (lihat nudge)
+  const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [hasSelection, setHasSelection] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
@@ -278,6 +367,12 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
 
   // Simpan keadaan kanvas setelah setiap perubahan
   const saveHistory = useCallback(() => {
+    // Snapshot ini sudah memuat geseran terakhir; batalkan simpanan geser
+    // yang masih menunggu agar tidak tercatat dua kali
+    if (nudgeTimerRef.current) {
+      clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
+    }
     const canvas = canvasRef.current;
     if (!canvas || isRestoringRef.current) return;
     const history = historyRef.current;
@@ -297,13 +392,17 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     const el = document.createElement("canvas");
     wrapper.appendChild(el);
 
-    const canvas = new Canvas(el, {
+    const canvas = new WrapCanvas(el, {
       width,
       height,
       backgroundColor: CANVAS_THEME.background,
       preserveObjectStacking: true, // memilih foto tidak mengubah urutan
       selection: false, // satu foto dipilih sekaligus
+      // Tumbler: sambungan tetap digambar walau foto aslinya sedang di luar
+      // layar saat diseret (objek sedikit, jadi tetap ringan)
+      skipOffscreen: !wrapX,
     });
+    canvas.wrapWidth = wrapX ? width : 0;
     canvasRef.current = canvas;
     historyRef.current = [JSON.stringify(canvas.toObject())];
     setCanUndo(false);
@@ -326,9 +425,16 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     canvas.on("selection:created", updateSelection);
     canvas.on("selection:updated", updateSelection);
     canvas.on("selection:cleared", updateSelection);
+    // Tumbler: setelah foto dilepas, bagian utamanya dipindah ke dalam kanvas
+    // (lihat normalizeWrap). Dijalankan sebelum undo disimpan.
+    const normalize = (obj: FabricObject | undefined) => {
+      if (wrapX && obj) normalizeWrap(obj, width);
+    };
+
     // geser, ubah ukuran, putar
     let ignoreModified = false;
-    canvas.on("object:modified", () => {
+    canvas.on("object:modified", ({ target }) => {
+      normalize(target);
       if (!ignoreModified) saveHistory();
     });
 
@@ -339,6 +445,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
       productWidth: width,
       productHeight: height,
       onGestureEnd: () => {
+        normalize(canvas.getActiveObject());
         saveHistory();
         ignoreModified = true;
         setTimeout(() => {
@@ -346,6 +453,70 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
         }, 0);
       },
     });
+    // Garis bantu tengah (Langkah 21). Saat foto digeser dan titik tengahnya
+    // dekat garis tengah area cetak, foto menempel ke garis itu.
+    // Gerakan dua jari tidak memicu "object:moving", jadi tidak menempel.
+    const guides = { vertical: false, horizontal: false };
+    canvas.on("object:moving", ({ target }) => {
+      const threshold = SNAP_DISTANCE / canvas.getZoom(); // px layar -> koordinat produk
+      const center = target.getCenterPoint();
+      guides.vertical = Math.abs(center.x - width / 2) <= threshold;
+      guides.horizontal = Math.abs(center.y - height / 2) <= threshold;
+      if (guides.vertical || guides.horizontal) {
+        target.setPositionByOrigin(
+          new Point(
+            guides.vertical ? width / 2 : center.x,
+            guides.horizontal ? height / 2 : center.y,
+          ),
+          "center",
+          "center",
+        );
+        target.setCoords();
+      }
+    });
+    // Garis hilang saat foto dilepas
+    canvas.on("mouse:up", () => {
+      if (!guides.vertical && !guides.horizontal) return;
+      guides.vertical = false;
+      guides.horizontal = false;
+      canvas.requestRenderAll();
+    });
+    // Garis digambar di lapisan ATAS Fabric (contextTop), bukan sebagai
+    // objek: tidak masuk JSON undo, tekstur 3D, gambar preview, atau file
+    // cetak (semuanya hanya membaca kanvas bawah). Lapisan atas dibersihkan
+    // sebelum setiap render, lalu garis aktif digambar setelahnya.
+    canvas.on("before:render", ({ ctx }) => {
+      if (ctx !== canvas.getContext()) return; // render salinan (toCanvasElement)
+      canvas.clearContext(canvas.contextTop);
+    });
+    canvas.on("after:render", ({ ctx }) => {
+      if (ctx !== canvas.getContext()) return;
+      if (!guides.vertical && !guides.horizontal) return;
+      const top = canvas.contextTop;
+      const zoom = canvas.getZoom();
+      // Koordinat px layar (contextTop sudah diskalakan untuk layar retina)
+      const displayWidth = width * zoom;
+      const displayHeight = height * zoom;
+      top.save();
+      top.strokeStyle = CANVAS_THEME.guide;
+      top.lineWidth = 1;
+      top.setLineDash(GUIDE_DASH);
+      top.beginPath();
+      if (guides.vertical) {
+        // +0.5 agar garis 1 px tajam (tepat di tengah piksel)
+        const x = Math.round(displayWidth / 2) + 0.5;
+        top.moveTo(x, 0);
+        top.lineTo(x, displayHeight);
+      }
+      if (guides.horizontal) {
+        const y = Math.round(displayHeight / 2) + 0.5;
+        top.moveTo(0, y);
+        top.lineTo(displayWidth, y);
+      }
+      top.stroke();
+      top.restore();
+    });
+
     // Fabric menggambar garis seleksi dan pegangan di kanvas yang SAMA
     // dengan foto, jadi elemen kanvas tidak boleh disalin langsung ke 3D.
     // toCanvasElement() menggambar salinan tanpa kontrol (dipakai juga
@@ -368,10 +539,12 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     return () => {
       observer.disconnect();
       detachGesture();
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
       canvasRef.current = null;
       void canvas.dispose().then(() => el.remove());
     };
-  }, [width, height, saveHistory]);
+  }, [width, height, wrapX, saveHistory]);
 
   // Peringatan saat menutup halaman jika ada foto di kanvas
   useEffect(() => {
@@ -384,8 +557,10 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [objectCount]);
 
+  // cascadeIndex: urutan foto saat beberapa foto diunggah sekaligus.
+  // Foto ke-n digeser n x DUPLICATE_OFFSET ke kanan-bawah agar tidak menumpuk.
   const addImage = useCallback(
-    async (url: string) => {
+    async (url: string, cascadeIndex = 0) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const img = await FabricImage.fromURL(url);
@@ -398,7 +573,12 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
       styleObject(img);
       // Tengah kanvas dalam koordinat ASLI produk. centerObject() memakai
       // ukuran tampilan (setelah zoom < 1), sehingga foto jatuh ke kiri atas.
-      img.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
+      const offset = cascadeIndex * width * DUPLICATE_OFFSET;
+      img.setPositionByOrigin(
+        new Point(width / 2 + offset, height / 2 + offset),
+        "center",
+        "center",
+      );
       canvas.add(img);
       img.setCoords();
       canvas.setActiveObject(img);
@@ -418,6 +598,26 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     saveHistory();
   }, [saveHistory]);
 
+  // Foto dihapus dari galeri: hapus juga SEMUA salinannya di kanvas
+  // (hasil Duplikat memakai src yang sama). Satu langkah undo.
+  const removeImagesBySrc = useCallback(
+    (url: string) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const matches = canvas
+        .getObjects()
+        .filter((obj) => obj instanceof FabricImage && obj.getSrc() === url);
+      if (matches.length === 0) return; // tidak ada di kanvas: tanpa undo
+
+      const active = canvas.getActiveObject();
+      if (active && matches.includes(active)) canvas.discardActiveObject();
+      canvas.remove(...matches);
+      canvas.requestRenderAll();
+      saveHistory();
+    },
+    [saveHistory],
+  );
+
   const bringToFront = useCallback(() => {
     const canvas = canvasRef.current;
     const obj = canvas?.getActiveObject();
@@ -436,9 +636,169 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     saveHistory();
   }, [saveHistory]);
 
+  // Duplikat (Langkah 18): salinan objek terpilih, sedikit bergeser,
+  // di lapisan paling depan, lalu langsung terpilih.
+  const duplicate = useCallback(async () => {
+    const canvas = canvasRef.current;
+    const obj = canvas?.getActiveObject();
+    if (!canvas || !obj || isDuplicatingRef.current) return;
+
+    isDuplicatingRef.current = true;
+    try {
+      const copy = await obj.clone(); // async di Fabric 7
+      if (canvasRef.current !== canvas) return; // kanvas sudah dibuang
+      // Geser dalam koordinat ASLI produk (bukan piksel layar)
+      const offset = width * DUPLICATE_OFFSET;
+      copy.set({ left: obj.left + offset, top: obj.top + offset });
+      styleObject(copy); // gaya pegangan tidak ikut tersalin
+      canvas.add(copy); // add() menaruhnya paling depan
+      copy.setCoords();
+      canvas.setActiveObject(copy);
+      canvas.requestRenderAll();
+      saveHistory();
+    } finally {
+      isDuplicatingRef.current = false;
+    }
+  }, [width, saveHistory]);
+
+  // Cermin kiri-kanan (Langkah 18). Titik tengah, ukuran, dan putaran tetap;
+  // flipX ikut tersimpan di JSON, jadi undo otomatis benar.
+  const flipHorizontal = useCallback(() => {
+    const canvas = canvasRef.current;
+    const obj = canvas?.getActiveObject();
+    if (!canvas || !obj) return;
+    obj.set("flipX", !obj.flipX);
+    obj.setCoords();
+    canvas.requestRenderAll();
+    saveHistory();
+  }, [saveHistory]);
+
+  // Isi / Pas di area cetak (Langkah 19). Putaran kembali ke 0, skala
+  // seragam (tidak melar), foto di tengah. "fill" = menutupi seluruh area
+  // (sebagian foto terpotong), "fit" = foto utuh di dalam area.
+  const scaleToPrintArea = useCallback(
+    (mode: "fill" | "fit") => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !obj) return;
+      const ratioX = width / obj.width;
+      const ratioY = height / obj.height;
+      const scale = mode === "fill" ? Math.max(ratioX, ratioY) : Math.min(ratioX, ratioY);
+      obj.set({ angle: 0, scaleX: scale, scaleY: scale }); // flipX tetap
+      obj.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
+      obj.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+    },
+    [width, height, saveHistory],
+  );
+
+  const fillPrintArea = useCallback(() => scaleToPrintArea("fill"), [scaleToPrintArea]);
+  const fitPrintArea = useCallback(() => scaleToPrintArea("fit"), [scaleToPrintArea]);
+
+  // Ratakan foto terpilih ke tepi atau tengah area cetak (menu Posisi).
+  // getBoundingRect() di Fabric 7 dihitung dari aCoords: koordinat ASLI
+  // produk (tanpa zoom), sudah termasuk putaran.
+  const align = useCallback(
+    (position: AlignPosition) => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !obj) return;
+      obj.setCoords();
+      const rect = obj.getBoundingRect();
+
+      let dx = 0;
+      let dy = 0;
+      if (position === "left") dx = -rect.left;
+      if (position === "centerH") dx = width / 2 - (rect.left + rect.width / 2);
+      if (position === "right") dx = width - (rect.left + rect.width);
+      if (position === "top") dy = -rect.top;
+      if (position === "centerV") dy = height / 2 - (rect.top + rect.height / 2);
+      if (position === "bottom") dy = height - (rect.top + rect.height);
+
+      // Sudah rata: jangan menghabiskan slot undo
+      if (Math.abs(dx) < ALIGN_EPSILON && Math.abs(dy) < ALIGN_EPSILON) return;
+
+      obj.set({ left: obj.left + dx, top: obj.top + dy });
+      obj.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+    },
+    [width, height, saveHistory],
+  );
+
+  // Ganti foto terpilih dengan foto lain dari galeri (Langkah 20).
+  // Titik tengah, putaran, cermin, dan urutan lapisan sama dengan foto lama;
+  // skala seragam sehingga sisi terpanjang tampilnya sama (tidak melar).
+  const replaceSelected = useCallback(
+    async (url: string) => {
+      const canvas = canvasRef.current;
+      const old = canvas?.getActiveObject();
+      if (!canvas || !(old instanceof FabricImage) || isReplacingRef.current) return;
+      if (old.getSrc() === url) return; // foto yang sama: tanpa efek, tanpa undo
+
+      isReplacingRef.current = true;
+      try {
+        const img = await FabricImage.fromURL(url);
+        if (canvasRef.current !== canvas) return; // kanvas sudah dibuang
+
+        // Sisi terpanjang tampil foto lama (sebelum diputar)
+        const oldLongest = Math.max(old.getScaledWidth(), old.getScaledHeight());
+        const scale = oldLongest / Math.max(img.width, img.height);
+        img.set({
+          scaleX: scale,
+          scaleY: scale,
+          angle: old.angle,
+          flipX: old.flipX,
+          flipY: old.flipY,
+        });
+        styleObject(img);
+        img.setPositionByOrigin(old.getCenterPoint(), "center", "center");
+
+        // Ganti di posisi lapisan yang sama (bukan ke paling depan)
+        const index = canvas.getObjects().indexOf(old);
+        canvas.remove(old);
+        canvas.insertAt(index, img);
+        img.setCoords();
+        canvas.setActiveObject(img);
+        canvas.requestRenderAll();
+        saveHistory();
+      } finally {
+        isReplacingRef.current = false;
+      }
+    },
+    [saveHistory],
+  );
+
+  // Geser foto terpilih dx/dy langkah (Langkah: 1% lebar kanvas). Undo
+  // disimpan sekali setelah jeda, jadi rentetan ketukan atau tekan-tahan
+  // = satu langkah undo. Tumbler: sambungan tepi tetap berlaku.
+  const nudge = useCallback(
+    (dx: number, dy: number) => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !obj) return;
+      const step = width * NUDGE_STEP;
+      obj.set({ left: obj.left + dx * step, top: obj.top + dy * step });
+      obj.setCoords();
+      if (wrapX) normalizeWrap(obj, width);
+      canvas.requestRenderAll();
+
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = setTimeout(() => {
+        nudgeTimerRef.current = null;
+        saveHistory();
+      }, NUDGE_COMMIT_MS);
+    },
+    [width, wrapX, saveHistory],
+  );
+
   const undo = useCallback(async () => {
     const canvas = canvasRef.current;
     const history = historyRef.current;
+    // Geseran yang belum tersimpan dicatat dulu, supaya Undo tepat setelah
+    // menggeser membatalkan geseran itu
+    if (nudgeTimerRef.current) saveHistory();
     if (!canvas || history.length < 2 || isRestoringRef.current) return;
 
     history.pop(); // buang keadaan sekarang
@@ -456,7 +816,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     setHasSelection(false);
     setCanUndo(history.length > 1);
     setObjectCount(canvas.getObjects().length);
-  }, []);
+  }, [saveHistory]);
 
   // File cetak resolusi penuh (Langkah 10)
   const exportPrint = useCallback(async () => {
@@ -480,8 +840,16 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     wrapperRef,
     addImage,
     remove,
+    removeImagesBySrc,
     bringToFront,
     sendToBack,
+    duplicate,
+    flipHorizontal,
+    fillPrintArea,
+    fitPrintArea,
+    align,
+    replaceSelected,
+    nudge,
     undo,
     exportPrint,
     exportThumbnail,

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { MUG_THETA_START_DEG, TUMBLER_THETA_START_DEG } from "@/constants/printLayout";
 import { SCENE_THEME } from "@/constants/theme";
 import { capturePreview } from "@/utils/canvasExport";
 import type { TextureBridge } from "@/utils/textureBridge";
@@ -32,12 +33,10 @@ const KEY_LIGHT_INTENSITY = 1.5; // lampu utama dari kanan atas depan (semula 1)
 // Area cetak sedikit lebih besar dari badan agar tidak bertumpuk (PRD bagian 4)
 const PRINT_RADIUS_SCALE = 1.002;
 
-// Awal busur area cetak. three.js mengukur theta dari sumbu +Z
-// (menghadap kamera) berputar ke arah +X (kanan).
-// - Mug 270 derajat mulai 135 derajat: celah 45-135 derajat, berpusat di 90 = sisi kanan.
-// - Tumbler 360 derajat mulai 180 derajat: garis sambungan di belakang.
-const MUG_THETA_START = 135 * DEG;
-const TUMBLER_THETA_START = 180 * DEG;
+// Awal busur area cetak (penjelasan sudut di src/constants/printLayout.ts,
+// dipakai juga oleh label posisi di bawah kanvas)
+const MUG_THETA_START = MUG_THETA_START_DEG * DEG;
+const TUMBLER_THETA_START = TUMBLER_THETA_START_DEG * DEG;
 
 // Gagang mug: torusGeometry [radius cincin, tebal, segmen, segmen, busur]
 // (nilai awal PRD bagian 14; setel jika belum pas dengan celah)
@@ -170,8 +169,14 @@ export default function Viewer3D({
   return (
     // Latar wadah = latar gambar preview 4 sudut (line-strong), cukup gelap
     // agar gelas putih kontras. Kanvas R3F sendiri tetap transparan.
-    <div className="aspect-square w-full overflow-hidden rounded-lg bg-line-strong lg:aspect-auto lg:h-full">
+    // Wadah `relative` + kanvas `absolute`: ukuran kotak hanya ditentukan
+    // tata letak. Tanpa ini, <canvas> yang sudah membesar ikut menahan
+    // tinggi kotak sehingga kotak tidak bisa mengecil lagi.
+    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-line-strong lg:aspect-auto lg:h-full">
       <Canvas
+        // Lewat style, bukan className: R3F memasang position: relative
+        // sebagai inline style pada pembungkusnya, yang mengalahkan kelas CSS
+        style={{ position: "absolute", inset: 0 }}
         camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
         dpr={[1, 2]}
         frameloop="demand" // gambar ulang hanya saat ada perubahan (hemat baterai)
