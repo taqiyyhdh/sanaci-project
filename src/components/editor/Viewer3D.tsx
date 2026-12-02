@@ -169,8 +169,14 @@ export default function Viewer3D({
   return (
     // Latar wadah = latar gambar preview 4 sudut (line-strong), cukup gelap
     // agar gelas putih kontras. Kanvas R3F sendiri tetap transparan.
-    <div className="aspect-square w-full overflow-hidden rounded-lg bg-line-strong lg:aspect-auto lg:h-full">
+    // Wadah `relative` + kanvas `absolute`: ukuran kotak hanya ditentukan
+    // tata letak. Tanpa ini, <canvas> yang sudah membesar ikut menahan
+    // tinggi kotak sehingga kotak tidak bisa mengecil lagi.
+    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-line-strong lg:aspect-auto lg:h-full">
       <Canvas
+        // Lewat style, bukan className: R3F memasang position: relative
+        // sebagai inline style pada pembungkusnya, yang mengalahkan kelas CSS
+        style={{ position: "absolute", inset: 0 }}
         camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
         dpr={[1, 2]}
         frameloop="demand" // gambar ulang hanya saat ada perubahan (hemat baterai)
