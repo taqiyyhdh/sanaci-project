@@ -21,6 +21,16 @@ const MAX_UNDO = 20; // undo hingga 20 perubahan terakhir
 const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
 const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
 const DUPLICATE_OFFSET = 0.03; // salinan digeser 3% lebar kanvas ke kanan-bawah
+const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
+
+// Perataan terhadap area cetak (menu Posisi, Langkah 19)
+export type AlignPosition =
+  | "left"
+  | "centerH"
+  | "right"
+  | "top"
+  | "centerV"
+  | "bottom";
 
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
@@ -475,6 +485,60 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     saveHistory();
   }, [saveHistory]);
 
+  // Isi / Pas di area cetak (Langkah 19). Putaran kembali ke 0, skala
+  // seragam (tidak melar), foto di tengah. "fill" = menutupi seluruh area
+  // (sebagian foto terpotong), "fit" = foto utuh di dalam area.
+  const scaleToPrintArea = useCallback(
+    (mode: "fill" | "fit") => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !obj) return;
+      const ratioX = width / obj.width;
+      const ratioY = height / obj.height;
+      const scale = mode === "fill" ? Math.max(ratioX, ratioY) : Math.min(ratioX, ratioY);
+      obj.set({ angle: 0, scaleX: scale, scaleY: scale }); // flipX tetap
+      obj.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
+      obj.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+    },
+    [width, height, saveHistory],
+  );
+
+  const fillPrintArea = useCallback(() => scaleToPrintArea("fill"), [scaleToPrintArea]);
+  const fitPrintArea = useCallback(() => scaleToPrintArea("fit"), [scaleToPrintArea]);
+
+  // Ratakan foto terpilih ke tepi atau tengah area cetak (menu Posisi).
+  // getBoundingRect() di Fabric 7 dihitung dari aCoords: koordinat ASLI
+  // produk (tanpa zoom), sudah termasuk putaran.
+  const align = useCallback(
+    (position: AlignPosition) => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !obj) return;
+      obj.setCoords();
+      const rect = obj.getBoundingRect();
+
+      let dx = 0;
+      let dy = 0;
+      if (position === "left") dx = -rect.left;
+      if (position === "centerH") dx = width / 2 - (rect.left + rect.width / 2);
+      if (position === "right") dx = width - (rect.left + rect.width);
+      if (position === "top") dy = -rect.top;
+      if (position === "centerV") dy = height / 2 - (rect.top + rect.height / 2);
+      if (position === "bottom") dy = height - (rect.top + rect.height);
+
+      // Sudah rata: jangan menghabiskan slot undo
+      if (Math.abs(dx) < ALIGN_EPSILON && Math.abs(dy) < ALIGN_EPSILON) return;
+
+      obj.set({ left: obj.left + dx, top: obj.top + dy });
+      obj.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+    },
+    [width, height, saveHistory],
+  );
+
   const undo = useCallback(async () => {
     const canvas = canvasRef.current;
     const history = historyRef.current;
@@ -523,6 +587,9 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     sendToBack,
     duplicate,
     flipHorizontal,
+    fillPrintArea,
+    fitPrintArea,
+    align,
     undo,
     exportPrint,
     exportThumbnail,

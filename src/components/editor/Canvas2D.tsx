@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useFabric } from "@/hooks/useFabric";
 import type { TextureBridge } from "@/utils/textureBridge";
+import PositionMenu from "./PositionMenu";
 import {
   BringFrontIcon,
   DeleteIcon,
   DuplicateIcon,
+  FillIcon,
+  FitIcon,
   FlipIcon,
+  PositionIcon,
   SendBackIcon,
   UndoIcon,
 } from "./ToolbarIcons";
@@ -39,20 +51,39 @@ type ToolButtonProps = {
   onClick: () => void;
   disabled: boolean;
   danger?: boolean;
+  // Tombol pembuka menu (Posisi): aria-expanded + gaya aktif saat terbuka
+  expanded?: boolean;
+  controls?: string; // id menu yang dibuka
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   children: ReactNode; // ikon
 };
 
-function ToolButton({ label, onClick, disabled, danger, children }: ToolButtonProps) {
+function ToolButton({
+  label,
+  onClick,
+  disabled,
+  danger,
+  expanded,
+  controls,
+  buttonRef,
+  children,
+}: ToolButtonProps) {
   const color = danger
     ? "border-error-soft text-error enabled:hover:border-error"
-    : "border-line text-foreground enabled:hover:border-primary";
+    : expanded
+      ? "border-primary bg-soft text-primary" // aktif (DESIGN.md 5.4)
+      : "border-line text-foreground enabled:hover:border-primary";
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-label={label}
+      aria-expanded={expanded}
+      aria-controls={expanded ? controls : undefined}
+      aria-haspopup={expanded === undefined ? undefined : "menu"}
       onClick={onClick}
       disabled={disabled}
-      className={`group relative flex h-11 items-center justify-center rounded-lg border bg-surface disabled:cursor-not-allowed lg:w-11 ${color}`}
+      className={`group relative flex h-11 items-center justify-center rounded-lg border disabled:cursor-not-allowed lg:w-11 ${expanded ? "" : "bg-surface"} ${color}`}
     >
       {/* opacity hanya pada ikon, supaya keterangan tetap jelas saat tombol nonaktif */}
       <span className="group-disabled:opacity-50">{children}</span>
@@ -82,6 +113,9 @@ export default function Canvas2D({
     sendToBack,
     duplicate,
     flipHorizontal,
+    fillPrintArea,
+    fitPrintArea,
+    align,
     undo,
     exportPrint,
     exportThumbnail,
@@ -89,6 +123,18 @@ export default function Canvas2D({
     canUndo,
     objectCount,
   } = useFabric({ width, height, onAfterRender: textureBridge.push });
+
+  // Menu Posisi (Langkah 19). Otomatis tertutup saat seleksi hilang,
+  // tanpa setState di dalam effect.
+  const [isPositionOpen, setIsPositionOpen] = useState(false);
+  const isPositionMenuOpen = isPositionOpen && hasSelection;
+  const positionButtonRef = useRef<HTMLButtonElement>(null);
+  const positionMenuId = useId();
+
+  const closePositionMenu = useCallback((returnFocus: boolean) => {
+    setIsPositionOpen(false);
+    if (returnFocus) positionButtonRef.current?.focus();
+  }, []);
 
   // Beri tahu komponen induk cara menambah foto dan mengekspor kanvas
   useEffect(() => {
@@ -110,11 +156,12 @@ export default function Canvas2D({
           Desain
         </h2>
 
-        {/* Toolbar ikon: HP grid 5 kolom (dua baris), desktop satu baris */}
+        {/* Toolbar ikon: HP grid 5 kolom (dua baris), desktop satu baris.
+            relative: di HP menu Posisi selebar toolbar (DESIGN.md 5.5). */}
         <div
           role="toolbar"
           aria-label="Alat kanvas"
-          className="grid w-full grid-cols-5 gap-2 lg:flex lg:w-auto"
+          className="relative grid w-full grid-cols-5 gap-2 lg:flex lg:w-auto"
         >
           <ToolButton label="Undo" onClick={() => void undo()} disabled={!canUndo}>
             <UndoIcon />
@@ -131,6 +178,37 @@ export default function Canvas2D({
           <ToolButton label="Cermin" onClick={flipHorizontal} disabled={!hasSelection}>
             <FlipIcon />
           </ToolButton>
+          <ToolButton label="Isi area cetak" onClick={fillPrintArea} disabled={!hasSelection}>
+            <FillIcon />
+          </ToolButton>
+          <ToolButton label="Pas di area cetak" onClick={fitPrintArea} disabled={!hasSelection}>
+            <FitIcon />
+          </ToolButton>
+
+          {/* Posisi + menunya. Di desktop pembungkus ini relative sehingga
+              menu rata kanan dengan tombol; di HP tidak, sehingga menu
+              mengikuti toolbar (selebar kartu). */}
+          <div className="grid lg:relative">
+            <ToolButton
+              label="Posisi"
+              onClick={() => setIsPositionOpen((open) => !open)}
+              disabled={!hasSelection}
+              expanded={isPositionMenuOpen}
+              controls={positionMenuId}
+              buttonRef={positionButtonRef}
+            >
+              <PositionIcon />
+            </ToolButton>
+            {isPositionMenuOpen && (
+              <PositionMenu
+                id={positionMenuId}
+                onAlign={align}
+                onClose={closePositionMenu}
+                buttonRef={positionButtonRef}
+                className="absolute inset-x-0 top-full mt-2 lg:left-auto lg:w-[360px]"
+              />
+            )}
+          </div>
           <ToolButton label="Hapus" onClick={remove} disabled={!hasSelection} danger>
             <DeleteIcon />
           </ToolButton>

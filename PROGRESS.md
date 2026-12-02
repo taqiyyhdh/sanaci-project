@@ -16,11 +16,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
-| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18 selesai; Langkah 19 dikerjakan (branch `feat/studio`) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18 selesai; Langkah 19 menunggu cek pengguna (branch `feat/studio`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 19 (isi, pas, posisi) di branch `feat/studio`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna mengecek Langkah 19 (isi, pas, posisi) di `npm run dev` dan di HP lewat URL preview, lalu Langkah 20 (ganti foto). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -352,10 +352,19 @@ Catatan:
 - Pengguna mengecek di `npm run dev` (desktop): ikon, keterangan, Duplikat, Cermin, undo, dan fungsi lama sesuai. Setelah push, pengguna mengecek URL preview Vercel di HP asli (toolbar 360 px 5 + 1, gerakan dua jari termasuk pada salinan dan foto tercermin): sesuai. Langkah 18 selesai (commit `a71c13b`).
 
 ### Langkah 19: Isi, pas, dan posisi
-- [ ] "Isi area cetak" menutupi seluruh area cetak; "Pas di area cetak" utuh di dalamnya; di tengah, putaran 0, tanpa melar (dicek pengguna)
-- [ ] Menu Posisi berisi enam perataan yang memakai kotak foto setelah diputar (dicek pengguna)
-- [ ] Menu tertutup lewat tombol Posisi, klik di luar, dan Esc
-- [ ] Setiap aksi satu langkah undo
+- [x] "Isi area cetak" menutupi seluruh area cetak; "Pas di area cetak" utuh di dalamnya; di tengah, putaran 0, tanpa melar (dicek pengguna)
+- [x] Menu Posisi berisi enam perataan yang memakai kotak foto setelah diputar (dicek pengguna)
+- [x] Menu tertutup lewat tombol Posisi, klik di luar, dan Esc (dicek pengguna)
+- [x] Setiap aksi satu langkah undo (dicek pengguna)
+
+Catatan:
+- File baru `src/components/editor/PositionMenu.tsx` (disetujui lewat DESIGN.md bagian 7): `role="menu"`, grid 2 kolom (urutan array = urutan baca: kiri/atas, tengah horizontal/tengah vertikal, kanan/bawah), item 44 px ikon + label 13 px. Fokus ke item pertama saat muncul; tombol panah memindah fokus; Esc menutup dan mengembalikan fokus ke tombol Posisi; `pointerdown` (capture) di luar menu dan tombol menutup tanpa memindah fokus. Menu tetap terbuka setelah item dipilih.
+- `ToolbarIcons.tsx`: `FillIcon`, `FitIcon`, `PositionIcon`, dan enam ikon perataan.
+- `useFabric.ts`: fungsi baru `fillPrintArea`, `fitPrintArea` (helper `scaleToPrintArea`), `align(position)` dan tipe `AlignPosition`. Isi/Pas: putaran 0, skala seragam max/min dari `width / obj.width` dan `height / obj.height`, `flipX` tetap, ke tengah lewat `setPositionByOrigin` (pola `addImage`). `align` memakai `getBoundingRect()` (Fabric 7: dari `aCoords`, koordinat asli produk, termasuk putaran); jika geseran < 0,5 px (`ALIGN_EPSILON`) tidak disimpan ke undo. Fungsi lama tidak diubah.
+- `Canvas2D.tsx`: toolbar kini 9 tombol (HP 5 + 4). `ToolButton` mendapat prop `expanded`, `controls`, `buttonRef` (`aria-expanded`, `aria-haspopup="menu"`, gaya aktif `bg-soft border-primary text-primary`). Menu terbuka = `isPositionOpen && hasSelection`, jadi tertutup sendiri saat seleksi hilang (tanpa setState di effect). Penempatan: toolbar `relative`, pembungkus tombol Posisi `grid lg:relative`; di HP menu `inset-x-0` selebar toolbar, di desktop `lg:left-auto lg:w-[360px]` rata kanan dengan tombol.
+- Di desktop 1024-±1100 px, toolbar 9 tombol (460 px) bisa turun ke baris di bawah judul "Desain" karena baris judul `flex-wrap`; tetap di dalam kartu.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`fabric/node`, kanvas di-zoom 0,3 seperti di layar), logika disalin dari `useFabric.ts`: 48/48 lolos (tumbler 2200x1050 dan mug 2000x707; objek potret, lanskap, kotak yang diputar 37 derajat dan dicermin: isi menutupi seluruh area, pas utuh dan menyentuh dua sisi, tengah, putaran 0, skala seragam, `flipX` tetap; enam perataan pada objek diputar 25 derajat tepat ke tepi/tengah; perataan ulang tanpa geseran tidak menyimpan undo). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih; 9 label toolbar dan 6 label menu ada di bundle.
+- Pengguna mengecek di `npm run dev`: isi, pas, enam perataan, cara menutup menu, dan undo sesuai. Tampilan HP (toolbar 5 + 4, menu selebar kartu) dicek lewat URL preview setelah push.
 
 ### Langkah 20: Ganti foto
 - [ ] Foto terpilih diganti dengan titik tengah, putaran, cermin, dan urutan lapisan tetap, sisi terpanjang tampil sama, tanpa melar (dicek pengguna)

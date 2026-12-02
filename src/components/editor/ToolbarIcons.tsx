@@ -86,3 +86,105 @@ export function DeleteIcon() {
     </Icon>
   );
 }
+
+// --- Langkah 19: Isi, Pas, Posisi ---
+
+// Empat sudut mengarah ke luar (isi area cetak)
+export function FillIcon() {
+  return (
+    <Icon>
+      <path d="M3 9V3h6" />
+      <path d="M15 3h6v6" />
+      <path d="M21 15v6h-6" />
+      <path d="M9 21H3v-6" />
+    </Icon>
+  );
+}
+
+// Empat sudut mengarah ke dalam (pas di area cetak)
+export function FitIcon() {
+  return (
+    <Icon>
+      <path d="M4 10h6V4" />
+      <path d="M14 4v6h6" />
+      <path d="M20 14h-6v6" />
+      <path d="M10 20v-6H4" />
+    </Icon>
+  );
+}
+
+// Tanda silang dengan panah ke empat arah (posisi)
+export function PositionIcon() {
+  return (
+    <Icon>
+      <path d="M12 2v20" />
+      <path d="M2 12h20" />
+      <path d="m9 5 3-3 3 3" />
+      <path d="m9 19 3 3 3-3" />
+      <path d="m5 9-3 3 3 3" />
+      <path d="m19 9 3 3-3 3" />
+    </Icon>
+  );
+}
+
+// Ikon menu Posisi: garis acuan (tepi/tengah) dengan dua kotak yang menempel
+
+export function AlignLeftIcon() {
+  return (
+    <Icon>
+      <path d="M4 3v18" />
+      <rect x="8" y="6" width="12" height="4" rx="1" />
+      <rect x="8" y="14" width="7" height="4" rx="1" />
+    </Icon>
+  );
+}
+
+export function AlignCenterHIcon() {
+  return (
+    <Icon>
+      <path d="M12 3v18" />
+      <rect x="6" y="6" width="12" height="4" rx="1" />
+      <rect x="8.5" y="14" width="7" height="4" rx="1" />
+    </Icon>
+  );
+}
+
+export function AlignRightIcon() {
+  return (
+    <Icon>
+      <path d="M20 3v18" />
+      <rect x="4" y="6" width="12" height="4" rx="1" />
+      <rect x="9" y="14" width="7" height="4" rx="1" />
+    </Icon>
+  );
+}
+
+export function AlignTopIcon() {
+  return (
+    <Icon>
+      <path d="M3 4h18" />
+      <rect x="6" y="8" width="4" height="12" rx="1" />
+      <rect x="14" y="8" width="4" height="7" rx="1" />
+    </Icon>
+  );
+}
+
+export function AlignCenterVIcon() {
+  return (
+    <Icon>
+      <path d="M3 12h18" />
+      <rect x="6" y="6" width="4" height="12" rx="1" />
+      <rect x="14" y="8.5" width="4" height="7" rx="1" />
+    </Icon>
+  );
+}
+
+export function AlignBottomIcon() {
+  return (
+    <Icon>
+      <path d="M3 20h18" />
+      <rect x="6" y="4" width="4" height="12" rx="1" />
+      <rect x="14" y="9" width="4" height="7" rx="1" />
+    </Icon>
+  );
+}
