@@ -71,6 +71,10 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
   - Gaya dipasang lagi setelah undo. Kontrol tidak pernah ikut ke tekstur 3D, gambar preview 4 sudut, atau file cetak.
   - Gerakan dua jari (layar sentuh, `attachTwoFingerGesture` di `useFabric.ts`): pada foto terpilih, cubit = ubah ukuran seragam, putar dua jari = putar, geser titik tengah = pindah. Sisi terpanjang foto dibatasi 10% s.d. 4x sisi terpanjang kanvas produk. Satu gerakan = satu langkah undo. Pegangan sudut dan putar tetap ada.
 - Latar 3D: kanvas R3F tetap transparan; warna latar datang dari wadahnya, `bg-line-strong` (`#A9C4A0`), sama dengan latar kotak gambar preview 4 sudut agar gelas putih kontras (`bg-soft` sebelumnya terlalu terang). **Jangan memasang `scene.background`**, karena gambar preview 4 sudut untuk admin mengandalkan latar transparan.
+- `SCENE_THEME` (gelas 3D, Fase 3D bagian 1, PRD Langkah 22-24). Nilai awal; disetel saat implementasi sampai mirip foto katalog, nilai akhir dicatat di `PROGRESS.md`:
+  - Badan, gagang, bagian dalam mug, dan tutup tumbler putih `#ffffff`, bahan matte (kekasaran tinggi, tidak mengilap).
+  - Cincin antara tutup dan badan tumbler hitam `#1A1A1A`; lingkaran di atas tutup abu gelap `#2B2B2B`.
+  - Bayangan di bidang hitam `#000000` dengan opasitas rendah dan tepi lembut; tidak ada lantai yang terlihat, latar tetap dari wadah (`line-strong`).
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
 - `PREVIEW_THEME` (gambar preview 4 sudut untuk admin, `preview-mockup.png`), bertema Sanaci:
   - Latar tiap kotak `#A9C4A0` (nilai `line-strong`), cukup gelap agar gelas putih kontras (`soft` terlalu terang).

@@ -112,10 +112,12 @@ Rasio kanvas 2D harus sama dengan rasio area cetak di permukaan gelas, yaitu pan
 
 | Produk | Radius | Tinggi | Sudut cetak | Rasio lebar : tinggi | Kanvas (px) |
 | --- | --- | --- | --- | --- | --- |
-| Tumbler Sakura 500ml | 1 | 3 | 360 derajat | 2,09 : 1 | 2200 x 1050 |
-| Mug Keramik Standar | 1,2 | 2 | 270 derajat | 2,83 : 1 | 2000 x 707 |
+| Tumbler Sakura 500ml | 0,55 | 3 | 360 derajat | 1,15 : 1 | 2200 x 1910 |
+| Mug Keramik Standar | 0,75 | 2 | 270 derajat | 1,77 : 1 | 2000 x 1132 |
 
-Nilai di atas dihitung dari geometri v5.5 (v5.5 memakai 2200 x 2000 dan 2000 x 950). Sebelum produksi, ukur gelas asli dan sesuaikan radius, tinggi, dan area cetak dengan ukuran sebenarnya, lalu hitung ulang kanvas dengan rumus yang sama. Resolusi cetak sublimasi sebaiknya sekitar 300 DPI dari ukuran fisik area cetak.
+`Tinggi` adalah tinggi **area cetak** (dinding lurus gelas). Bagian di luar area cetak (bibir dan pembulatan bawah mug, tutup tumbler) diatur lewat field `shape` dan tidak masuk rumus.
+
+Kedua produk di atas adalah **produk demo**. Sejak Fase 3D bagian 1 (Langkah 23-24), radius dan tinggi demo diambil dari proporsi foto katalog `public/images/{id}.jpg` (mug tinggi : diameter ≈ 1,3 : 1, badan tumbler ≈ 2,8 : 1); nilai sebelumnya: tumbler 1 / 3 (2200 x 1050), mug 1,2 / 2 (2000 x 707). Nilai pertama dihitung dari geometri v5.5 (v5.5 memakai 2200 x 2000 dan 2000 x 950). Produk asli nanti ditambahkan sebagai entri baru dengan ukuran aslinya di branch tersendiri; kode 3D tidak perlu diubah. Sebelum produksi, ukur gelas asli dan sesuaikan radius, tinggi, dan area cetak dengan ukuran sebenarnya, lalu hitung ulang kanvas dengan rumus yang sama. Resolusi cetak sublimasi sebaiknya sekitar 300 DPI dari ukuran fisik area cetak.
 
 **Contoh `src/constants/products.ts`**
 
@@ -125,30 +127,50 @@ export const PRODUCT_LIST = {
     id: 'tumbler-sakura',
     name: 'Tumbler Sakura 500ml',
     price: 85000,            // contoh; isi harga asli UMKM
-    radius: 1,
-    height: 3,
+    radius: 0.55,
+    height: 3,               // tinggi area cetak = badan di bawah tutup
     hasHandle: false,
     printArcDeg: 360,        // sudut area cetak
     canvasWidth: 2200,
-    canvasHeight: 1050,      // = 2200 x 3 / (1 x 2π)
+    canvasHeight: 1910,      // = 2200 x 3 / (0.55 x 2π)
+    shape: {                 // bentuk di luar area cetak (Langkah 24)
+      kind: 'tumbler',
+      lidHeight: 0.5,        // tutup putih di atas badan
+      ringHeight: 0.04,      // cincin hitam antara tutup dan badan
+      lidTopRatio: 0.85,     // radius lingkaran gelap di atas tutup / radius tutup
+    },
   },
   'mug-keramik': {
     id: 'mug-keramik',
     name: 'Mug Keramik Standar',
     price: 45000,            // contoh; isi harga asli UMKM
-    radius: 1.2,
-    height: 2,
-    hasHandle: true,         // gagang dari torusGeometry
+    radius: 0.75,
+    height: 2,               // tinggi area cetak = dinding lurus
+    hasHandle: true,         // gagang huruf C (Langkah 23)
     printArcDeg: 270,        // celah 90 derajat untuk gagang
     canvasWidth: 2000,
-    canvasHeight: 707,       // = 2000 x 2 / (1.2 x 1.5π)
+    canvasHeight: 1132,      // = 2000 x 2 / (0.75 x 1.5π)
+    shape: {                 // bentuk di luar area cetak (Langkah 23)
+      kind: 'mug',
+      wallThickness: 0.06,   // tebal dinding; bagian atas terbuka
+      rimRound: 0.03,        // pembulatan bibir atas
+      baseRound: 0.04,       // pembulatan tepi bawah
+      handle: { width: 0.5, height: 1.1, thickness: 0.13 },
+    },
   },
 } as const;
 ```
 
+Nilai `shape` di atas adalah nilai awal untuk produk demo; disetel saat implementasi sampai mirip foto katalog, lalu nilai akhirnya dicatat di `PROGRESS.md`. Nama field boleh disesuaikan saat implementasi asal tetap di data produk.
+
 **Cara membangun geometri**
 
-- Badan gelas: satu silinder penuh berwarna polos (putih atau warna produk).
+- Sejak Fase 3D bagian 1 (Langkah 22-24), bentuk dibangun dari data produk (`radius`, `height`, `shape`), bukan angka yang tertanam di kode 3D:
+  - **Mug:** badan dari profil putar (`LatheGeometry`): dinding luar lurus setinggi area cetak, tepi bawah membulat, bibir atas membulat, dinding dalam, dan dasar dalam. Bagian atas terbuka, dalamnya putih. Gagang huruf C tebal (tabung lengkung atau torus sebagian yang diregangkan vertikal), kedua ujungnya masuk ke dinding di tengah celah area cetak.
+  - **Tumbler:** badan silinder setinggi area cetak, cincin hitam tipis di atasnya, lalu tutup putih; di atas tutup ada lingkaran gelap yang dikelilingi bibir putih.
+  - Bahan putih matte (tidak mengilap) seperti foto katalog. Warna di `SCENE_THEME`.
+  - Gelas berdiri di atas bidang: bayangan lembut (`ContactShadows` dari drei) di bawah titik terendah gelas, tanpa lantai yang terlihat; latar wadah tetap menjadi latarnya.
+- Badan gelas (sebelum Fase 3D bagian 1): satu silinder penuh berwarna polos (putih atau warna produk).
 - Area cetak: silinder kedua yang terbuka di atas dan bawah (`openEnded`), radiusnya sedikit lebih besar (misalnya radius x 1,002) agar tidak bertumpuk dengan badan. Nilai `thetaLength` diisi `printArcDeg` dalam radian, dan teksturnya berasal dari kanvas Fabric.
 - Untuk mug, atur `thetaStart` agar celah 90 derajat menghadap gagang, lalu pasang `torusGeometry` di sisi celah itu. Nilai awal yang dicoba: `thetaStart` = 135 derajat; sesuaikan saat implementasi.
 - Tumbler dengan sudut 360 derajat memiliki satu garis sambungan tekstur di bagian belakang; letakkan di sisi yang menghadap ke belakang saat posisi awal.
@@ -325,7 +347,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Menu Posisi | Judul bagian: Ratakan · Geser. Ratakan: Rata kiri · Tengah horizontal · Rata kanan · Rata atas · Tengah vertikal · Rata bawah. Geser (tombol ikon, label aksesibilitas): Geser ke kiri · Geser ke atas · Geser ke bawah · Geser ke kanan. Petunjuk (desktop): Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh. |
 | Mode ganti foto (di kartu Foto Anda) | Pilih foto pengganti di bawah. (tombol: Batal) |
 
-## 8. Alur Pengembangan (Fase 1-3, Fase UI, dan Fase Studio)
+## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, dan Fase 3D)
 
 Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan. Fase UI (Langkah 13-17) mengganti tampilan tanpa mengubah logika MVP.
 
@@ -362,7 +384,7 @@ Dikerjakan di branch `feat/ui-baru`, satu langkah satu commit. Acuan: `design/DE
 
 **Fase Studio bagian 1: pelengkap editor**
 
-Dikerjakan di branch `feat/studio`, satu langkah satu commit. Acuan tampilan: `design/DESIGN.md` bagian 5.4-5.7. Fitur ini menambah alat di kanvas 2D; validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tidak berubah. Setiap aksi baru tercatat di undo (batas 20 perubahan tetap). Foto tidak pernah diskalakan tidak seragam (tidak melar). Tidak ada paket baru. Teks dan font (bagian 2 fase ini) direncanakan setelah Langkah 21.
+Dikerjakan di branch `feat/studio`, satu langkah satu commit. Acuan tampilan: `design/DESIGN.md` bagian 5.4-5.7. Fitur ini menambah alat di kanvas 2D; validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tidak berubah. Setiap aksi baru tercatat di undo (batas 20 perubahan tetap). Foto tidak pernah diskalakan tidak seragam (tidak melar). Tidak ada paket baru. Teks dan font (bagian 2 fase ini) direncanakan setelah Fase 3D bagian 1 (Langkah 22-24).
 
 18. **Toolbar ikon.** Ganti tombol teks toolbar dengan tombol ikon (SVG buatan sendiri) yang punya keterangan saat hover dan fokus di desktop, serta `aria-label`. Tambah "Duplikat" (salin objek terpilih, sedikit bergeser) dan "Cermin" (balik kiri-kanan).
 19. **Isi, pas, dan posisi.** "Isi area cetak" membuat foto terpilih menutupi seluruh area cetak; "Pas di area cetak" membuat foto terpilih masuk utuh. Keduanya meletakkan foto di tengah dan mengembalikan putaran ke 0 derajat. "Posisi" membuka menu berisi enam perataan terhadap area cetak.
@@ -370,6 +392,14 @@ Dikerjakan di branch `feat/studio`, satu langkah satu commit. Acuan tampilan: `d
 21. **Garis bantu tengah.** Saat objek digeser dan titik tengahnya dekat garis tengah area cetak (vertikal atau horizontal), objek menempel ke garis itu dan garis bantu tampil; garis hilang saat objek dilepas. Garis bantu tidak pernah ikut ke tekstur 3D, gambar preview, atau file cetak.
 
 Ditunda (bukan bagian Fase Studio bagian 1): hapus warna putih, atur warna foto, potong (crop), bentuk foto, transparansi, warna latar desain, dan peringatan resolusi (menunggu ukuran asli produk).
+
+**Fase 3D bagian 1: model gelas mirip foto katalog**
+
+Dikerjakan di branch `feat/model-3d`, satu langkah satu commit, sebelum teks + font (Fase Studio bagian 2). Acuan bentuk: foto katalog `public/images/mug-keramik.jpg` dan `public/images/tumbler-sakura.jpg`; aturan geometri di bagian 4. Kedua produk adalah produk demo: ukurannya diambil dari proporsi foto, dan semua ukuran bentuk disimpan di data produk (`products.ts`) agar produk asli nanti cukup ditambah datanya (branch tersendiri). Rumus rasio kanvas tidak berubah; kanvas berubah hanya karena radius dan tinggi demo berubah. Validasi, upload, pesan WhatsApp, dan alat editor tidak berubah. Tidak ada paket baru (`ContactShadows` dan `LatheGeometry` sudah tersedia di drei dan three). Kanvas 300 DPI tetap menunggu ukuran asli produk.
+
+22. **Bidang dan bayangan.** Gelas tampak berdiri di atas bidang: bayangan lembut `ContactShadows` di bawah titik terendah gelas, dihitung sekali (bukan tiap frame) karena gelas tidak bergerak. Tanpa lantai yang terlihat dan tanpa `scene.background`, jadi latar wadah dan latar transparan gambar preview tetap. Kamera dibatasi agar tidak turun ke bawah bidang. Bayangan ikut tampil di gambar preview 4 sudut.
+23. **Mug seperti foto.** Radius dan tinggi demo baru (bagian 4), bentuk dari profil putar: atas terbuka dengan dinding dalam putih, bibir dan tepi bawah membulat, gagang huruf C tebal di tengah celah area cetak, bahan matte.
+24. **Tumbler seperti foto.** Radius dan tinggi demo baru (bagian 4), badan ramping, cincin hitam tipis, tutup putih dengan lingkaran gelap di atasnya, bahan matte. Area cetak hanya badan (tidak termasuk tutup dan cincin).
 
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
@@ -396,6 +426,9 @@ Ditunda (bukan bagian Fase Studio bagian 1): hapus warna putih, atur warna foto,
 | 19 | "Isi area cetak" membuat foto menutupi seluruh area cetak tanpa celah dan "Pas di area cetak" membuat foto utuh di dalamnya, keduanya di tengah, putaran 0 derajat, tanpa melar; menu Posisi berisi enam perataan yang menempelkan tepi atau tengah foto (setelah diputar) ke tepi atau tengah area cetak; menu tertutup lewat tombol Posisi, klik di luar, dan Esc; setiap aksi satu langkah undo |
 | 20 | Foto terpilih diganti foto lain dari galeri dengan titik tengah, putaran, cermin, dan urutan lapisan tetap, serta sisi terpanjang tampil sama; tanpa melar; satu langkah undo; selama mode, mengetuk thumbnail tidak menambah foto baru; petunjuk dan "Batal" tampil di kartu Foto Anda; mode berakhir lewat kelima cara di Langkah 20; batas 5 foto galeri tidak berubah |
 | 21 | Saat digeser, objek menempel ke garis tengah vertikal dan horizontal area cetak dalam jarak tempel `DESIGN.md` 5.7, dan garis bantu tampil hanya saat menempel; garis hilang saat dilepas; garis bantu tidak ada di 3D, `preview-mockup.png`, dan `cetakan-produksi.png`; geser biasa, dua jari, dan undo tetap berjalan; diuji di URL preview Vercel di laptop dan HP asli |
+| 22 | Kedua gelas tampak berdiri di atas bidang dengan bayangan lembut di bawahnya, tidak melayang; tidak ada lantai yang terlihat dan tidak ada `scene.background`; kamera tidak bisa turun ke bawah bidang; bayangan tampil di `preview-mockup.png` dan latar kotak preview tetap `line-strong`; scene tetap `frameloop="demand"` (tidak menggambar terus-menerus); putaran 3D tetap lancar di HP asli; `tsc`, lint, build lolos |
+| 23 | Mug memakai radius dan tinggi demo baru dan `canvasHeight` sesuai rumus bagian 4; bagian atas terbuka, dinding dalam putih terlihat dari atas, bibir dan tepi bawah membulat; gagang huruf C menempel ke dinding tanpa celah, di tengah celah area cetak; bahan matte; `foto-kotak.png` tetap persegi di 3D; label posisi kanvas tetap benar; `preview-mockup.png` dan `cetakan-produksi.png` benar; semua ukuran bentuk ada di data produk; tumbler tidak berubah; kemiripan dengan `mug-keramik.jpg` dicek pengguna |
+| 24 | Tumbler memakai radius dan tinggi demo baru dan `canvasHeight` sesuai rumus bagian 4; ada cincin hitam tipis dan tutup putih dengan lingkaran gelap di atasnya; area cetak hanya badan; bahan matte; `foto-kotak.png` tetap persegi di 3D; sambungan tepi 360 derajat dan label posisi tetap benar; `preview-mockup.png` (tutup terlihat utuh) dan `cetakan-produksi.png` benar; semua ukuran bentuk ada di data produk; mug tidak berubah; kemiripan dengan `tumbler-sakura.jpg` dicek pengguna |
 
 ## 9. Alur Pengguna End-to-End
 
@@ -524,7 +557,8 @@ Nilai di bawah adalah titik awal yang boleh diubah. Ganti dengan data asli UMKM 
 | Nomor WhatsApp admin | `62812xxxxxxx` di `NEXT_PUBLIC_ADMIN_WA_NUMBER` | Format internasional, tanpa `+` dan tanpa 0 di depan |
 | Harga tumbler dan mug | 85.000 dan 45.000 | Contoh; ganti dengan harga asli |
 | Posisi kamera 3D | `[0, 1, 6]` dengan fov 45 | Atur sampai gelas terlihat utuh |
-| Gagang mug | `torusGeometry` dengan argumen `[0.5, 0.12, 16, 32, Math.PI]` | Nilai awal; atur posisi dan rotasi sampai menempel di celah, lalu periksa dengan mata |
+| Gagang mug | `torusGeometry` dengan argumen `[0.5, 0.12, 16, 32, Math.PI]` | Nilai awal; atur posisi dan rotasi sampai menempel di celah, lalu periksa dengan mata. Sejak Langkah 23: gagang huruf C dari `shape.handle` di data produk (bagian 4) |
+| Bentuk gelas demo | Nilai `shape` di contoh `products.ts` (bagian 4) | Nilai awal Langkah 23-24; setel sampai mirip foto katalog |
 | `thetaStart` area cetak mug | 135 derajat (dalam radian) | Nilai awal; pastikan celah menghadap gagang |
 | Lebar kanvas saat ditampilkan | Sekitar 600 px lewat zoom | Ekspor tetap memakai resolusi penuh |
 

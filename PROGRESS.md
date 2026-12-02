@@ -16,11 +16,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
-| Studio bagian 1. Pelengkap editor | 18-21 | Selesai (branch `feat/studio`, belum di-merge; ada perbaikan studio dari pengguna) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Belum mulai (branch `feat/model-3d`; PRD sudah ditulis) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: perbaikan studio yang diminta pengguna (di branch `feat/studio`), lalu merge `feat/studio` ke `main` oleh pengguna. Sesudahnya: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: Langkah 22 (bidang dan bayangan) di branch `feat/model-3d`, lalu Langkah 23 (mug) dan 24 (tumbler). Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -468,6 +469,41 @@ Catatan:
 - Perbaikan akar masalah wadah 3D (commit terpisah, disetujui pengguna): di `Viewer3D.tsx` wadah diberi `relative` dan `<Canvas>` R3F diberi `style={{ position: "absolute", inset: 0 }}`, jadi `<canvas>` 3D tidak lagi ikut menentukan tinggi kotak, dan kotak bisa mengecil lagi (misalnya saat jendela diperkecil). Lewat `style`, bukan kelas `absolute`, karena R3F memasang `position: relative` sebagai inline style pada pembungkusnya (dicek di kode `@react-three/fiber`). Scene, kamera, tekstur, screenshot, dan geometri tidak diubah. Diuji agen: `tsc`, lint, build lolos.
   - [x] (dicek pengguna) Kotak Preview 3D tampil seperti biasa di desktop dan HP; saat jendela browser desktop diperbesar lalu diperkecil, kotak 3D ikut mengecil kembali.
     - Pengguna mengecek di HP (preview Vercel, setelah kedua commit fix di-push): sesuai. Pengguna juga mengecek di desktop: sesuai.
+
+---
+
+## Fase 3D bagian 1: Model gelas mirip foto katalog
+
+Acuan: PRD bagian 4 (data produk dan cara membangun geometri) dan bagian 8 (Langkah 22-24 dan DoD), `design/DESIGN.md` bagian 1 (`SCENE_THEME`), foto `public/images/mug-keramik.jpg` dan `public/images/tumbler-sakura.jpg`. Branch: `feat/model-3d` (dibuat dari `main` setelah PR #3 `feat/studio` di-merge; commit `docs: catat hasil cek perbaikan studio` yang belum ter-push saat merge ikut dipindah ke branch ini).
+
+Keputusan pengguna (2026-12-02): model 3D dikerjakan sebelum teks + font. Mug dan tumbler saat ini adalah produk demo, jadi tidak perlu menunggu ukuran asli: proporsi diambil dari foto katalog dan dibuat semirip mungkin dengan foto (tutup tumbler seperti foto, bagian dalam mug putih). Bayangan agar gelas tampak berdiri di atas bidang. Produk asli nanti di branch tersendiri setelah branch ini di-merge. Kanvas 300 DPI tetap menunggu ukuran asli.
+
+Perkiraan proporsi dari foto (agen): mug tinggi : diameter ≈ 1,3 : 1 (sebelumnya 0,83 : 1); badan tumbler ≈ 2,8 : 1 (sebelumnya 1,5 : 1), tutup ±1/6 tinggi total. Akibatnya kanvas demo berubah: tumbler 2200 x 1050 → 2200 x 1910, mug 2000 x 707 → 2000 x 1132 (rumus sama, PRD bagian 4).
+
+### Langkah 22: Bidang dan bayangan
+- [ ] Kedua gelas tampak berdiri di atas bidang dengan bayangan lembut, tidak melayang (dicek pengguna)
+- [ ] Tanpa lantai terlihat dan tanpa `scene.background`; kamera tidak bisa turun ke bawah bidang
+- [ ] Bayangan tampil di `preview-mockup.png`, latar kotak tetap `line-strong` (dicek pengguna)
+- [ ] Scene tetap `frameloop="demand"`; putaran 3D lancar di HP asli (dicek pengguna)
+- [ ] `tsc`, lint, build lolos
+
+### Langkah 23: Mug seperti foto
+- [ ] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
+- [ ] Atas terbuka dengan dinding dalam putih; bibir dan tepi bawah membulat; bahan matte (dicek pengguna)
+- [ ] Gagang huruf C menempel tanpa celah di tengah celah area cetak (dicek pengguna)
+- [ ] `foto-kotak.png` tetap persegi di 3D; label posisi kanvas tetap benar (dicek pengguna)
+- [ ] `preview-mockup.png` dan `cetakan-produksi.png` benar (dicek pengguna)
+- [ ] Semua ukuran bentuk ada di data produk; tumbler tidak berubah
+- [ ] Mirip `mug-keramik.jpg` (dicek pengguna)
+
+### Langkah 24: Tumbler seperti foto
+- [ ] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
+- [ ] Cincin hitam tipis, tutup putih dengan lingkaran gelap di atasnya; bahan matte (dicek pengguna)
+- [ ] Area cetak hanya badan; `foto-kotak.png` tetap persegi di 3D (dicek pengguna)
+- [ ] Sambungan tepi 360 derajat dan label posisi tetap benar (dicek pengguna)
+- [ ] `preview-mockup.png` (tutup utuh) dan `cetakan-produksi.png` benar (dicek pengguna)
+- [ ] Semua ukuran bentuk ada di data produk; mug tidak berubah
+- [ ] Mirip `tumbler-sakura.jpg` (dicek pengguna)
 
 ---
 
