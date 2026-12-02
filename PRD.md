@@ -113,11 +113,11 @@ Rasio kanvas 2D harus sama dengan rasio area cetak di permukaan gelas, yaitu pan
 | Produk | Radius | Tinggi | Sudut cetak | Rasio lebar : tinggi | Kanvas (px) |
 | --- | --- | --- | --- | --- | --- |
 | Tumbler Sakura 500ml | 0,55 | 3 | 360 derajat | 1,15 : 1 | 2200 x 1910 |
-| Mug Keramik Standar | 0,75 | 2 | 270 derajat | 1,77 : 1 | 2000 x 1132 |
+| Mug Keramik Standar | 0,8 | 2 | 270 derajat | 1,89 : 1 | 2000 x 1061 |
 
 `Tinggi` adalah tinggi **area cetak** (dinding lurus gelas). Bagian di luar area cetak (bibir dan pembulatan bawah mug, tutup tumbler) diatur lewat field `shape` dan tidak masuk rumus.
 
-Kedua produk di atas adalah **produk demo**. Sejak Fase 3D bagian 1 (Langkah 23-24), radius dan tinggi demo diambil dari proporsi foto katalog `public/images/{id}.jpg` (mug tinggi : diameter ≈ 1,3 : 1, badan tumbler ≈ 2,8 : 1); nilai sebelumnya: tumbler 1 / 3 (2200 x 1050), mug 1,2 / 2 (2000 x 707). Nilai pertama dihitung dari geometri v5.5 (v5.5 memakai 2200 x 2000 dan 2000 x 950). Produk asli nanti ditambahkan sebagai entri baru dengan ukuran aslinya di branch tersendiri; kode 3D tidak perlu diubah. Sebelum produksi, ukur gelas asli dan sesuaikan radius, tinggi, dan area cetak dengan ukuran sebenarnya, lalu hitung ulang kanvas dengan rumus yang sama. Resolusi cetak sublimasi sebaiknya sekitar 300 DPI dari ukuran fisik area cetak.
+Kedua produk di atas adalah **produk demo**. Sejak Fase 3D bagian 1 (Langkah 23-24), radius dan tinggi demo diambil dari proporsi foto katalog `public/images/{id}.jpg` (mug tinggi total termasuk bibir dan pembulatan bawah : diameter ≈ 1,3 : 1, badan tumbler ≈ 2,8 : 1); nilai sebelumnya: tumbler 1 / 3 (2200 x 1050), mug 1,2 / 2 (2000 x 707). Nilai pertama dihitung dari geometri v5.5 (v5.5 memakai 2200 x 2000 dan 2000 x 950). Produk asli nanti ditambahkan sebagai entri baru dengan ukuran aslinya di branch tersendiri; kode 3D tidak perlu diubah. Sebelum produksi, ukur gelas asli dan sesuaikan radius, tinggi, dan area cetak dengan ukuran sebenarnya, lalu hitung ulang kanvas dengan rumus yang sama. Resolusi cetak sublimasi sebaiknya sekitar 300 DPI dari ukuran fisik area cetak.
 
 **Contoh `src/constants/products.ts`**
 
@@ -144,31 +144,38 @@ export const PRODUCT_LIST = {
     id: 'mug-keramik',
     name: 'Mug Keramik Standar',
     price: 45000,            // contoh; isi harga asli UMKM
-    radius: 0.75,
+    radius: 0.8,
     height: 2,               // tinggi area cetak = dinding lurus
     hasHandle: true,         // gagang huruf C (Langkah 23)
     printArcDeg: 270,        // celah 90 derajat untuk gagang
     canvasWidth: 2000,
-    canvasHeight: 1132,      // = 2000 x 2 / (0.75 x 1.5π)
+    canvasHeight: 1061,      // = 2000 x 2 / (0.8 x 1.5π)
     shape: {                 // bentuk di luar area cetak (Langkah 23)
       kind: 'mug',
       wallThickness: 0.06,   // tebal dinding; bagian atas terbuka
+      baseThickness: 0.12,   // tebal dasar (lantai bagian dalam)
       rimRound: 0.03,        // pembulatan bibir atas
-      baseRound: 0.04,       // pembulatan tepi bawah
-      handle: { width: 0.5, height: 1.1, thickness: 0.13 },
+      baseRound: 0.05,       // pembulatan tepi bawah (di bawah area cetak)
+      roughness: 0.85,       // bahan matte (0,6 masih tampak silau)
+      handle: {              // gagang huruf C, menghadap tengah celah
+        reach: 0.75,         // jarak terjauh dari dinding luar
+        height: 1.25,        // tinggi lengkung (sumbu tabung)
+        tubeRadius: 0.1,     // jari-jari penampang
+        centerY: 0.15,       // tengah gagang dari tengah area cetak
+      },
     },
   },
 } as const;
 ```
 
-Nilai `shape` di atas adalah nilai awal untuk produk demo; disetel saat implementasi sampai mirip foto katalog, lalu nilai akhirnya dicatat di `PROGRESS.md`. Nama field boleh disesuaikan saat implementasi asal tetap di data produk.
+Nilai `shape` di atas adalah nilai awal untuk produk demo; disetel saat implementasi sampai mirip foto katalog, lalu nilai akhirnya dicatat di `PROGRESS.md`. Nama field boleh disesuaikan saat implementasi asal tetap di data produk (Langkah 23: `width`/`thickness` gagang diperjelas menjadi `reach`/`tubeRadius`/`centerY`, ditambah `baseThickness` dan `roughness`). Produk tanpa `shape` tampil sebagai silinder polos (bentuk lama).
 
 **Cara membangun geometri**
 
 - Sejak Fase 3D bagian 1 (Langkah 22-24), bentuk dibangun dari data produk (`radius`, `height`, `shape`), bukan angka yang tertanam di kode 3D:
-  - **Mug:** badan dari profil putar (`LatheGeometry`): dinding luar lurus setinggi area cetak, tepi bawah membulat, bibir atas membulat, dinding dalam, dan dasar dalam. Bagian atas terbuka, dalamnya putih. Gagang huruf C tebal (tabung lengkung atau torus sebagian yang diregangkan vertikal), kedua ujungnya masuk ke dinding di tengah celah area cetak.
+  - **Mug:** badan dari profil putar (`LatheGeometry`): dinding luar lurus setinggi area cetak, tepi bawah membulat, bibir atas membulat, dinding dalam, dan dasar dalam. Bagian atas terbuka, dalamnya putih yang makin gelap ke arah dasar (kesan rongga lewat warna per titik, bukan bayangan sungguhan, jadi sama dari semua sudut). Gagang huruf D tebal (tabung sepanjang setengah superelips: sisi luar hampir tegak, sudut membulat; setengah elips biasa tampak kurus), kedua ujungnya masuk ke dinding di tengah celah area cetak.
   - **Tumbler:** badan silinder setinggi area cetak, cincin hitam tipis di atasnya, lalu tutup putih; di atas tutup ada lingkaran gelap yang dikelilingi bibir putih.
-  - Bahan putih matte (tidak mengilap) seperti foto katalog. Warna di `SCENE_THEME`.
+  - Bahan putih matte (tidak mengilap) seperti foto katalog: kekasaran tinggi dari `shape.roughness` dan pantulan panel studio dikurangi pada gelas ber-`shape`, supaya tidak ada bercak silau saat diputar. Warna di `SCENE_THEME`.
   - Gelas berdiri di atas meja krem pasir polos (piringan mendatar di bawah dasar gelas, warnanya cukup tua agar gelas putih kontras) yang tepinya memudar ke latar wadah, tanpa garis tepi kaku. Dua bayangan: bayangan jatuh dari lampu utama (peta bayangan three.js, tepi lembut) dan bayangan kontak tipis di titik sentuh (`ContactShadows` dari drei). Tanpa `scene.background`, jadi di sekitar meja tetap latar wadah dan latar gambar preview tetap transparan.
 - Badan gelas (sebelum Fase 3D bagian 1): satu silinder penuh berwarna polos (putih atau warna produk).
 - Area cetak: silinder kedua yang terbuka di atas dan bawah (`openEnded`), radiusnya sedikit lebih besar (misalnya radius x 1,002) agar tidak bertumpuk dengan badan. Nilai `thetaLength` diisi `printArcDeg` dalam radian, dan teksturnya berasal dari kanvas Fabric.
@@ -557,7 +564,7 @@ Nilai di bawah adalah titik awal yang boleh diubah. Ganti dengan data asli UMKM 
 | Nomor WhatsApp admin | `62812xxxxxxx` di `NEXT_PUBLIC_ADMIN_WA_NUMBER` | Format internasional, tanpa `+` dan tanpa 0 di depan |
 | Harga tumbler dan mug | 85.000 dan 45.000 | Contoh; ganti dengan harga asli |
 | Posisi kamera 3D | `[0, 1, 6]` dengan fov 45 | Atur sampai gelas terlihat utuh |
-| Gagang mug | `torusGeometry` dengan argumen `[0.5, 0.12, 16, 32, Math.PI]` | Nilai awal; atur posisi dan rotasi sampai menempel di celah, lalu periksa dengan mata. Sejak Langkah 23: gagang huruf C dari `shape.handle` di data produk (bagian 4) |
+| Gagang mug | Sampai Langkah 22: `torusGeometry` `[0.5, 0.12, 16, 32, Math.PI]`. Sejak Langkah 23: `TubeGeometry` sepanjang setengah superelips (huruf D) dari `shape.handle` | Nilai awal; atur posisi dan rotasi sampai menempel di celah, lalu periksa dengan mata. Sejak Langkah 23: gagang huruf C dari `shape.handle` di data produk (bagian 4) |
 | Bentuk gelas demo | Nilai `shape` di contoh `products.ts` (bagian 4) | Nilai awal Langkah 23-24; setel sampai mirip foto katalog |
 | `thetaStart` area cetak mug | 135 derajat (dalam radian) | Nilai awal; pastikan celah menghadap gagang |
 | Lebar kanvas saat ditampilkan | Sekitar 600 px lewat zoom | Ekspor tetap memakai resolusi penuh |

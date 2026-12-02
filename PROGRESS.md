@@ -17,11 +17,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
-| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Langkah 22 dikerjakan, menunggu cek pengguna (branch `feat/model-3d`) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Langkah 22 selesai; Langkah 23 dikerjakan, menunggu cek pengguna (branch `feat/model-3d`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 22 (bidang dan bayangan) di branch `feat/model-3d`, lalu Langkah 23 (mug) dan 24 (tumbler). Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: cek pengguna Langkah 23 (mug), lalu Langkah 24 (tumbler) di branch `feat/model-3d`. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -481,13 +481,15 @@ Keputusan pengguna (2026-12-02): model 3D dikerjakan sebelum teks + font. Mug da
 Perkiraan proporsi dari foto (agen): mug tinggi : diameter ≈ 1,3 : 1 (sebelumnya 0,83 : 1); badan tumbler ≈ 2,8 : 1 (sebelumnya 1,5 : 1), tutup ±1/6 tinggi total. Akibatnya kanvas demo berubah: tumbler 2200 x 1050 → 2200 x 1910, mug 2000 x 707 → 2000 x 1132 (rumus sama, PRD bagian 4).
 
 ### Langkah 22: Meja dan bayangan
-- [ ] Kedua gelas tampak berdiri natural di atas meja krem pasir dan jelas kontras dengan meja, tidak melayang; ada bayangan jatuh dan bayangan kontak (dicek pengguna)
-- [ ] Tepi meja memudar ke latar tanpa garis kaku; gelas tetap putih; tidak ada kedip atau garis-garis di meja saat diputar (dicek pengguna)
+- [x] Kedua gelas tampak berdiri natural di atas meja krem pasir dan jelas kontras dengan meja, tidak melayang; ada bayangan jatuh dan bayangan kontak (dicek pengguna)
+- [x] Tepi meja memudar ke latar tanpa garis kaku; gelas tetap putih; tidak ada kedip atau garis-garis di meja saat diputar (dicek pengguna)
 - [x] Tanpa `scene.background`; kamera tidak bisa turun ke bawah meja
-- [ ] Saat diputar, bayangan di layar tetap ke kanan-belakang (lampu ikut kamera) (dicek pengguna)
-- [ ] Meja dan bayangan tampil di `preview-mockup.png` dengan arah bayangan sama di keempat sudut, latar kotak di sekitarnya tetap `line-strong` (dicek pengguna)
-- [ ] Scene tetap `frameloop="demand"`; putaran 3D lancar di HP asli (dicek pengguna)
+- [x] Saat diputar, bayangan di layar tetap ke kanan-belakang (lampu ikut kamera) (dicek pengguna)
+- [x] Meja dan bayangan tampil di `preview-mockup.png` dengan arah bayangan sama di keempat sudut, latar kotak di sekitarnya tetap `line-strong` (dicek pengguna)
+- [x] Scene tetap `frameloop="demand"`; putaran 3D lancar di HP asli (dicek pengguna)
 - [x] `tsc`, lint, build lolos
+
+Hasil cek pengguna: sebelum commit di `npm run dev` (meja, warna, arah bayangan saat diputar) sesuai; setelah push, di URL preview Vercel di HP asli: sesuai. Langkah 22 selesai (commit `ad385aa`).
 
 Catatan:
 - Versi pertama (belum di-commit) hanya `ContactShadows` tipis tanpa lantai. Pengguna mengecek: bayangan terlalu sedikit, ingin gelas tampak terletak di atas meja yang natural. Keputusan pengguna: meja krem polos gaya studio foto produk, dan meja ikut tampil di preview 4 sudut. PRD bagian 4 dan 8 (Langkah 22 + DoD) serta DESIGN.md bagian 1 diperbarui ("tanpa lantai yang terlihat" diganti meja).
@@ -504,13 +506,36 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; `next start`: kedua editor HTTP 200.
 
 ### Langkah 23: Mug seperti foto
-- [ ] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
+- [x] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
 - [ ] Atas terbuka dengan dinding dalam putih; bibir dan tepi bawah membulat; bahan matte (dicek pengguna)
 - [ ] Gagang huruf C menempel tanpa celah di tengah celah area cetak (dicek pengguna)
 - [ ] `foto-kotak.png` tetap persegi di 3D; label posisi kanvas tetap benar (dicek pengguna)
 - [ ] `preview-mockup.png` dan `cetakan-produksi.png` benar (dicek pengguna)
-- [ ] Semua ukuran bentuk ada di data produk; tumbler tidak berubah
+- [x] Semua ukuran bentuk ada di data produk; tumbler tidak berubah
 - [ ] Mirip `mug-keramik.jpg` (dicek pengguna)
+
+Catatan:
+- `products.ts`: tipe baru `MugShape` dan `ProductShape` (sementara hanya mug), field `shape` opsional di `Product` (tanpa shape = silinder polos bentuk lama, jadi tumbler tidak berubah; wajib di Langkah 24). Mug demo: radius 1,2 → 0,75, tinggi 2 tetap; kanvas 2000 x 707 → 2000 x 1132 (rumus sama). Nilai `shape` awal dari foto: `wallThickness` 0,06, `baseThickness` 0,12, `rimRound` 0,03, `baseRound` 0,05, `roughness` 0,6; gagang `reach` 0,62, `height` 1,1, `tubeRadius` 0,08, `centerY` 0,15 (dibaca dari foto: puncak gagang sedikit di bawah bibir, dasar gagang ±1/4 tinggi dari bawah). Nama field PRD (`width`/`thickness`) diperjelas; PRD bagian 4 dan 14 diperbarui.
+- `Viewer3D.tsx`:
+  - `createMugProfile`: profil setengah potongan untuk `LatheGeometry` (dasar luar → tepi bawah membulat → dinding luar lurus = area cetak y ±height/2 → bibir membulat luar dan dalam → dinding dalam → sudut dalam membulat → lantai dalam). Titik berimpit dilewati (panjang nol merusak normal). Pembulatan bawah ada DI BAWAH area cetak, jadi titik terendah mug `-height/2 - baseRound` (`getBottomY`); meja dan bayangan kontak memakai titik ini.
+  - `createHandleCurve`: `CatmullRomCurve3` setengah elips dari atas ke bawah di bidang z = 0 menghadap +X (tengah celah, `thetaStart` 135° tidak berubah); kedua ujung masuk ke tengah tebal dinding, jadi sambungan tertutup tanpa celah. `reach` diukur sampai sisi luar tabung.
+  - Komponen `MugModel` (`<latheGeometry>` + `<tubeGeometry>` lewat JSX, jadi R3F yang dispose). Badan dan gagang `castShadow`, tidak `receiveShadow`. Kekasaran bahan dari `shape.roughness` untuk badan, gagang, dan area cetak (`PrintArea` mendapat prop `roughness`); tanpa shape tetap 0,35 (`DEFAULT_ROUGHNESS`). Torus lama (`HANDLE_ARGS`, `HANDLE_ROTATION`) dihapus; gagang hanya ada pada bentuk mug.
+  - Fungsi geometri diapit penanda `geometri-mug:mulai/selesai` supaya bisa diuji di Node (diterjemahkan dengan paket `typescript` yang sudah ada).
+- `EditorWorkspace.tsx`: hanya meneruskan `shape={product.shape}`.
+- Area cetak, rumus kanvas, ekspor, label posisi, upload, WhatsApp tidak diubah. Tanpa paket baru.
+- Diuji agen (versi pertama): `tsc`, lint, build lolos; uji Node dengan three.js asli 18/18 lulus (kanvas mug 1132; tumbler tetap 1050 tanpa shape; titik terendah = `getBottomY`; bibir = h/2 + rimRound; dinding luar lurus tepat y ±1 = area cetak; semua segitiga dinding luar menghadap keluar, dinding dalam ke rongga, dasar luar ke bawah, lantai dalam dan bibir ke atas; tanpa normal NaN; kedua ujung gagang di dalam tebal dinding; jangkauan gagang = R + reach; gagang di antara bibir dan dasar dan tidak menembus rongga); `next start`: katalog dan kedua editor HTTP 200, `/editor/xyz` tetap "Produk tidak ditemukan.".
+- Revisi setelah cek pengguna (versi pertama belum di-commit). Temuan: (1) mug sedikit terlalu panjang; (2) silau di semua sisi saat diputar; (3) rongga dalam juga silau dan bayangannya hampir tidak terlihat. Penyebab: (1) tinggi total 2 + 0,05 + 0,03 = 2,08 dibagi diameter 1,5 = 1,39, padahal foto ±1,30 (bibir dan pembulatan bawah lupa dihitung); (2) lampu ikut kamera sehingga pantulan lampu selalu di sisi yang menghadap pelanggan, pantulan panel studio (`Environment`) terlalu kuat untuk bahan matte, dan cahaya terang tanpa tone mapping membuat bagian yang terkena pantulan mentok putih; (3) badan tidak `receiveShadow` (sengaja, cegah belang) dan ambient menerangi rongga sama kuat dengan luar. Perbaikan (disetujui pengguna):
+  - `products.ts` mug: `radius` 0,75 → 0,8 (tinggi total : diameter = 2,08 / 1,6 = 1,30; kanvas 2000 x 1132 → 2000 x 1061), `roughness` 0,6 → 0,85, gagang `reach` 0,62 → 0,68 (±0,43 x diameter seperti foto).
+  - `Viewer3D.tsx`: `MATTE_ENV_INTENSITY = 0,5` sebagai `envMapIntensity` badan, gagang, dan area cetak untuk gelas ber-`shape` (`PrintArea` mendapat prop `envMapIntensity`); tanpa shape tetap 1 (tumbler tidak berubah).
+  - Kesan rongga: `createMugProfile` kini mengembalikan `{ points, innerStart }`; fungsi baru `createMugBodyGeometry` membuat `LatheGeometry` dengan atribut warna per titik (luar dan bibir 1; dalam menurun dari 1 di tepi atas dinding dalam ke `INNER_SHADE_MIN` 0,45 linear, ±70% terang di layar, di lantai dalam, pangkat `INNER_SHADE_POWER` 0,8). Susunan titik Lathe: indeks = irisan x jumlahProfil + j. Material badan `vertexColors`; warna tetap putih dikalikan warna titik, jadi sama dari semua sudut. `MugModel` membuat geometri badan dengan `useMemo` dan `dispose` saat berganti; badan tetap tidak `receiveShadow`.
+  - `AMBIENT_INTENSITY` belum diubah. Jika gelas tampak sedikit abu-abu setelah pantulan dikurangi, naikkan sedikit (misalnya 2 → 2,3); ambient tidak membuat kilap.
+  - PRD bagian 4 (tabel, contoh data, kalimat mug dan bahan) dan DESIGN.md bagian 1 diperbarui.
+  - Diuji agen: `tsc`, lint, build lolos; uji Node dengan three.js asli 25/25 lulus (tambahan: kanvas mug 1061; tinggi total : diameter = 1,300; warna titik luar dan bibir 1; rongga makin gelap ke dasar dan lantai dalam = 0,45; warna sama di semua irisan; semua uji arah permukaan dan gagang tetap lulus); `next start`: katalog dan kedua editor HTTP 200.
+- Revisi kedua setelah cek pengguna: gagang tampak terlalu kecil dan tidak seimbang. Penyebab: (1) lengkung setengah elips biasa menyempit di atas dan bawah sehingga lubang tampak kecil dan gagang kurus, sedangkan di foto gagang berbentuk huruf D (sisi luar hampir tegak, sudut membulat); (2) badan dilebarkan (radius 0,8) tetapi tebal dan tinggi gagang tidak ikut naik. Perbaikan (disetujui pengguna):
+  - `Viewer3D.tsx`, `createHandleCurve`: setengah superelips `x = R + a·sgn(cos θ)·|cos θ|^(2/n)`, `y = c + b·sgn(sin θ)·|sin θ|^(2/n)` dengan `HANDLE_SQUARENESS` n = 3 (2 = elips biasa); fungsi bantu `signedPow`. Jangkauan terjauh dan titik ujung di dinding tetap; `HANDLE_STEPS` 24 → 48 agar sudut D halus.
+  - `products.ts` gagang: `reach` 0,68 → 0,75, `height` 1,1 → 1,25, `tubeRadius` 0,08 → 0,1, `centerY` tetap 0,15. Puncak luar gagang 0,875 (bibir 1), dasar luar -0,575.
+  - PRD bagian 4 (contoh data, kalimat gagang huruf D) dan bagian 14 (baris gagang) diperbarui.
+  - Diuji agen: `tsc`, lint, build lolos; uji Node 27/27 lulus (tambahan: di 70% tinggi setengah gagang, sumbu gagang 0,568 dari dinding > elips biasa 0,464; puncak gagang cukup di bawah bibir; kedua ujung tetap di dalam tebal dinding 0,74..0,8 dan tidak menembus rongga); `next start`: katalog dan kedua editor HTTP 200.
 
 ### Langkah 24: Tumbler seperti foto
 - [ ] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
