@@ -240,7 +240,9 @@ HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
    └────────────────────────────────────────┘
 ```
 
-- Panel kecil di bawah tombol Posisi (jarak 8 px), lebar 360 px dan rata kanan dengan tombol di desktop; di HP selebar kartu Desain, tepat di bawah toolbar, menutupi bagian atas kanvas.
+- Desktop: panel melayang di bawah tombol Posisi (jarak 8 px), lebar 360 px, rata kanan dengan tombol.
+- HP: panel **tidak melayang**. Ia tampil dalam alur halaman tepat di bawah wadah kanvas (di antara kanvas dan keterangan area cetak), selebar kartu Desain, sehingga kanvas tidak tertutup dan tidak bergeser; kartu di bawahnya ikut turun selama menu terbuka. Alasan: tinggi menu ±158 px, lebih tinggi dari kanvas di 360 px (tumbler ±155 px, mug ±115 px), jadi versi melayang menutupi hampir seluruh kanvas.
+- Menu dirender di satu tempat saja sesuai lebar layar (media query `min-width: 1024px`), bukan dua salinan yang disembunyikan CSS.
 - Kartu `bg-surface border border-line rounded-xl`, bayangan sama gaya dengan drawer (`shadow-[0_8px_24px_-12px_var(--color-brand)]`), padding 8 px, `z-20`. Grid 2 kolom x 3 baris (kolom kiri: perataan horizontal; kolom kanan: vertikal), jarak 4 px, sama di desktop dan HP agar label muat di 360 px. Tiap item tombol 44 px tinggi: ikon 20 px + label (Inter 500 13 px, `foreground`), rata kiri, `rounded-lg`, hover `bg-soft`. Label selalu tampil (di HP tidak ada tooltip).
 - Menu tetap terbuka setelah item dipilih (supaya rata horizontal dan vertikal bisa dipakai berurutan). Tertutup lewat tombol Posisi lagi, klik/ketuk di luar menu, Esc, atau saat seleksi hilang. Saat dibuka fokus masuk ke item pertama; saat ditutup dengan Esc fokus kembali ke tombol Posisi.
 - Perataan memakai kotak pembatas foto setelah diputar, terhadap area cetak penuh (`canvasWidth` x `canvasHeight`). Catatan untuk mug: tepi kiri dan kanan area cetak bertemu di gagang.

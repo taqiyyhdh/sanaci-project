@@ -6,6 +6,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -97,6 +98,25 @@ function ToolButton({
   );
 }
 
+// Layar >= 1024 px (breakpoint lg Tailwind). Dipakai untuk menaruh menu
+// Posisi di SATU tempat saja: di bawah tombol (desktop) atau di bawah
+// kanvas (HP), agar fokus dan listener menu tidak terpasang dua kali.
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(DESKTOP_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false, // server: Canvas2D hanya dirender di browser (ssr: false)
+  );
+}
+
 export default function Canvas2D({
   width,
   height,
@@ -130,6 +150,7 @@ export default function Canvas2D({
   const isPositionMenuOpen = isPositionOpen && hasSelection;
   const positionButtonRef = useRef<HTMLButtonElement>(null);
   const positionMenuId = useId();
+  const isDesktop = useIsDesktop();
 
   const closePositionMenu = useCallback((returnFocus: boolean) => {
     setIsPositionOpen(false);
@@ -156,12 +177,11 @@ export default function Canvas2D({
           Desain
         </h2>
 
-        {/* Toolbar ikon: HP grid 5 kolom (dua baris), desktop satu baris.
-            relative: di HP menu Posisi selebar toolbar (DESIGN.md 5.5). */}
+        {/* Toolbar ikon: HP grid 5 kolom (dua baris), desktop satu baris */}
         <div
           role="toolbar"
           aria-label="Alat kanvas"
-          className="relative grid w-full grid-cols-5 gap-2 lg:flex lg:w-auto"
+          className="grid w-full grid-cols-5 gap-2 lg:flex lg:w-auto"
         >
           <ToolButton label="Undo" onClick={() => void undo()} disabled={!canUndo}>
             <UndoIcon />
@@ -185,10 +205,9 @@ export default function Canvas2D({
             <FitIcon />
           </ToolButton>
 
-          {/* Posisi + menunya. Di desktop pembungkus ini relative sehingga
-              menu rata kanan dengan tombol; di HP tidak, sehingga menu
-              mengikuti toolbar (selebar kartu). */}
-          <div className="grid lg:relative">
+          {/* Posisi. Di desktop menunya muncul di bawah tombol, rata kanan
+              (DESIGN.md 5.5); di HP menu ada di bawah kanvas (lihat bawah). */}
+          <div className="relative grid">
             <ToolButton
               label="Posisi"
               onClick={() => setIsPositionOpen((open) => !open)}
@@ -199,13 +218,13 @@ export default function Canvas2D({
             >
               <PositionIcon />
             </ToolButton>
-            {isPositionMenuOpen && (
+            {isPositionMenuOpen && isDesktop && (
               <PositionMenu
                 id={positionMenuId}
                 onAlign={align}
                 onClose={closePositionMenu}
                 buttonRef={positionButtonRef}
-                className="absolute inset-x-0 top-full mt-2 lg:left-auto lg:w-[360px]"
+                className="absolute top-full right-0 mt-2 w-[360px]"
               />
             )}
           </div>
@@ -237,6 +256,17 @@ export default function Canvas2D({
           </div>
         )}
       </div>
+
+      {/* Menu Posisi versi HP: di bawah kanvas, tidak menimpa apa pun,
+          supaya hasil perataan langsung terlihat (DESIGN.md 5.5) */}
+      {isPositionMenuOpen && !isDesktop && (
+        <PositionMenu
+          id={positionMenuId}
+          onAlign={align}
+          onClose={closePositionMenu}
+          buttonRef={positionButtonRef}
+        />
+      )}
 
       <p className="text-[13px] text-muted">
         <span className="hidden lg:inline">
