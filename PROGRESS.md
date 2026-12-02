@@ -17,11 +17,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
-| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Langkah 22-23 selesai; Langkah 24 dikerjakan, menunggu cek pengguna (branch `feat/model-3d`) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (branch `feat/model-3d`, belum di-merge) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: cek pengguna Langkah 24 (tumbler), lalu merge `feat/model-3d` ke `main` oleh pengguna. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: push lalu merge `feat/model-3d` ke `main` oleh pengguna. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -541,12 +541,14 @@ Catatan:
 
 ### Langkah 24: Tumbler seperti foto
 - [x] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
-- [ ] Cincin hitam tipis, tutup putih dengan lingkaran gelap di atasnya; bahan matte (dicek pengguna)
-- [ ] Area cetak hanya badan; `foto-kotak.png` tetap persegi di 3D (dicek pengguna)
-- [ ] Sambungan tepi 360 derajat dan label posisi tetap benar (dicek pengguna)
-- [ ] `preview-mockup.png` (tutup utuh) dan `cetakan-produksi.png` benar (dicek pengguna)
+- [x] Cincin hitam tipis, tutup putih dengan lingkaran gelap di atasnya; bahan matte (dicek pengguna)
+- [x] Area cetak hanya badan; `foto-kotak.png` tetap persegi di 3D (dicek pengguna)
+- [x] Sambungan tepi 360 derajat dan label posisi tetap benar (dicek pengguna)
+- [x] `preview-mockup.png` (tutup utuh) dan `cetakan-produksi.png` benar (dicek pengguna)
 - [x] Semua ukuran bentuk ada di data produk; mug tidak berubah
-- [ ] Mirip `tumbler-sakura.jpg` (dicek pengguna)
+- [x] Mirip `tumbler-sakura.jpg` (dicek pengguna)
+
+Hasil cek pengguna: sebelum commit di `npm run dev` (bentuk, kanvas hampir persegi) sesuai; setelah push, di URL preview Vercel di HP asli: sesuai. Langkah 24 selesai (commit `f13e8d3`).
 
 Catatan:
 - Ukuran dari foto `tumbler-sakura.jpg` (badan 193 px lebar x ±538 px tinggi, tutup ±83 px, cincin ±10 px, lingkaran gelap ±85% lebar tutup): radius 1 → 0,55, tinggi area cetak tetap 3; kanvas 2200 x 1050 → 2200 x 1910 (rumus sama).
