@@ -18,6 +18,16 @@ export const CANVAS_THEME = {
 export const SCENE_THEME = {
   body: "#ffffff", // badan gelas
   handle: "#ffffff", // gagang mug, sama dengan badan
+  lid: "#ffffff", // tutup tumbler, sama dengan badan
+  lidRing: "#1A1A1A", // cincin gelap antara badan dan tutup tumbler
+  lidTop: "#2B2B2B", // lingkaran gelap di atas tutup tumbler
+  // Bayangan di bidang (Langkah 22, DESIGN.md bagian 1); kepekatannya
+  // diatur lewat opasitas di Viewer3D, bukan lewat warna
+  shadow: "#000000",
+  // Meja krem pasir tempat gelas berdiri (Langkah 22). Sengaja lebih tua
+  // dari krem muda (semula #EDE8D8): cahaya scene membuat meja tampak lebih
+  // terang, dan krem muda hampir menyatu dengan gelas putih
+  table: "#D6C8AA",
 } as const;
 
 // Ilustrasi tumbler + mug di hero katalog (HeroArt.tsx, dari design/hero-produk.svg).

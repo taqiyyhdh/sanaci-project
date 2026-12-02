@@ -235,6 +235,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
                 height={product.height}
                 hasHandle={product.hasHandle}
                 printArcDeg={product.printArcDeg}
+                shape={product.shape}
                 textureBridge={textureBridge}
                 productName={product.name}
                 onReady={handleViewerReady}
