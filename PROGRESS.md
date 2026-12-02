@@ -16,11 +16,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
-| Studio bagian 1. Pelengkap editor | 18-21 | Belum dimulai (dokumen siap, branch `feat/studio`) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18: desktop sesuai, menunggu uji HP di URL preview (branch `feat/studio`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 18 (toolbar ikon, Duplikat, Cermin) di branch `feat/studio`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push `feat/studio` dan mengecek Langkah 18 di HP lewat URL preview Vercel (toolbar 360 px, dua jari), lalu Langkah 19 (isi, pas, posisi) di branch `feat/studio`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -336,13 +336,20 @@ Acuan: PRD bagian 8 (Langkah 18-21 dan DoD) dan `design/DESIGN.md` bagian 5.4-5.
 Keputusan pengguna (2026-12-02): pelengkap editor dikerjakan sebelum teks + font; toolbar ikon saja dengan keterangan saat hover di desktop, termasuk tombol lama; HP dua baris ikon. Ditunda: hapus warna putih, atur warna foto, crop, bentuk foto, transparansi, warna latar desain (aturan latar cetak putih tetap), peringatan resolusi (ke fase produk), remove background.
 
 ### Langkah 18: Toolbar ikon, Duplikat, Cermin
-- [ ] Semua tombol toolbar berupa ikon dengan urutan DESIGN.md 5.4
-- [ ] Keterangan muncul saat hover dan fokus keyboard di desktop (dicek pengguna)
-- [ ] Setiap tombol punya `aria-label` sesuai PRD bagian 7 dan target sentuh minimal 44 px
+- [x] Semua tombol toolbar berupa ikon dengan urutan DESIGN.md 5.4 (Langkah 18: Undo, Bawa ke depan, Kirim ke belakang, Duplikat, Cermin, Hapus)
+- [x] Keterangan muncul saat hover dan fokus keyboard di desktop (dicek pengguna)
+- [x] Setiap tombol punya `aria-label` sesuai PRD bagian 7 dan target sentuh minimal 44 px
 - [ ] Toolbar dua baris 5 kolom di 360 px dan tidak keluar dari kartu (dicek pengguna)
-- [ ] Duplikat dan Cermin bekerja, masing-masing satu langkah undo, dan terlihat di 3D (dicek pengguna)
-- [ ] Tombol yang butuh seleksi nonaktif tanpa seleksi
-- [ ] Fungsi lama (undo, urutan, hapus, dua jari) tetap berjalan (dicek pengguna)
+- [x] Duplikat dan Cermin bekerja, masing-masing satu langkah undo, dan terlihat di 3D (dicek pengguna)
+- [x] Tombol yang butuh seleksi nonaktif tanpa seleksi
+- [ ] Fungsi lama (undo, urutan, hapus, dua jari) tetap berjalan (dicek pengguna; desktop sesuai, dua jari menunggu uji HP)
+
+Catatan:
+- File baru `src/components/editor/ToolbarIcons.tsx` (disetujui lewat DESIGN.md bagian 7): `UndoIcon`, `BringFrontIcon`, `SendBackIcon`, `DuplicateIcon`, `FlipIcon`, `DeleteIcon`; pembungkus `Icon` (20 px, viewBox 24, stroke `currentColor` 1,75, `aria-hidden`). Ikon Cermin: segitiga kiri bergaris, kanan terisi, garis tengah putus-putus.
+- `useFabric.ts`: fungsi baru `duplicate()` dan `flipHorizontal()`; fungsi lama tidak diubah. `duplicate` memakai `obj.clone()` (Promise di Fabric 7), geser `DUPLICATE_OFFSET` = 3% lebar kanvas produk ke kanan-bawah, `styleObject` dipasang lagi, `canvas.add` (paling depan), langsung terpilih, satu `saveHistory()`. `isDuplicatingRef` mencegah salinan ganda saat diklik beruntun. `flipHorizontal` membalik `flipX` (tersimpan di JSON undo).
+- `Canvas2D.tsx`: komponen lokal `ToolButton` (aria-label + keterangan `bg-brand` 12 px di bawah tombol, `hidden lg:block`, tampil lewat `group-hover`/`group-focus-visible`). Toolbar `grid-cols-5` di HP, `lg:flex` di desktop; tombol `h-11`, `lg:w-11`. Saat nonaktif yang dipudarkan hanya ikonnya (`group-disabled:opacity-50`), bukan seluruh tombol, supaya keterangan tetap terbaca saat hover (DESIGN.md 5.4: keterangan tombol nonaktif tetap muncul). `Canvas2DApi` tidak berubah.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di komponen; enam label ada di bundle browser; `next start`: `/editor/tumbler-sakura` dan `/editor/mug-keramik` HTTP 200, `/editor/xyz` tetap "Produk tidak ditemukan.", log bersih. Toolbar tidak ada di HTML server karena `Canvas2D` dimuat `ssr: false`.
+- Pengguna mengecek di `npm run dev` (desktop): ikon, keterangan, Duplikat, Cermin, undo, dan fungsi lama sesuai. Tampilan 360 px dan gerakan dua jari belum diuji di HP asli; menunggu URL preview Vercel setelah push.
 
 ### Langkah 19: Isi, pas, dan posisi
 - [ ] "Isi area cetak" menutupi seluruh area cetak; "Pas di area cetak" utuh di dalamnya; di tengah, putaran 0, tanpa melar (dicek pengguna)

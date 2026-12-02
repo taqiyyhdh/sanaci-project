@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useFabric } from "@/hooks/useFabric";
 import type { TextureBridge } from "@/utils/textureBridge";
+import {
+  BringFrontIcon,
+  DeleteIcon,
+  DuplicateIcon,
+  FlipIcon,
+  SendBackIcon,
+  UndoIcon,
+} from "./ToolbarIcons";
 
 // Kanvas 2D Fabric.js (Langkah 6). Hanya berjalan di browser:
 // dimuat lewat dynamic(..., { ssr: false }) di EditorWorkspace.
@@ -23,11 +31,40 @@ type Canvas2DProps = {
   textureBridge: TextureBridge; // penyalur gambar kanvas ke 3D
 };
 
-// Gaya tombol toolbar (DESIGN.md bagian 5.2); "Hapus" bergaya galat
-const toolButtonBase =
-  "min-h-11 rounded-lg border bg-surface px-1 text-sm font-medium lg:px-3 disabled:cursor-not-allowed disabled:opacity-50";
-const toolButtonClass = `${toolButtonBase} border-line text-foreground enabled:hover:border-primary`;
-const deleteButtonClass = `${toolButtonBase} border-error-soft text-error enabled:hover:border-error`;
+// Tombol ikon toolbar (DESIGN.md bagian 5.4). Nama tombol ada di aria-label
+// (dibacakan pembaca layar) dan tampil sebagai keterangan saat hover atau
+// fokus keyboard, hanya di layar >= 1024 px. "Hapus" bergaya galat.
+type ToolButtonProps = {
+  label: string; // teks PRD bagian 7
+  onClick: () => void;
+  disabled: boolean;
+  danger?: boolean;
+  children: ReactNode; // ikon
+};
+
+function ToolButton({ label, onClick, disabled, danger, children }: ToolButtonProps) {
+  const color = danger
+    ? "border-error-soft text-error enabled:hover:border-error"
+    : "border-line text-foreground enabled:hover:border-primary";
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`group relative flex h-11 items-center justify-center rounded-lg border bg-surface disabled:cursor-not-allowed lg:w-11 ${color}`}
+    >
+      {/* opacity hanya pada ikon, supaya keterangan tetap jelas saat tombol nonaktif */}
+      <span className="group-disabled:opacity-50">{children}</span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-full left-1/2 z-10 mt-1.5 hidden -translate-x-1/2 rounded-md bg-brand px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:block"
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
 
 export default function Canvas2D({
   width,
@@ -43,6 +80,8 @@ export default function Canvas2D({
     remove,
     bringToFront,
     sendToBack,
+    duplicate,
+    flipHorizontal,
     undo,
     exportPrint,
     exportThumbnail,
@@ -71,46 +110,30 @@ export default function Canvas2D({
           Desain
         </h2>
 
-        {/* Toolbar: HP 4 tombol sama lebar dengan label pendek */}
+        {/* Toolbar ikon: HP grid 5 kolom (dua baris), desktop satu baris */}
         <div
           role="toolbar"
           aria-label="Alat kanvas"
-          className="grid w-full grid-cols-4 gap-2 lg:flex lg:w-auto lg:flex-wrap"
+          className="grid w-full grid-cols-5 gap-2 lg:flex lg:w-auto"
         >
-          <button
-            type="button"
-            onClick={() => void undo()}
-            disabled={!canUndo}
-            className={toolButtonClass}
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            onClick={bringToFront}
-            disabled={!hasSelection}
-            className={toolButtonClass}
-          >
-            <span className="lg:hidden">Depan</span>
-            <span className="hidden lg:inline">Bawa ke depan</span>
-          </button>
-          <button
-            type="button"
-            onClick={sendToBack}
-            disabled={!hasSelection}
-            className={toolButtonClass}
-          >
-            <span className="lg:hidden">Belakang</span>
-            <span className="hidden lg:inline">Kirim ke belakang</span>
-          </button>
-          <button
-            type="button"
-            onClick={remove}
-            disabled={!hasSelection}
-            className={deleteButtonClass}
-          >
-            Hapus
-          </button>
+          <ToolButton label="Undo" onClick={() => void undo()} disabled={!canUndo}>
+            <UndoIcon />
+          </ToolButton>
+          <ToolButton label="Bawa ke depan" onClick={bringToFront} disabled={!hasSelection}>
+            <BringFrontIcon />
+          </ToolButton>
+          <ToolButton label="Kirim ke belakang" onClick={sendToBack} disabled={!hasSelection}>
+            <SendBackIcon />
+          </ToolButton>
+          <ToolButton label="Duplikat" onClick={() => void duplicate()} disabled={!hasSelection}>
+            <DuplicateIcon />
+          </ToolButton>
+          <ToolButton label="Cermin" onClick={flipHorizontal} disabled={!hasSelection}>
+            <FlipIcon />
+          </ToolButton>
+          <ToolButton label="Hapus" onClick={remove} disabled={!hasSelection} danger>
+            <DeleteIcon />
+          </ToolButton>
         </div>
       </div>
 

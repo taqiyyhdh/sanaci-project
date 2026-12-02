@@ -20,6 +20,7 @@ import type { CleanRender } from "@/utils/textureBridge";
 const MAX_UNDO = 20; // undo hingga 20 perubahan terakhir
 const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
 const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
+const DUPLICATE_OFFSET = 0.03; // salinan digeser 3% lebar kanvas ke kanan-bawah
 
 type UseFabricOptions = {
   width: number; // canvasWidth produk (px)
@@ -271,6 +272,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
   const canvasRef = useRef<Canvas | null>(null);
   const historyRef = useRef<string[]>([]); // snapshot JSON kanvas
   const isRestoringRef = useRef(false);
+  const isDuplicatingRef = useRef(false); // cegah salinan ganda saat klik beruntun
 
   const [hasSelection, setHasSelection] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
@@ -436,6 +438,43 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     saveHistory();
   }, [saveHistory]);
 
+  // Duplikat (Langkah 18): salinan objek terpilih, sedikit bergeser,
+  // di lapisan paling depan, lalu langsung terpilih.
+  const duplicate = useCallback(async () => {
+    const canvas = canvasRef.current;
+    const obj = canvas?.getActiveObject();
+    if (!canvas || !obj || isDuplicatingRef.current) return;
+
+    isDuplicatingRef.current = true;
+    try {
+      const copy = await obj.clone(); // async di Fabric 7
+      if (canvasRef.current !== canvas) return; // kanvas sudah dibuang
+      // Geser dalam koordinat ASLI produk (bukan piksel layar)
+      const offset = width * DUPLICATE_OFFSET;
+      copy.set({ left: obj.left + offset, top: obj.top + offset });
+      styleObject(copy); // gaya pegangan tidak ikut tersalin
+      canvas.add(copy); // add() menaruhnya paling depan
+      copy.setCoords();
+      canvas.setActiveObject(copy);
+      canvas.requestRenderAll();
+      saveHistory();
+    } finally {
+      isDuplicatingRef.current = false;
+    }
+  }, [width, saveHistory]);
+
+  // Cermin kiri-kanan (Langkah 18). Titik tengah, ukuran, dan putaran tetap;
+  // flipX ikut tersimpan di JSON, jadi undo otomatis benar.
+  const flipHorizontal = useCallback(() => {
+    const canvas = canvasRef.current;
+    const obj = canvas?.getActiveObject();
+    if (!canvas || !obj) return;
+    obj.set("flipX", !obj.flipX);
+    obj.setCoords();
+    canvas.requestRenderAll();
+    saveHistory();
+  }, [saveHistory]);
+
   const undo = useCallback(async () => {
     const canvas = canvasRef.current;
     const history = historyRef.current;
@@ -482,6 +521,8 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     remove,
     bringToFront,
     sendToBack,
+    duplicate,
+    flipHorizontal,
     undo,
     exportPrint,
     exportThumbnail,
