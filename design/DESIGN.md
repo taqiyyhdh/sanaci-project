@@ -74,7 +74,9 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
 - `SCENE_THEME` (gelas 3D, Fase 3D bagian 1, PRD Langkah 22-24). Nilai awal; disetel saat implementasi sampai mirip foto katalog, nilai akhir dicatat di `PROGRESS.md`:
   - Badan, gagang, bagian dalam mug, dan tutup tumbler putih `#ffffff`, bahan matte (kekasaran tinggi, tidak mengilap).
   - Cincin antara tutup dan badan tumbler hitam `#1A1A1A`; lingkaran di atas tutup abu gelap `#2B2B2B`.
-  - Bayangan di bidang hitam `#000000` dengan opasitas rendah dan tepi lembut; tidak ada lantai yang terlihat, latar tetap dari wadah (`line-strong`).
+  - Meja krem pasir polos `#D6C8AA` (semula `#EDE8D8`, hampir menyatu dengan gelas putih karena cahaya scene membuat meja tampak lebih terang; diganti atas permintaan pengguna agar gelas kontras), matte, pantulan studio pada meja dikurangi agar bayangan jatuh lebih pekat, tepinya memudar ke tembus pandang mulai ±35% radius, jadi di sekitarnya tetap latar wadah (`line-strong`) tanpa garis tepi kaku. Meja ikut tampil di gambar preview 4 sudut.
+  - Bayangan hitam `#000000`: bayangan jatuh dari lampu utama (tepi lembut) dan bayangan kontak tipis di titik sentuh; kepekatan diatur lewat opasitas.
+  - Lampu utama ikut putaran kiri-kanan kamera (efek meja putar): selalu di kiri-atas-depan mata pelanggan, jadi bayangan di layar selalu jatuh ke kanan-belakang seperti foto katalog, juga di keempat sudut gambar preview.
 - Latar kanvas cetak **tetap putih**; tidak mengikuti palet.
 - `PREVIEW_THEME` (gambar preview 4 sudut untuk admin, `preview-mockup.png`), bertema Sanaci:
   - Latar tiap kotak `#A9C4A0` (nilai `line-strong`), cukup gelap agar gelas putih kontras (`soft` terlalu terang).

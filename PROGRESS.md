@@ -17,7 +17,7 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
-| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Belum mulai (branch `feat/model-3d`; PRD sudah ditulis) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Langkah 22 dikerjakan, menunggu cek pengguna (branch `feat/model-3d`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
@@ -480,12 +480,28 @@ Keputusan pengguna (2026-12-02): model 3D dikerjakan sebelum teks + font. Mug da
 
 Perkiraan proporsi dari foto (agen): mug tinggi : diameter ≈ 1,3 : 1 (sebelumnya 0,83 : 1); badan tumbler ≈ 2,8 : 1 (sebelumnya 1,5 : 1), tutup ±1/6 tinggi total. Akibatnya kanvas demo berubah: tumbler 2200 x 1050 → 2200 x 1910, mug 2000 x 707 → 2000 x 1132 (rumus sama, PRD bagian 4).
 
-### Langkah 22: Bidang dan bayangan
-- [ ] Kedua gelas tampak berdiri di atas bidang dengan bayangan lembut, tidak melayang (dicek pengguna)
-- [ ] Tanpa lantai terlihat dan tanpa `scene.background`; kamera tidak bisa turun ke bawah bidang
-- [ ] Bayangan tampil di `preview-mockup.png`, latar kotak tetap `line-strong` (dicek pengguna)
+### Langkah 22: Meja dan bayangan
+- [ ] Kedua gelas tampak berdiri natural di atas meja krem pasir dan jelas kontras dengan meja, tidak melayang; ada bayangan jatuh dan bayangan kontak (dicek pengguna)
+- [ ] Tepi meja memudar ke latar tanpa garis kaku; gelas tetap putih; tidak ada kedip atau garis-garis di meja saat diputar (dicek pengguna)
+- [x] Tanpa `scene.background`; kamera tidak bisa turun ke bawah meja
+- [ ] Saat diputar, bayangan di layar tetap ke kanan-belakang (lampu ikut kamera) (dicek pengguna)
+- [ ] Meja dan bayangan tampil di `preview-mockup.png` dengan arah bayangan sama di keempat sudut, latar kotak di sekitarnya tetap `line-strong` (dicek pengguna)
 - [ ] Scene tetap `frameloop="demand"`; putaran 3D lancar di HP asli (dicek pengguna)
-- [ ] `tsc`, lint, build lolos
+- [x] `tsc`, lint, build lolos
+
+Catatan:
+- Versi pertama (belum di-commit) hanya `ContactShadows` tipis tanpa lantai. Pengguna mengecek: bayangan terlalu sedikit, ingin gelas tampak terletak di atas meja yang natural. Keputusan pengguna: meja krem polos gaya studio foto produk, dan meja ikut tampil di preview 4 sudut. PRD bagian 4 dan 8 (Langkah 22 + DoD) serta DESIGN.md bagian 1 diperbarui ("tanpa lantai yang terlihat" diganti meja).
+- `Viewer3D.tsx`, semua nilai awal sebagai konstanta bernama:
+  - Meja: komponen lokal `Table`, `circleGeometry` radius 7 direbahkan di `y = -height/2 - 0,002`, `meshStandardMaterial` warna `SCENE_THEME.table`, kekasaran 0,9, `transparent`, `depthWrite={false}`, `receiveShadow`, `renderOrder={-1}` (digambar sebelum bayangan kontak agar tidak berkedip). Tepi memudar lewat `alphaMap` gradasi radial (`createTableAlphaTexture`, kanvas 2D 256 px, pudar mulai 35% radius); tekstur di-`dispose` saat unmount.
+  - Bayangan jatuh: `<Canvas shadows>` (PCFSoftShadowMap bawaan R3F); lampu utama diberi `castShadow`, peta 1024, kamera bayangan ±3,5, `shadow-bias` -0,0005, `normalBias` 0,02. `castShadow` pada badan, area cetak, gagang; badan tidak `receiveShadow`. Intensitas lampu tidak diubah.
+  - Temuan pengguna berikutnya: saat diputar, bayangan tampak ikut berputar (lampu diam di ruangan, yang bergerak kamera). Keputusan pengguna: lampu ikut kamera (efek meja putar). Komponen lokal `KeyLight`: `KEY_LIGHT_OFFSET = [-3, 5, 4]` (kiri-atas-depan mata pelanggan; semula `[3, 5, 4]` tetap di ruangan) diputar sebesar sudut azimut kamera (`atan2(x, z)`), hanya kiri-kanan, jadi tinggi lampu dan panjang bayangan tetap. Bayangan di layar selalu ke kanan-belakang seperti foto katalog. Diperbarui di `scene.onBeforeRender` (bukan `useFrame`), karena `capturePreview` memanggil `gl.render` langsung; urutan di three.js: `updateMatrixWorld` → `onBeforeRender` → peta bayangan → data lampu, jadi `light.updateMatrixWorld()` dipanggil manual. Penanganan `onBeforeRender` sebelumnya tetap dipanggil dan dikembalikan saat unmount. Scene diambil lewat `lightRef.current.parent`, karena aturan lint `react-hooks/immutability` melarang mengubah nilai `useThree`. Sisi terang gelas kini dari kiri (sebelumnya kanan).
+  - Bayangan kontak: `ContactShadows` opasitas 0,5, blur 1,5, luas 3, resolusi 512, `far = height`, `frames={1}` (dihitung sekali karena gelas tidak bergerak), di `y = -height/2 - 0,001`.
+  - Kamera: `maxPolarAngle` `π/2 + 0,3` → `π/2`, jadi kamera selalu di atas meja.
+- `theme.ts`: `SCENE_THEME.shadow = "#000000"`, `SCENE_THEME.table` (DESIGN.md bagian 1).
+- Temuan pengguna berikutnya: meja krem muda `#EDE8D8` hampir sama warnanya dengan tumbler putih (cahaya ambient 2 tanpa tone mapping membuat meja tampak lebih terang dari hex-nya). Dibandingkan dengan membesarkan bayangan (hanya menolong sisi kanan-belakang, sisi terang kiri tetap menyatu, bayangan besar cepat tampak janggal). Keputusan pengguna: gabungan, porsi utama di warna meja. `SCENE_THEME.table` → krem pasir `#D6C8AA`; `TABLE_ENV_INTENSITY = 0,6` (pantulan studio pada meja saja dikurangi, sehingga bayangan jatuh tampak lebih pekat tanpa mengubah cahaya gelas; kepekatan bayangan jatuh tidak punya kenop sendiri karena hanya menghalangi lampu utama); `CONTACT_SHADOW_OPACITY` 0,5 → 0,65. Jika bayangan masih kurang, besarkan bertahap.
+- `capturePreview` tidak diubah: meja dan bayangan bagian dari scene, jadi ikut ke `preview-mockup.png`, dan lampu ikut tiap sudut kamera lewat `onBeforeRender`; latar tetap transparan.
+- Bentuk gelas, area cetak, tekstur, kamera awal, ekspor file cetak tidak diubah. Tanpa paket baru.
+- Diuji agen: `tsc`, lint, build lolos; `next start`: kedua editor HTTP 200.
 
 ### Langkah 23: Mug seperti foto
 - [ ] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
