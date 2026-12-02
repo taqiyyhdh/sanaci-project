@@ -99,6 +99,23 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
     [isReplacing],
   );
 
+  // Foto baru diunggah -> langsung masuk kanvas, berjenjang jika lebih dari
+  // satu. Satu per satu (await) agar urutannya sesuai dan foto terakhir
+  // terpilih. Mode ganti foto diakhiri dulu.
+  const handleUpload = useCallback(async (urls: string[]) => {
+    setIsReplacing(false);
+    const canvasApi = canvasApiRef.current;
+    if (!canvasApi) return;
+    for (const [index, url] of urls.entries()) {
+      await canvasApi.addImage(url, index);
+    }
+  }, []);
+
+  // Foto dihapus dari galeri -> semua salinannya di kanvas ikut dihapus
+  const handleRemovePhoto = useCallback((url: string) => {
+    canvasApiRef.current?.removeImagesBySrc(url);
+  }, []);
+
   const orderErrors = validateOrder(order);
   const isFormValid = Object.keys(orderErrors).length === 0;
   const hasDesign = objectCount > 0;
@@ -227,6 +244,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             onSelect={(url) => void handleSelectPhoto(url)}
             isReplacing={isReplacing}
             onCancelReplace={() => setIsReplacing(false)}
+            onUpload={(urls) => void handleUpload(urls)}
+            onRemove={handleRemovePhoto}
           />
         }
         priceCard={

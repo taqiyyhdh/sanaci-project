@@ -25,12 +25,18 @@ type ImageGalleryProps = {
   // Mode ganti foto (Langkah 20, DESIGN.md 5.6)
   isReplacing?: boolean;
   onCancelReplace?: () => void;
+  // Foto yang lolos validasi baru diunggah: langsung dimasukkan ke kanvas
+  onUpload?: (urls: string[]) => void;
+  // Foto dihapus dari galeri: semua salinannya di kanvas ikut dihapus
+  onRemove?: (url: string) => void;
 };
 
 export default function ImageGallery({
   onSelect,
   isReplacing = false,
   onCancelReplace,
+  onUpload,
+  onRemove,
 }: ImageGalleryProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -74,11 +80,14 @@ export default function ImageGallery({
 
     setPhotos((prev) => [...prev, ...newPhotos]);
     setErrors(newErrors);
+    if (newPhotos.length > 0) onUpload?.(newPhotos.map((p) => p.url));
   }
 
-  function handleRemove(id: string) {
-    setPhotos((prev) => prev.filter((p) => p.id !== id));
+  // Blob URL sengaja tidak dilepas di sini: undo kanvas bisa memuat ulang foto ini
+  function handleRemove(photo: Photo) {
+    setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
     setErrors([]);
+    onRemove?.(photo.url);
   }
 
   return (
@@ -186,7 +195,7 @@ export default function ImageGallery({
               {/* Tombol Hapus dipisah di bawah foto agar tidak salah ketuk di HP */}
               <button
                 type="button"
-                onClick={() => handleRemove(photo.id)}
+                onClick={() => handleRemove(photo)}
                 aria-label={`Hapus foto ${i + 1}`}
                 className="min-h-11 w-full text-[13px] text-error hover:underline"
               >
@@ -201,7 +210,7 @@ export default function ImageGallery({
       <p className="text-sm text-muted">
         PNG, JPG, atau WEBP, maksimal 3 MB per foto.{" "}
         <span className="hidden lg:inline">
-          Klik foto untuk menambahkannya ke kanvas.{" "}
+          Klik foto untuk menambahkannya lagi ke kanvas.{" "}
         </span>
         Foto disimpan sementara selama 7 hari untuk keperluan pesanan.
       </p>

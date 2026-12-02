@@ -396,6 +396,21 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; hex hanya di `theme.ts`. Uji Node dengan Fabric asli (`fabric/node` `Canvas` interaktif), handler disalin dari `useFabric.ts`: 48/48 lolos (tumbler dan mug, zoom 0,15 dan 0,5, objek diputar 20 derajat): menempel keduanya / hanya vertikal / hanya horizontal tepat di 8 px layar, tidak menempel di 9 px; garis ada di lapisan atas hanya saat menempel dan hilang setelah `mouse:up`; tidak ada piksel garis di kanvas bawah, `toCanvasElement` (bahan tekstur 3D), salinan resolusi penuh (seperti file cetak), maupun JSON undo; putaran tidak berubah. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih.
 - Pengguna mengecek di URL preview Vercel (laptop dan HP): tempel, garis muncul dan hilang, dua jari, undo, dan pesanan uji (garis tidak ada di gambar preview dan file cetak) sesuai. Langkah 21 selesai (commit `8f37211`); Fase Studio bagian 1 selesai.
 
+### Perbaikan setelah Fase Studio bagian 1
+- [ ] Unggah 1 foto langsung muncul di kanvas dan terpilih; 3 foto sekaligus berjenjang (dicek pengguna)
+- [ ] Klik thumbnail tetap menambah foto itu lagi ke kanvas (dicek pengguna)
+- [ ] Hapus di toolbar tidak mengubah galeri (dicek pengguna)
+- [ ] Hapus di galeri menghapus semua salinan foto itu dari kanvas dan 3D; satu kali undo mengembalikannya (dicek pengguna)
+- [x] Validasi galeri dan batas 5 foto tidak berubah
+
+Catatan:
+- Keputusan pengguna (2026-12-02): (1) unggahan otomatis masuk kanvas, berjenjang jika beberapa; (2) Hapus di kanvas tidak menghapus galeri (galeri = stok foto; aman untuk salinan Duplikat dan undo); (3) Hapus di galeri ikut menghapus semua salinan foto itu dari kanvas, satu langkah undo (agar salah unggah cukup dihapus sekali).
+- `useFabric.ts`: `addImage(url, cascadeIndex = 0)`, titik tengah digeser `cascadeIndex x DUPLICATE_OFFSET x width` ke kanan-bawah (pemanggilan lama tidak berubah). Fungsi baru `removeImagesBySrc(url)`: hapus semua `FabricImage` dengan `getSrc() === url` (salinan Duplikat memakai src yang sama), lepas seleksi jika objek terpilih ikut terhapus, satu `saveHistory()`, tanpa undo jika tidak ada yang cocok.
+- `Canvas2DApi`: `addImage(url, cascadeIndex?)` dan `removeImagesBySrc`. `ImageGallery.tsx`: prop `onUpload(urls)` (setelah validasi) dan `onRemove(url)`; validasi, batas, dan blob URL tidak diubah. `EditorWorkspace.tsx`: `handleUpload` mengakhiri mode ganti foto lalu `await addImage(url, i)` satu per satu (foto terakhir terpilih; tiap foto satu langkah undo); `handleRemovePhoto` memanggil `removeImagesBySrc`.
+- Teks: kanvas kosong kini "Unggah foto di bawah untuk mulai mendesain." di desktop dan HP; keterangan galeri desktop "Klik foto untuk menambahkannya lagi ke kanvas.". PRD bagian 7 (teks + aturan galeri dan kanvas) dan DESIGN.md 5.2 diperbarui.
+- Catatan perilaku: setelah foto dihapus dari galeri, undo mengembalikan foto di kanvas tetapi tidak di galeri (blob URL masih berlaku sampai halaman ditutup, jadi foto tetap tampil dan bisa dipesan).
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli, logika disalin dari `useFabric.ts`: 20/20 lolos (tumbler dan mug: 1 foto di tengah dan terpilih; 3 foto berjenjang tepat 3% lebar, foto terakhir terpilih, 3 langkah undo; salinan clone memakai src sama; hapus dari galeri menghapus foto + salinannya, urutan foto lain tetap, seleksi dilepas, satu langkah undo; foto yang tidak ada di kanvas tidak menyimpan undo; seleksi objek lain tidak terganggu). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap; teks baru ada di bundle, teks lama tidak.
+
 ---
 
 ## Masalah terbuka

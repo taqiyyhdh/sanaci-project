@@ -269,6 +269,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 - **Studio di layar di bawah 1024 px:** tab "Desain" dan "Preview 3D", kartu Foto Anda di bawahnya, dan bar bawah yang menempel berisi harga dan tombol "Pesan sekarang".
 - **Form pesanan:** tidak lagi tampil di halaman. "Pesan sekarang" membuka drawer dari kanan (desktop) atau bottom sheet dari bawah (HP) berisi ringkasan desain, form, total, dan tombol "Kirim ke WA". Tombol "Kirim ke WA" tidak lagi menempel di bawah layar HP.
 - **Toolbar kanvas:** Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus). Sejak Fase Studio (Langkah 18): tombol ikon tanpa teks dengan keterangan (tooltip) di desktop; urutan dan bentuknya di `DESIGN.md` bagian 5.4.
+- **Galeri dan kanvas** (perbaikan setelah Fase Studio bagian 1): foto yang lolos validasi saat diunggah langsung masuk ke kanvas (beberapa foto sekaligus ditaruh berjenjang); klik thumbnail menambah foto itu lagi. Tombol Hapus di bawah thumbnail menghapus foto dari galeri **dan** semua salinannya di kanvas (satu langkah undo). Tombol Hapus di toolbar hanya menghapus objek di kanvas; galeri tetap.
 
 **Teks antarmuka**
 
@@ -292,9 +293,9 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Penghitung foto | {n} dari 5 |
 | Tombol hapus di bawah thumbnail | Hapus |
 | Tombol unggah | + Unggah foto |
-| Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
+| Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya lagi ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
 | Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
-| Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain. (HP: Unggah foto di bawah untuk mulai mendesain.) |
+| Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah untuk mulai mendesain. (sama di desktop dan HP) |
 | Keterangan Preview 3D | Seret untuk memutar 360 derajat. (HP: Geser untuk memutar 360 derajat.) |
 | Label harga | Harga per pcs |
 | Tombol buka form | Pesan sekarang |

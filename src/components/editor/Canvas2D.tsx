@@ -30,7 +30,9 @@ import {
 // dimuat lewat dynamic(..., { ssr: false }) di EditorWorkspace.
 
 export type Canvas2DApi = {
-  addImage: (url: string) => Promise<void>;
+  // cascadeIndex: urutan saat beberapa foto diunggah sekaligus (berjenjang)
+  addImage: (url: string, cascadeIndex?: number) => Promise<void>;
+  removeImagesBySrc: (url: string) => void; // foto dihapus dari galeri
   exportPrint: () => Promise<Blob>; // file cetak resolusi penuh (PNG)
   exportThumbnail: () => string; // data URL kecil untuk ringkasan di drawer
   replaceSelected: (url: string) => Promise<void>; // ganti foto terpilih (Langkah 20)
@@ -142,6 +144,7 @@ export default function Canvas2D({
     wrapperRef,
     addImage,
     remove,
+    removeImagesBySrc,
     bringToFront,
     sendToBack,
     duplicate,
@@ -186,10 +189,17 @@ export default function Canvas2D({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isReplacing, onReplaceModeChange]);
 
-  // Beri tahu komponen induk cara menambah foto, mengganti foto, dan mengekspor kanvas
+  // Beri tahu komponen induk cara menambah, menghapus, dan mengganti foto,
+  // serta mengekspor kanvas
   useEffect(() => {
-    onReady({ addImage, exportPrint, exportThumbnail, replaceSelected });
-  }, [onReady, addImage, exportPrint, exportThumbnail, replaceSelected]);
+    onReady({
+      addImage,
+      removeImagesBySrc,
+      exportPrint,
+      exportThumbnail,
+      replaceSelected,
+    });
+  }, [onReady, addImage, removeImagesBySrc, exportPrint, exportThumbnail, replaceSelected]);
 
   useEffect(() => {
     onObjectCountChange(objectCount);
@@ -284,10 +294,8 @@ export default function Canvas2D({
         {isEmpty && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center">
             <p className="font-semibold text-primary">Kanvas masih kosong</p>
-            <p className="hidden text-sm text-muted lg:block">
-              Unggah foto di bawah, lalu klik fotonya untuk mulai mendesain.
-            </p>
-            <p className="text-sm text-muted lg:hidden">
+            {/* Foto yang diunggah langsung masuk kanvas, jadi cukup satu langkah */}
+            <p className="text-sm text-muted">
               Unggah foto di bawah untuk mulai mendesain.
             </p>
           </div>

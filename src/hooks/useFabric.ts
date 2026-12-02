@@ -465,8 +465,10 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [objectCount]);
 
+  // cascadeIndex: urutan foto saat beberapa foto diunggah sekaligus.
+  // Foto ke-n digeser n x DUPLICATE_OFFSET ke kanan-bawah agar tidak menumpuk.
   const addImage = useCallback(
-    async (url: string) => {
+    async (url: string, cascadeIndex = 0) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const img = await FabricImage.fromURL(url);
@@ -479,7 +481,12 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
       styleObject(img);
       // Tengah kanvas dalam koordinat ASLI produk. centerObject() memakai
       // ukuran tampilan (setelah zoom < 1), sehingga foto jatuh ke kiri atas.
-      img.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
+      const offset = cascadeIndex * width * DUPLICATE_OFFSET;
+      img.setPositionByOrigin(
+        new Point(width / 2 + offset, height / 2 + offset),
+        "center",
+        "center",
+      );
       canvas.add(img);
       img.setCoords();
       canvas.setActiveObject(img);
@@ -498,6 +505,26 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     canvas.requestRenderAll();
     saveHistory();
   }, [saveHistory]);
+
+  // Foto dihapus dari galeri: hapus juga SEMUA salinannya di kanvas
+  // (hasil Duplikat memakai src yang sama). Satu langkah undo.
+  const removeImagesBySrc = useCallback(
+    (url: string) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const matches = canvas
+        .getObjects()
+        .filter((obj) => obj instanceof FabricImage && obj.getSrc() === url);
+      if (matches.length === 0) return; // tidak ada di kanvas: tanpa undo
+
+      const active = canvas.getActiveObject();
+      if (active && matches.includes(active)) canvas.discardActiveObject();
+      canvas.remove(...matches);
+      canvas.requestRenderAll();
+      saveHistory();
+    },
+    [saveHistory],
+  );
 
   const bringToFront = useCallback(() => {
     const canvas = canvasRef.current;
@@ -695,6 +722,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     wrapperRef,
     addImage,
     remove,
+    removeImagesBySrc,
     bringToFront,
     sendToBack,
     duplicate,
