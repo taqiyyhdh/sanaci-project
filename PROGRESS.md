@@ -455,9 +455,9 @@ Catatan:
 - Pengguna mengecek: tombol geser, keyboard, petunjuk, dan sambungan tepi sesuai. Commit `f8fab0e`.
 
 ### Perbaikan: menu Posisi di desktop tidak menutupi kanvas
-- [ ] Desktop: menu Posisi tampil di bawah kanvas, kanvas tetap terlihat utuh dan tidak bergeser (dicek pengguna)
-- [ ] HP tetap seperti sebelumnya; cara menutup menu, perataan, geser, dan fokus tetap berjalan (dicek pengguna)
-- [ ] Desktop: buka/tutup menu berkali-kali, kotak Preview 3D dan kartu harga tidak berubah ukuran; hanya kolom kiri yang memanjang lalu kembali, dasar kolom rata lagi setelah ditutup (dicek pengguna)
+- [x] Desktop: menu Posisi tampil di bawah kanvas, kanvas tetap terlihat utuh dan tidak bergeser (dicek pengguna)
+- [x] HP tetap seperti sebelumnya; cara menutup menu, perataan, geser, dan fokus tetap berjalan (dicek pengguna)
+- [x] Desktop: buka/tutup menu berkali-kali, kotak Preview 3D dan kartu harga tidak berubah ukuran; hanya kolom kiri yang memanjang lalu kembali, dasar kolom rata lagi setelah ditutup (dicek pengguna)
 
 Catatan:
 - Temuan pengguna: di desktop menu melayang (±230 px setelah bagian Geser) menutupi hampir seluruh kanvas (tumbler ±250 px, mug ±185 px). Keputusan pengguna: opsi A, desktop disamakan dengan HP (menu dalam alur halaman di bawah kanvas). Opsi lain yang ditolak: satu baris 10 ikon di desktop (label perataan hilang) dan menu di samping kanvas (tidak cukup ruang / menutupi Preview 3D).
@@ -466,7 +466,8 @@ Catatan:
 - Menu lebih ringkas (permintaan pengguna sebelum commit): pengguna merasa menu terlalu besar dan memilih "lebih ringkas", bukan "teks lebih kecil" (teks 13 px sudah dekat batas nyaman dibaca, dan tinggi menu ditentukan tombol 44 px). `PositionMenu.tsx`: grid Ratakan di desktop `lg:grid-flow-col lg:grid-rows-2 lg:grid-cols-3` (3 kolom x 2 baris; baris atas horizontal, bawah vertikal; urutan `ALIGN_ITEMS` dan navigasi panah tetap), menu ±48 px lebih pendek. HP tetap 2 kolom x 3 baris.
 - DESIGN.md 5.5 diperbarui. Diuji agen: `tsc`, lint, build lolos.
 - Perbaikan akar masalah wadah 3D (commit terpisah, disetujui pengguna): di `Viewer3D.tsx` wadah diberi `relative` dan `<Canvas>` R3F diberi `style={{ position: "absolute", inset: 0 }}`, jadi `<canvas>` 3D tidak lagi ikut menentukan tinggi kotak, dan kotak bisa mengecil lagi (misalnya saat jendela diperkecil). Lewat `style`, bukan kelas `absolute`, karena R3F memasang `position: relative` sebagai inline style pada pembungkusnya (dicek di kode `@react-three/fiber`). Scene, kamera, tekstur, screenshot, dan geometri tidak diubah. Diuji agen: `tsc`, lint, build lolos.
-  - [ ] (dicek pengguna) Kotak Preview 3D tampil seperti biasa di desktop dan HP; saat jendela browser desktop diperbesar lalu diperkecil, kotak 3D ikut mengecil kembali.
+  - [x] (dicek pengguna) Kotak Preview 3D tampil seperti biasa di desktop dan HP; saat jendela browser desktop diperbesar lalu diperkecil, kotak 3D ikut mengecil kembali.
+    - Pengguna mengecek di HP (preview Vercel, setelah kedua commit fix di-push): sesuai. Pengguna juga mengecek di desktop: sesuai.
 
 ---
 
