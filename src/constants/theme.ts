@@ -18,6 +18,9 @@ export const CANVAS_THEME = {
 export const SCENE_THEME = {
   body: "#ffffff", // badan gelas
   handle: "#ffffff", // gagang mug, sama dengan badan
+  lid: "#ffffff", // tutup tumbler, sama dengan badan
+  lidRing: "#1A1A1A", // cincin gelap antara badan dan tutup tumbler
+  lidTop: "#2B2B2B", // lingkaran gelap di atas tutup tumbler
   // Bayangan di bidang (Langkah 22, DESIGN.md bagian 1); kepekatannya
   // diatur lewat opasitas di Viewer3D, bukan lewat warna
   shadow: "#000000",

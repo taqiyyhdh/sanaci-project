@@ -136,8 +136,11 @@ export const PRODUCT_LIST = {
     shape: {                 // bentuk di luar area cetak (Langkah 24)
       kind: 'tumbler',
       lidHeight: 0.5,        // tutup putih di atas badan
-      ringHeight: 0.04,      // cincin hitam antara tutup dan badan
+      lidRound: 0.04,        // pembulatan tepi atas tutup
       lidTopRatio: 0.85,     // radius lingkaran gelap di atas tutup / radius tutup
+      ringHeight: 0.05,      // cincin gelap antara tutup dan badan
+      baseRound: 0.04,       // pembulatan tepi bawah (di bawah area cetak)
+      roughness: 0.85,       // bahan matte, sama dengan mug
     },
   },
   'mug-keramik': {
@@ -168,13 +171,13 @@ export const PRODUCT_LIST = {
 } as const;
 ```
 
-Nilai `shape` di atas adalah nilai awal untuk produk demo; disetel saat implementasi sampai mirip foto katalog, lalu nilai akhirnya dicatat di `PROGRESS.md`. Nama field boleh disesuaikan saat implementasi asal tetap di data produk (Langkah 23: `width`/`thickness` gagang diperjelas menjadi `reach`/`tubeRadius`/`centerY`, ditambah `baseThickness` dan `roughness`). Produk tanpa `shape` tampil sebagai silinder polos (bentuk lama).
+Nilai `shape` di atas adalah nilai awal untuk produk demo; disetel saat implementasi sampai mirip foto katalog, lalu nilai akhirnya dicatat di `PROGRESS.md`. Nama field boleh disesuaikan saat implementasi asal tetap di data produk (Langkah 23: `width`/`thickness` gagang diperjelas menjadi `reach`/`tubeRadius`/`centerY`, ditambah `baseThickness` dan `roughness`). Sejak Langkah 24 `shape` wajib untuk semua produk (tipe `MugShape | TumblerShape`); tidak ada lagi bentuk silinder polos.
 
 **Cara membangun geometri**
 
 - Sejak Fase 3D bagian 1 (Langkah 22-24), bentuk dibangun dari data produk (`radius`, `height`, `shape`), bukan angka yang tertanam di kode 3D:
   - **Mug:** badan dari profil putar (`LatheGeometry`): dinding luar lurus setinggi area cetak, tepi bawah membulat, bibir atas membulat, dinding dalam, dan dasar dalam. Bagian atas terbuka, dalamnya putih yang makin gelap ke arah dasar (kesan rongga lewat warna per titik, bukan bayangan sungguhan, jadi sama dari semua sudut). Gagang huruf D tebal (tabung sepanjang setengah superelips: sisi luar hampir tegak, sudut membulat; setengah elips biasa tampak kurus), kedua ujungnya masuk ke dinding di tengah celah area cetak.
-  - **Tumbler:** badan silinder setinggi area cetak, cincin hitam tipis di atasnya, lalu tutup putih; di atas tutup ada lingkaran gelap yang dikelilingi bibir putih.
+  - **Tumbler:** badan dari profil putar: dinding lurus setinggi area cetak dengan tepi bawah membulat (di bawah area cetak), lalu cincin gelap tipis sedikit lebih kecil dari badan (tampak seperti alur sambungan), lalu tutup putih selebar badan dengan tepi atas membulat; di atas tutup ada lingkaran gelap (piringan tipis) yang dikelilingi bibir putih. Area cetak hanya badan.
   - Bahan putih matte (tidak mengilap) seperti foto katalog: kekasaran tinggi dari `shape.roughness` dan pantulan panel studio dikurangi pada gelas ber-`shape`, supaya tidak ada bercak silau saat diputar. Warna di `SCENE_THEME`.
   - Gelas berdiri di atas meja krem pasir polos (piringan mendatar di bawah dasar gelas, warnanya cukup tua agar gelas putih kontras) yang tepinya memudar ke latar wadah, tanpa garis tepi kaku. Dua bayangan: bayangan jatuh dari lampu utama (peta bayangan three.js, tepi lembut) dan bayangan kontak tipis di titik sentuh (`ContactShadows` dari drei). Tanpa `scene.background`, jadi di sekitar meja tetap latar wadah dan latar gambar preview tetap transparan.
 - Badan gelas (sebelum Fase 3D bagian 1): satu silinder penuh berwarna polos (putih atau warna produk).

@@ -14,7 +14,7 @@ import {
   type DirectionalLight,
 } from "three";
 import { MUG_THETA_START_DEG, TUMBLER_THETA_START_DEG } from "@/constants/printLayout";
-import type { MugShape, ProductShape } from "@/constants/products";
+import type { MugShape, ProductShape, TumblerShape } from "@/constants/products";
 import { SCENE_THEME } from "@/constants/theme";
 import { capturePreview } from "@/utils/canvasExport";
 import type { TextureBridge } from "@/utils/textureBridge";
@@ -52,26 +52,88 @@ const PRINT_RADIUS_SCALE = 1.002;
 const MUG_THETA_START = MUG_THETA_START_DEG * DEG;
 const TUMBLER_THETA_START = TUMBLER_THETA_START_DEG * DEG;
 
-// Kekasaran bahan gelas tanpa `shape` (bentuk lama, sedikit mengilap)
-const DEFAULT_ROUGHNESS = 0.35;
-// Seberapa kuat pantulan panel studio (Environment) pada gelas ber-`shape`
-// (bahan matte). Pada 1, panel studio tampak sebagai bercak silau di
-// semua sisi saat diputar. Tanpa shape tetap 1 (bentuk lama).
+// Seberapa kuat pantulan panel studio (Environment) pada gelas (bahan
+// matte). Pada 1, panel studio tampak sebagai bercak silau di semua sisi
+// saat diputar. Kekasaran bahan ada di data produk (`shape.roughness`).
 const MATTE_ENV_INTENSITY = 0.5;
-const DEFAULT_ENV_INTENSITY = 1;
 
-// --- geometri-mug:mulai (Langkah 23; diuji di Node, jangan pindah penanda) ---
+// Bagian gelap tumbler (cincin dan lingkaran di atas tutup): plastik
+// sedikit mengilap, lebih halus dari badan yang matte
+const TUMBLER_DARK_ROUGHNESS = 0.5;
 
-// Kehalusan lengkung pada profil mug dan gagang
+// --- geometri-gelas:mulai (Langkah 23-24; diuji di Node, jangan pindah penanda) ---
+
+// Kehalusan lengkung pada profil gelas dan gagang
 const ARC_STEPS = 8; // titik per seperempat lingkaran pada profil
 const HANDLE_STEPS = 48; // titik di sepanjang lengkung gagang (rapat di sudut D)
 const HANDLE_TUBE_SEGMENTS = 64; // segmen tabung gagang di sepanjang lengkung
 const HANDLE_RADIAL_SEGMENTS = 16; // segmen keliling penampang gagang
 
-// Titik terendah gelas. Mug lebih rendah dari dasar area cetak karena
-// pembulatan tepi bawah ada di luar area cetak. Dipakai untuk meja.
-function getBottomY(height: number, shape: ProductShape | undefined): number {
-  return -height / 2 - (shape?.kind === "mug" ? shape.baseRound : 0);
+// Cincin tumbler sedikit lebih kecil dari badan, jadi tampak seperti alur
+// sambungan antara badan dan tutup
+const RING_RADIUS_SCALE = 0.985;
+// Lingkaran gelap sedikit di atas permukaan tutup (cegah kedip bertumpuk)
+const LID_TOP_OFFSET = 0.002;
+
+// Titik terendah gelas: pembulatan tepi bawah ada di BAWAH area cetak,
+// jadi gelas sedikit lebih rendah dari dasar area cetak. Dipakai untuk meja.
+function getBottomY(height: number, shape: ProductShape): number {
+  return -height / 2 - shape.baseRound;
+}
+
+// Penyusun profil putar (potongan setengah, x = jarak dari sumbu gelas)
+// untuk LatheGeometry
+function createProfileBuilder() {
+  const points: Vector2[] = [];
+  // Tambah titik, lewati yang berimpit (panjang nol membuat normal rusak)
+  const add = (x: number, y: number) => {
+    const last = points[points.length - 1];
+    if (last && Math.hypot(last.x - x, last.y - y) < 1e-6) return;
+    points.push(new Vector2(x, y));
+  };
+  // Busur lingkaran dari sudut `from` ke `to` (radian, 0 = arah +x)
+  const addArc = (cx: number, cy: number, r: number, from: number, to: number) => {
+    for (let i = 0; i <= ARC_STEPS; i++) {
+      const angle = from + ((to - from) * i) / ARC_STEPS;
+      add(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
+    }
+  };
+  return { points, add, addArc };
+}
+
+// Profil tumbler (Langkah 24). Dari bawah ke atas: badan (dinding lurus =
+// area cetak y ±height/2, tepi bawah membulat), cincin gelap, tutup putih
+// (tepi atas membulat). Urutan titik tiap profil: dasar keluar → dinding
+// naik → atas ke dalam, jadi semua permukaan menghadap keluar.
+function createTumblerParts(radius: number, height: number, shape: TumblerShape) {
+  const { lidHeight, lidRound, lidTopRatio, ringHeight, baseRound } = shape;
+  const top = height / 2;
+  const printBottom = -height / 2;
+
+  const body = createProfileBuilder();
+  body.add(0, printBottom - baseRound); // tengah dasar
+  body.addArc(radius - baseRound, printBottom, baseRound, -Math.PI / 2, 0); // tepi bawah
+  body.add(radius, top); // dinding lurus (area cetak)
+  body.add(0, top); // tutup atas badan (tertutup cincin)
+
+  const lidBottom = top + ringHeight;
+  const lidTop = lidBottom + lidHeight;
+  const lid = createProfileBuilder();
+  lid.add(0, lidBottom);
+  lid.add(radius, lidBottom);
+  lid.addArc(radius - lidRound, lidTop - lidRound, lidRound, 0, Math.PI / 2); // tepi atas
+  lid.add(0, lidTop);
+
+  return {
+    bodyProfile: body.points,
+    lidProfile: lid.points,
+    ring: {
+      radius: radius * RING_RADIUS_SCALE,
+      height: ringHeight,
+      centerY: top + ringHeight / 2,
+    },
+    lidTop: { radius: radius * lidTopRatio, y: lidTop + LID_TOP_OFFSET },
+  };
 }
 
 // Profil badan mug (potongan setengah, sumbu x = jarak dari sumbu gelas),
@@ -92,21 +154,7 @@ function createMugProfile(
   const bottom = printBottom - baseRound; // titik terendah
   const innerRadius = radius - wallThickness;
   const innerFloor = bottom + baseThickness;
-  const points: Vector2[] = [];
-
-  // Tambah titik, lewati yang berimpit (panjang nol membuat normal rusak)
-  const add = (x: number, y: number) => {
-    const last = points[points.length - 1];
-    if (last && Math.hypot(last.x - x, last.y - y) < 1e-6) return;
-    points.push(new Vector2(x, y));
-  };
-  // Busur lingkaran dari sudut `from` ke `to` (radian, 0 = arah +x)
-  const addArc = (cx: number, cy: number, r: number, from: number, to: number) => {
-    for (let i = 0; i <= ARC_STEPS; i++) {
-      const angle = from + ((to - from) * i) / ARC_STEPS;
-      add(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
-    }
-  };
+  const { points, add, addArc } = createProfileBuilder();
 
   add(0, bottom); // tengah dasar luar
   addArc(radius - baseRound, printBottom, baseRound, -Math.PI / 2, 0); // tepi bawah
@@ -190,7 +238,7 @@ function createHandleCurve(radius: number, shape: MugShape): CatmullRomCurve3 {
   return new CatmullRomCurve3(points);
 }
 
-// --- geometri-mug:selesai ---
+// --- geometri-gelas:selesai ---
 
 // --- Meja dan bayangan (Langkah 22). Semua nilai awal; setel di sini. ---
 
@@ -457,6 +505,67 @@ function MugModel({
   );
 }
 
+// Tumbler (Langkah 24): badan, cincin gelap, tutup putih, dan lingkaran
+// gelap di atas tutup. Semua lewat elemen JSX, jadi R3F yang membuang
+// geometrinya saat produk berganti. Bagian putih matte seperti mug.
+function TumblerModel({
+  radius,
+  height,
+  shape,
+}: {
+  radius: number;
+  height: number;
+  shape: TumblerShape;
+}) {
+  const parts = useMemo(
+    () => createTumblerParts(radius, height, shape),
+    [radius, height, shape],
+  );
+
+  return (
+    <>
+      <mesh castShadow>
+        <latheGeometry args={[parts.bodyProfile, SEGMENTS]} />
+        <meshStandardMaterial
+          color={SCENE_THEME.body}
+          roughness={shape.roughness}
+          envMapIntensity={MATTE_ENV_INTENSITY}
+        />
+      </mesh>
+
+      <mesh castShadow position={[0, parts.ring.centerY, 0]}>
+        <cylinderGeometry
+          args={[parts.ring.radius, parts.ring.radius, parts.ring.height, SEGMENTS]}
+        />
+        <meshStandardMaterial
+          color={SCENE_THEME.lidRing}
+          roughness={TUMBLER_DARK_ROUGHNESS}
+          envMapIntensity={MATTE_ENV_INTENSITY}
+        />
+      </mesh>
+
+      <mesh castShadow>
+        <latheGeometry args={[parts.lidProfile, SEGMENTS]} />
+        <meshStandardMaterial
+          color={SCENE_THEME.lid}
+          roughness={shape.roughness}
+          envMapIntensity={MATTE_ENV_INTENSITY}
+        />
+      </mesh>
+
+      {/* Lingkaran gelap di atas tutup; piringan dibuat tegak, rebahkan */}
+      <mesh position={[0, parts.lidTop.y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[parts.lidTop.radius, SEGMENTS]} />
+        <meshStandardMaterial
+          color={SCENE_THEME.lidTop}
+          roughness={TUMBLER_DARK_ROUGHNESS}
+          envMapIntensity={MATTE_ENV_INTENSITY}
+        />
+      </mesh>
+    </>
+  );
+}
+
 // Komponen tanpa tampilan di dalam <Canvas>: memberi komponen induk
 // fungsi untuk mengambil screenshot 3D (Langkah 10)
 function PreviewCapture({
@@ -497,7 +606,7 @@ type Viewer3DProps = {
   height: number;
   hasHandle: boolean;
   printArcDeg: number;
-  shape?: ProductShape; // bentuk di luar area cetak (Langkah 23)
+  shape: ProductShape; // bentuk di luar area cetak (Langkah 23-24)
   textureBridge: TextureBridge; // sumber tekstur dari kanvas 2D
   productName: string; // untuk strip bawah gambar preview 4 sudut
   onReady: (api: Viewer3DApi) => void;
@@ -516,8 +625,6 @@ export default function Viewer3D({
   const printRadius = radius * PRINT_RADIUS_SCALE;
   const printArc = printArcDeg * DEG;
   const thetaStart = hasHandle ? MUG_THETA_START : TUMBLER_THETA_START;
-  const roughness = shape?.roughness ?? DEFAULT_ROUGHNESS;
-  const envMapIntensity = shape ? MATTE_ENV_INTENSITY : DEFAULT_ENV_INTENSITY;
   const bottomY = getBottomY(height, shape); // meja dan bayangan di sini
 
   return (
@@ -569,18 +676,14 @@ export default function Viewer3D({
           frames={1}
         />
 
-        {/* Mug (Langkah 23): badan berlubang + gagang huruf C dari data
-            produk. Gagang hanya ada pada bentuk mug; tanpa shape, gelas
-            berupa silinder penuh polos seperti bentuk lama (tumbler). */}
-        {shape?.kind === "mug" ? (
+        {/* Bentuk gelas dari data produk: mug (Langkah 23, badan berlubang +
+            gagang huruf D) atau tumbler (Langkah 24, badan + cincin + tutup).
+            Menjatuhkan bayangan, tetapi tidak menerima bayangan (cegah belang
+            bayangan diri). */}
+        {shape.kind === "mug" ? (
           <MugModel radius={radius} height={height} shape={shape} />
         ) : (
-          // Badan gelas: silinder penuh. Menjatuhkan bayangan, tetapi tidak
-          // menerima bayangan (mencegah belang bayangan diri).
-          <mesh castShadow>
-            <cylinderGeometry args={[radius, radius, height, SEGMENTS]} />
-            <meshStandardMaterial color={SCENE_THEME.body} roughness={roughness} />
-          </mesh>
+          <TumblerModel radius={radius} height={height} shape={shape} />
         )}
 
         <PrintArea
@@ -589,8 +692,8 @@ export default function Viewer3D({
           thetaStart={thetaStart}
           thetaLength={printArc}
           textureBridge={textureBridge}
-          roughness={roughness}
-          envMapIntensity={envMapIntensity}
+          roughness={shape.roughness}
+          envMapIntensity={MATTE_ENV_INTENSITY}
         />
 
         <OrbitControls

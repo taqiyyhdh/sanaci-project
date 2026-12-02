@@ -17,11 +17,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
-| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Langkah 22 selesai; Langkah 23 dikerjakan, menunggu cek pengguna (branch `feat/model-3d`) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Langkah 22-23 selesai; Langkah 24 dikerjakan, menunggu cek pengguna (branch `feat/model-3d`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: cek pengguna Langkah 23 (mug), lalu Langkah 24 (tumbler) di branch `feat/model-3d`. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: cek pengguna Langkah 24 (tumbler), lalu merge `feat/model-3d` ke `main` oleh pengguna. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -507,12 +507,14 @@ Catatan:
 
 ### Langkah 23: Mug seperti foto
 - [x] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
-- [ ] Atas terbuka dengan dinding dalam putih; bibir dan tepi bawah membulat; bahan matte (dicek pengguna)
-- [ ] Gagang huruf C menempel tanpa celah di tengah celah area cetak (dicek pengguna)
-- [ ] `foto-kotak.png` tetap persegi di 3D; label posisi kanvas tetap benar (dicek pengguna)
-- [ ] `preview-mockup.png` dan `cetakan-produksi.png` benar (dicek pengguna)
+- [x] Atas terbuka dengan dinding dalam putih; bibir dan tepi bawah membulat; bahan matte (dicek pengguna)
+- [x] Gagang huruf C menempel tanpa celah di tengah celah area cetak (dicek pengguna)
+- [x] `foto-kotak.png` tetap persegi di 3D; label posisi kanvas tetap benar (dicek pengguna)
+- [x] `preview-mockup.png` dan `cetakan-produksi.png` benar (dicek pengguna)
 - [x] Semua ukuran bentuk ada di data produk; tumbler tidak berubah
-- [ ] Mirip `mug-keramik.jpg` (dicek pengguna)
+- [x] Mirip `mug-keramik.jpg` (dicek pengguna)
+
+Hasil cek pengguna: sebelum commit di `npm run dev` (proporsi, silau, rongga, gagang setelah dua revisi) sesuai; setelah push, di URL preview Vercel di HP asli: sesuai. Langkah 23 selesai (commit `e732975`).
 
 Catatan:
 - `products.ts`: tipe baru `MugShape` dan `ProductShape` (sementara hanya mug), field `shape` opsional di `Product` (tanpa shape = silinder polos bentuk lama, jadi tumbler tidak berubah; wajib di Langkah 24). Mug demo: radius 1,2 → 0,75, tinggi 2 tetap; kanvas 2000 x 707 → 2000 x 1132 (rumus sama). Nilai `shape` awal dari foto: `wallThickness` 0,06, `baseThickness` 0,12, `rimRound` 0,03, `baseRound` 0,05, `roughness` 0,6; gagang `reach` 0,62, `height` 1,1, `tubeRadius` 0,08, `centerY` 0,15 (dibaca dari foto: puncak gagang sedikit di bawah bibir, dasar gagang ±1/4 tinggi dari bawah). Nama field PRD (`width`/`thickness`) diperjelas; PRD bagian 4 dan 14 diperbarui.
@@ -538,13 +540,27 @@ Catatan:
   - Diuji agen: `tsc`, lint, build lolos; uji Node 27/27 lulus (tambahan: di 70% tinggi setengah gagang, sumbu gagang 0,568 dari dinding > elips biasa 0,464; puncak gagang cukup di bawah bibir; kedua ujung tetap di dalam tebal dinding 0,74..0,8 dan tidak menembus rongga); `next start`: katalog dan kedua editor HTTP 200.
 
 ### Langkah 24: Tumbler seperti foto
-- [ ] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
+- [x] Radius dan tinggi demo baru; `canvasHeight` sesuai rumus
 - [ ] Cincin hitam tipis, tutup putih dengan lingkaran gelap di atasnya; bahan matte (dicek pengguna)
 - [ ] Area cetak hanya badan; `foto-kotak.png` tetap persegi di 3D (dicek pengguna)
 - [ ] Sambungan tepi 360 derajat dan label posisi tetap benar (dicek pengguna)
 - [ ] `preview-mockup.png` (tutup utuh) dan `cetakan-produksi.png` benar (dicek pengguna)
-- [ ] Semua ukuran bentuk ada di data produk; mug tidak berubah
+- [x] Semua ukuran bentuk ada di data produk; mug tidak berubah
 - [ ] Mirip `tumbler-sakura.jpg` (dicek pengguna)
+
+Catatan:
+- Ukuran dari foto `tumbler-sakura.jpg` (badan 193 px lebar x ±538 px tinggi, tutup ±83 px, cincin ±10 px, lingkaran gelap ±85% lebar tutup): radius 1 → 0,55, tinggi area cetak tetap 3; kanvas 2200 x 1050 → 2200 x 1910 (rumus sama).
+- `products.ts`: tipe baru `TumblerShape` (`lidHeight` 0,5, `lidRound` 0,04, `lidTopRatio` 0,85, `ringHeight` 0,05, `baseRound` 0,04, `roughness` 0,85); `ProductShape = MugShape | TumblerShape`; `shape` kini **wajib** di `Product` (cabang silinder polos tanpa shape dihapus beserta `DEFAULT_ROUGHNESS` dan `DEFAULT_ENV_INTENSITY`).
+- `theme.ts`: `SCENE_THEME.lid` `#ffffff`, `lidRing` `#1A1A1A`, `lidTop` `#2B2B2B` (nilai dari DESIGN.md bagian 1).
+- `Viewer3D.tsx`:
+  - Penanda uji Node diganti `geometri-gelas:mulai/selesai`. Penyusun profil bersama `createProfileBuilder` (fungsi `add` dan `addArc` yang semula di dalam `createMugProfile`), dipakai mug dan tumbler.
+  - `getBottomY` kini `-height/2 - shape.baseRound` untuk semua produk.
+  - `createTumblerParts`: profil badan (dasar → tepi bawah membulat → dinding lurus = area cetak → atas ke dalam, tertutup cincin), cincin (silinder, jari-jari 0,985 x badan agar tampak seperti alur, tepat di atas badan), profil tutup (bawah → dinding → tepi atas membulat → atas), dan lingkaran gelap (piringan 0,85 x jari-jari, 0,002 di atas tutup agar tidak berkedip).
+  - Komponen `TumblerModel`; bagian putih matte (`shape.roughness`, `MATTE_ENV_INTENSITY` 0,5, sama dengan mug, jadi tumbler juga tidak silau), bagian gelap `TUMBLER_DARK_ROUGHNESS` 0,5. Semua `castShadow`, tidak `receiveShadow`.
+  - `PrintArea` selalu memakai `shape.roughness` dan `MATTE_ENV_INTENSITY`. Area cetak, `thetaStart` 180°, sambungan 360° tidak berubah.
+- Bingkai kamera: puncak tutup 2,05 dan dasar -1,54 masih di dalam sudut pandang kamera awal `[0, 1, 6]` fov 45 (juga dipakai gambar preview 4 sudut); jangkauan bayangan ±3,5 cukup.
+- PRD bagian 4 (contoh data tumbler, aturan `shape` wajib, kalimat tumbler) dan DESIGN.md bagian 1 (bagian gelap sedikit mengilap) diperbarui.
+- Diuji agen: `tsc`, lint, build lolos; uji Node dengan three.js asli 43/43 lulus (semua uji mug tetap lulus; tambahan tumbler: kanvas 1910; titik terendah -1,54 = `getBottomY`; puncak badan = tepi atas area cetak; dinding lurus = area cetak y ±1,5; cincin tepat di atas badan dan sedikit lebih kecil; tutup tepat di atas cincin, selebar badan, puncak 2,05; lingkaran gelap sedikit di atas tutup dan di bagian datarnya; semua permukaan badan dan tutup menghadap keluar; tumbler utuh di bingkai kamera awal); `next start`: katalog dan kedua editor HTTP 200.
 
 ---
 

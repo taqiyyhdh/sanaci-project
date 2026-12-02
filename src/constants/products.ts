@@ -17,8 +17,19 @@ export type MugShape = {
   };
 };
 
-// Sementara hanya mug; tumbler menyusul di Langkah 24
-export type ProductShape = MugShape;
+// Bentuk 3D tumbler di luar area cetak (Langkah 24). Dari bawah ke atas:
+// badan (area cetak), cincin gelap, tutup putih, lingkaran gelap di atas.
+export type TumblerShape = {
+  readonly kind: 'tumbler';
+  readonly lidHeight: number; // tinggi tutup putih
+  readonly lidRound: number; // jari-jari pembulatan tepi atas tutup
+  readonly lidTopRatio: number; // jari-jari lingkaran gelap / jari-jari tutup
+  readonly ringHeight: number; // tinggi cincin gelap antara badan dan tutup
+  readonly baseRound: number; // jari-jari pembulatan tepi bawah
+  readonly roughness: number; // 0 = mengilap, 1 = matte
+};
+
+export type ProductShape = MugShape | TumblerShape;
 
 export type Product = {
   readonly id: string;
@@ -32,8 +43,8 @@ export type Product = {
   readonly printArcDeg: number; // sudut area cetak, derajat
   readonly canvasWidth: number; // px
   readonly canvasHeight: number; // px, dihitung dengan calcCanvasHeight
-  // Bentuk di luar area cetak. Tanpa shape: silinder polos (bentuk lama).
-  readonly shape?: ProductShape;
+  // Bentuk di luar area cetak (wajib sejak Langkah 24)
+  readonly shape: ProductShape;
 };
 
 /**
@@ -76,11 +87,24 @@ export const PRODUCT_LIST = {
     id: 'tumbler-sakura',
     name: 'Tumbler Sakura 500ml',
     price: 85000, // contoh; isi harga asli UMKM
-    radius: 1, // ganti dengan ukuran asli
-    height: 3, // ganti dengan ukuran asli
+    // Produk demo: proporsi dari foto katalog tumbler-sakura.jpg (badan
+    // tinggi : diameter ≈ 2,8 : 1, tutup ±1/6 tinggi badan). Semula radius 1
+    // (kanvas 2200 x 1050).
+    radius: 0.55,
+    height: 3, // tinggi area cetak = badan di bawah cincin
     hasHandle: false,
     printArcDeg: 360, // dicetak keliling penuh
-    canvasWidth: 2200, // canvasHeight hasil hitung = 1050
+    canvasWidth: 2200, // canvasHeight hasil hitung = 1910
+    // Nilai awal dari foto; setel di sini sampai mirip (Langkah 24)
+    shape: {
+      kind: 'tumbler',
+      lidHeight: 0.5,
+      lidRound: 0.04,
+      lidTopRatio: 0.85,
+      ringHeight: 0.05,
+      baseRound: 0.04,
+      roughness: 0.85, // matte, sama dengan mug
+    },
   }),
   'mug-keramik': defineProduct({
     id: 'mug-keramik',
