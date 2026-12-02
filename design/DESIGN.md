@@ -236,9 +236,13 @@ HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
 ```
                          [✥] ← aktif
    ┌────────────────────────────────────────┐
+   │ Ratakan                                │
    │ [⇤ Rata kiri         ] [⤒ Rata atas      ] │
    │ [↔ Tengah horizontal ] [↕ Tengah vertikal ] │
    │ [⇥ Rata kanan        ] [⤓ Rata bawah     ] │
+   │ Geser                                  │
+   │ [   ←   ] [   ↑   ] [   ↓   ] [   →   ] │
+   │ Bisa juga dengan tombol panah keyboard. │  ← hanya desktop
    └────────────────────────────────────────┘
 ```
 
@@ -248,6 +252,9 @@ HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
 - Kartu `bg-surface border border-line rounded-xl`, bayangan sama gaya dengan drawer (`shadow-[0_8px_24px_-12px_var(--color-brand)]`), padding 8 px, `z-20`. Grid 2 kolom x 3 baris (kolom kiri: perataan horizontal; kolom kanan: vertikal), jarak 4 px, sama di desktop dan HP agar label muat di 360 px. Tiap item tombol 44 px tinggi: ikon 20 px + label (Inter 500 13 px, `foreground`), rata kiri, `rounded-lg`, hover `bg-soft`. Label selalu tampil (di HP tidak ada tooltip).
 - Menu tetap terbuka setelah item dipilih (supaya rata horizontal dan vertikal bisa dipakai berurutan). Tertutup lewat tombol Posisi lagi, klik/ketuk di luar menu, Esc, atau saat seleksi hilang. Saat dibuka fokus masuk ke item pertama; saat ditutup dengan Esc fokus kembali ke tombol Posisi.
 - Perataan memakai kotak pembatas foto setelah diputar, terhadap area cetak penuh (`canvasWidth` x `canvasHeight`). Catatan untuk mug: tepi kiri dan kanan area cetak bertemu di gagang.
+- **Bagian Geser** (perbaikan setelah Fase Studio bagian 1): judul bagian "Ratakan" dan "Geser" (Inter 600 11 px, `muted`, padding samping 8 px). Geser = satu baris 4 tombol ikon panah (← ↑ ↓ →) sama lebar (`grid-cols-4`, jarak 4 px), tinggi 44 px, `rounded-lg border border-line`, hover `bg-soft`, `touch-manipulation` dan `select-none` agar tahan lama di HP tidak memilih teks atau membuka menu konteks. Di bawahnya, hanya desktop: "Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh." (12 px `muted`). Menu jadi ±70 px lebih tinggi; di HP tetap di bawah kanvas.
+- Perilaku geser: satu ketukan = 1% lebar kanvas (sama untuk mendatar dan tegak); tahan = ulang tiap 80 ms setelah 400 ms; Enter/Spasi pada tombol = satu langkah. Rentetan geseran disimpan sebagai **satu** langkah undo setelah jeda 500 ms (Undo di tengah jeda langsung membatalkan geseran itu). Tumbler: sambungan tepi tetap berlaku. Geseran tidak menempel ke garis bantu. Panah atas/bawah di dalam menu tetap memindah fokus antar 10 item.
+- **Tombol panah keyboard** (desktop, saat foto terpilih, menu tidak perlu dibuka): panah = 1 langkah, Shift + panah = 5 langkah; halaman tidak ikut tergulir. Diabaikan saat fokus di isian form, di dalam menu, atau di drawer pesanan. Petunjuknya juga di keterangan kanvas desktop (PRD bagian 7).
 
 ### 5.6 Mode ganti foto (Langkah 20)
 

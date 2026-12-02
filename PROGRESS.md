@@ -413,10 +413,10 @@ Catatan:
 - Pengguna mengecek di HP lewat URL preview: unggah langsung ke kanvas (1 dan 3 foto), klik thumbnail, Hapus di toolbar, Hapus di galeri + undo, dan validasi sesuai (commit `a6df65c`).
 
 ### Perbaikan: sambungan tepi kanvas tumbler (360 derajat)
-- [ ] Tumbler: foto yang digeser melewati tepi kanan/kiri muncul di tepi seberang dan di 3D menyambung mulus di belakang gelas (dicek pengguna)
-- [ ] Foto yang dilepas dengan sebagian besar di luar kanvas pindah ke sisi seberang tanpa berubah tampilan (dicek pengguna)
-- [ ] Mug tetap terpotong di tepi (dicek pengguna)
-- [ ] Pesanan uji tumbler: file cetak memuat bagian sambungan (dicek pengguna)
+- [x] Tumbler: foto yang digeser melewati tepi kanan/kiri muncul di tepi seberang dan di 3D menyambung mulus di belakang gelas (dicek pengguna)
+- [x] Foto yang dilepas dengan sebagian besar di luar kanvas pindah ke sisi seberang tanpa berubah tampilan (dicek pengguna)
+- [x] Mug tetap terpotong di tepi (dicek pengguna)
+- [x] Pesanan uji tumbler: file cetak memuat bagian sambungan (dicek pengguna)
 
 Catatan:
 - Permintaan pengguna: di tumbler, bagian foto yang keluar dari tepi kanvas tersambung ke tepi seberang, tidak terpotong. Mug tidak ikut karena tepinya dipisah celah gagang 90 derajat.
@@ -426,8 +426,8 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`WrapCanvas` dan `normalizeWrap` disalin): 13/13 lolos (tumbler 2200x1050 zoom 0,3: foto lewat tepi kanan muncul di tepi kiri di `toCanvasElement` (3D), salinan resolusi penuh (file cetak, lebar 2200), dan layar; lebar sambungan tepat 150 px; total piksel = luas foto, tidak hilang dan tidak ganda; foto diputar lewat tepi kiri muncul di tepi kanan; pegangan seleksi mengubah 0 piksel di sisi sambungan; objek lebih lebar dari kanvas tidak disambung; kanvas mug tanpa sambungan; normalisasi memindah titik tengah ke dalam dengan hasil render identik (0 piksel beda), putaran tetap, JSON tetap 1 objek). Dua uji awal sempat gagal karena kesalahan di uji (antialias dihitung sebagai pegangan; harapan luas salah hitung), bukan di kode; diperbaiki lalu lolos. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap.
 
 ### Perbaikan: label posisi gelas di bawah kanvas
-- [ ] Label tampil rapi dan tidak bertumpuk di 1280 px dan 360 px, mug dan tumbler (dicek pengguna)
-- [ ] Label cocok dengan 3D: foto di "Depan" tampil di tampilan awal 3D; di mug, foto di "Seberang gagang" berada di seberang gagang (dicek pengguna)
+- [x] Label tampil rapi dan tidak bertumpuk di 1280 px dan 360 px, mug dan tumbler (dicek pengguna)
+- [x] Label cocok dengan 3D: foto di "Depan" tampil di tampilan awal 3D; di mug, foto di "Seberang gagang" berada di seberang gagang (dicek pengguna)
 - [x] Label tidak ikut ke file cetak, 3D, atau preview (HTML di luar kanvas Fabric)
 
 Catatan:
@@ -436,6 +436,22 @@ Catatan:
 - Hasil: mug Gagang 0 · Belakang 0,167 · Seberang gagang 0,5 · Depan 0,833 · Gagang 1; tumbler Belakang 0 · Kiri 0,25 · Depan 0,5 · Kanan 0,75 · Belakang 1. Cocok dengan catatan Langkah 8 (tumbler: tengah desain di depan; mug: tengah desain di seberang gagang, tampilan depan memperlihatkan bagian kanan desain).
 - `Canvas2D.tsx`: prop `positionLabels` dan komponen lokal `PositionLabels` (`<ol aria-label="Letak di gelas">`, ▲ dari border CSS, perataan tepi, HP dua baris untuk label ke-2 dan ke-4). `EditorWorkspace.tsx` menghitung label dan mengirimkannya. Sempat dihitung di `Canvas2D`, tetapi build menunjukkan bundler menaruh `printLayout.ts` di chunk three.js (386 KB, karena juga dipakai `Viewer3D`), sehingga kanvas ikut menunggu chunk 3D; setelah dipindah ke `EditorWorkspace`, kode label ada di chunk halaman (24 KB) tanpa three.js maupun Fabric.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node pada `printLayout.ts` asli (di-transpile `tsc`, tidak disalin): 4/4 lolos (label dan posisi mug dan tumbler persis, mug tanpa "Kanan", `thetaStart` = 135/180). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih.
+- Pengguna mengecek di HP lewat URL preview: sambungan tepi tumbler dan label posisi sesuai (dicatat di commit berikutnya, pilihan A).
+
+### Perbaikan: tombol geser foto (menu Posisi + tombol panah keyboard)
+- [x] Ketuk dan tahan keempat tombol arah: foto bergeser halus; beberapa ketukan = satu kali Undo (dicek pengguna)
+- [x] Desktop: panah dan Shift + panah menggeser; halaman tidak tergulir; panah di dalam menu tetap memindah fokus; mengetik di form pesanan tidak menggeser foto (dicek pengguna)
+- [x] Petunjuk keyboard hanya tampil di desktop (dicek pengguna)
+- [x] Tumbler: geser melewati tepi tetap tersambung (dicek pengguna)
+
+Catatan:
+- Permintaan pengguna: tombol untuk menggeser foto tanpa menyeret. Keputusan: pilihan A (tombol arah di menu Posisi, toolbar tetap 10 tombol, ditambah tombol panah keyboard di desktop); bentuk satu baris 4 tombol; petunjuk keyboard di keterangan kanvas dan di bagian Geser (hanya desktop).
+- `useFabric.ts`: `NUDGE_STEP = 0.01` (1% lebar kanvas, sama untuk kedua arah), `NUDGE_SHIFT_MULTIPLIER = 5` (diekspor untuk keyboard), `NUDGE_COMMIT_MS = 500`. Fungsi baru `nudge(dx, dy)`: geser objek aktif, `normalizeWrap` untuk tumbler, render, lalu simpan undo sekali setelah jeda (`nudgeTimerRef`). `saveHistory` membatalkan timer geser yang menunggu (snapshot sudah memuat posisi terbaru); `undo` menyimpan geseran yang menunggu dulu (flush) sehingga Undo tepat setelah menggeser membatalkan geseran itu; timer dibersihkan saat kanvas dibuang. Dependensi `undo` kini `[saveHistory]`.
+- `PositionMenu.tsx`: dua bagian (`role="group"` "Ratakan" dan "Geser"); `role="menu"` dipindah ke elemen dalam (id untuk `aria-controls`) agar petunjuk keyboard berada di luar menu. Tombol geser: `onPointerDown` = geser + mulai ulang (400 ms lalu tiap 80 ms), berhenti di `pointerup/leave/cancel` dan saat menu dilepas; `onClick` hanya untuk keyboard (`detail === 0`); `onContextMenu` dicegah. Navigasi panah antar 10 item.
+- `ToolbarIcons.tsx`: `ArrowLeftIcon`, `ArrowUpIcon`, `ArrowDownIcon`, `ArrowRightIcon`.
+- `Canvas2D.tsx`: `onNudge={nudge}` untuk menu desktop dan HP; listener `keydown` di `document` saat ada seleksi (panah = 1, Shift = 5 langkah, `preventDefault`; diabaikan dengan Alt/Ctrl/Meta, dan jika target di dalam input/textarea/select/contenteditable/`[role="menu"]`/`[role="dialog"]`); keterangan kanvas desktop + "Tombol panah keyboard menggeser sedikit.".
+- PRD bagian 7 (keterangan kanvas, teks menu Posisi) dan DESIGN.md 5.5 diperbarui.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli dan timer tiruan (logika `nudge`/`saveHistory`/flush `undo` disalin): 16/16 lolos (tumbler dan mug: 1 langkah = 1% lebar, 5 langkah = 5%; 10 geseran beruntun = 1 snapshot dan tidak ada simpanan ganda; Undo dalam jeda membatalkan geseran dan timer kosong; tanpa seleksi tidak bergeser; tumbler lewat tepi dinormalisasi, mug tidak). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap; semua teks baru ada di bundle.
 
 ---
 

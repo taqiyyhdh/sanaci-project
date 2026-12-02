@@ -296,7 +296,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Tombol hapus di bawah thumbnail | Hapus |
 | Tombol unggah | + Unggah foto |
 | Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya lagi ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
-| Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
+| Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. Tombol panah keyboard menggeser sedikit. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
 | Label posisi kanvas (di bawah kanvas, kiri ke kanan) | Mug: Gagang · Belakang · Seberang gagang · Depan · Gagang. Tumbler: Belakang · Kiri · Depan · Kanan · Belakang. Nama sisi sama dengan label gambar preview 4 sudut; posisi dihitung dari geometri 3D (`src/constants/printLayout.ts`). Label aksesibilitas daftar: Letak di gelas |
 | Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah untuk mulai mendesain. (sama di desktop dan HP) |
 | Keterangan Preview 3D | Seret untuk memutar 360 derajat. (HP: Geser untuk memutar 360 derajat.) |
@@ -322,7 +322,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Catatan privasi | Foto disimpan sementara selama 7 hari untuk keperluan pesanan. |
 | Label aksesibilitas | Tutup · Kurangi jumlah · Tambah jumlah · Hapus foto {n} · Ganti dengan foto {n} (thumbnail saat mode ganti foto) |
 | Keterangan dan label aksesibilitas tombol toolbar (Fase Studio) | Undo · Bawa ke depan · Kirim ke belakang · Duplikat · Cermin · Isi area cetak · Pas di area cetak · Posisi · Ganti foto · Hapus |
-| Menu Posisi | Rata kiri · Tengah horizontal · Rata kanan · Rata atas · Tengah vertikal · Rata bawah |
+| Menu Posisi | Judul bagian: Ratakan · Geser. Ratakan: Rata kiri · Tengah horizontal · Rata kanan · Rata atas · Tengah vertikal · Rata bawah. Geser (tombol ikon, label aksesibilitas): Geser ke kiri · Geser ke atas · Geser ke bawah · Geser ke kanan. Petunjuk (desktop): Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh. |
 | Mode ganti foto (di kartu Foto Anda) | Pilih foto pengganti di bawah. (tombol: Batal) |
 
 ## 8. Alur Pengembangan (Fase 1-3, Fase UI, dan Fase Studio)

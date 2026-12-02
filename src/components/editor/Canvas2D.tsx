@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import type { PositionLabel } from "@/constants/printLayout";
-import { useFabric } from "@/hooks/useFabric";
+import { NUDGE_SHIFT_MULTIPLIER, useFabric } from "@/hooks/useFabric";
 import type { TextureBridge } from "@/utils/textureBridge";
 import PositionMenu from "./PositionMenu";
 import {
@@ -200,6 +200,7 @@ export default function Canvas2D({
     fitPrintArea,
     align,
     replaceSelected,
+    nudge,
     undo,
     exportPrint,
     exportThumbnail,
@@ -227,6 +228,36 @@ export default function Canvas2D({
     setIsPositionOpen(false);
     if (returnFocus) positionButtonRef.current?.focus();
   }, []);
+
+  // Tombol panah keyboard menggeser foto terpilih (desktop). Shift = 5
+  // langkah. Diabaikan saat mengetik di form, di dalam menu (panah dipakai
+  // untuk pindah fokus), dan di dalam drawer pesanan.
+  useEffect(() => {
+    if (!hasSelection) return;
+    const ARROWS: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const direction = ARROWS[event.key];
+      if (!direction || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]',
+        )
+      ) {
+        return;
+      }
+      event.preventDefault(); // halaman tidak ikut tergulir
+      const steps = event.shiftKey ? NUDGE_SHIFT_MULTIPLIER : 1;
+      nudge(direction[0] * steps, direction[1] * steps);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [hasSelection, nudge]);
 
   // Mode ganti foto berakhir saat foto tidak lagi terpilih (klik area
   // kosong, hapus, undo) dan saat Esc ditekan (DESIGN.md 5.6).
@@ -315,6 +346,7 @@ export default function Canvas2D({
               <PositionMenu
                 id={positionMenuId}
                 onAlign={align}
+                onNudge={nudge}
                 onClose={closePositionMenu}
                 buttonRef={positionButtonRef}
                 className="absolute top-full right-0 mt-2 w-[360px]"
@@ -365,6 +397,7 @@ export default function Canvas2D({
         <PositionMenu
           id={positionMenuId}
           onAlign={align}
+          onNudge={nudge}
           onClose={closePositionMenu}
           buttonRef={positionButtonRef}
         />
@@ -373,7 +406,8 @@ export default function Canvas2D({
       <p className="text-[13px] text-muted">
         <span className="hidden lg:inline">
           Area cetak {printArcDeg} derajat, {width} x {height} px. Seret foto
-          untuk menggeser, tarik sudutnya untuk memperbesar.
+          untuk menggeser, tarik sudutnya untuk memperbesar. Tombol panah
+          keyboard menggeser sedikit.
         </span>
         <span className="lg:hidden">
           Area cetak {printArcDeg} derajat. Seret foto untuk menggeser.

@@ -28,6 +28,13 @@ const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
 const SNAP_DISTANCE = 8; // jarak tempel titik tengah foto ke garis tengah
 const GUIDE_DASH = [6, 4]; // putus-putus 6 px garis, 4 px celah
 
+// Tombol geser (menu Posisi dan tombol panah keyboard). Satu langkah = 1%
+// lebar kanvas, sama untuk arah mendatar dan tegak. Rentetan geseran
+// disimpan ke undo SEKALI setelah jeda NUDGE_COMMIT_MS.
+const NUDGE_STEP = 0.01;
+export const NUDGE_SHIFT_MULTIPLIER = 5; // Shift + panah = 5 langkah
+const NUDGE_COMMIT_MS = 500;
+
 // Perataan terhadap area cetak (menu Posisi, Langkah 19)
 export type AlignPosition =
   | "left"
@@ -351,6 +358,8 @@ export function useFabric({
   const isRestoringRef = useRef(false);
   const isDuplicatingRef = useRef(false); // cegah salinan ganda saat klik beruntun
   const isReplacingRef = useRef(false); // cegah penggantian ganda saat ketukan beruntun
+  // Timer undo geseran yang masih menunggu (lihat nudge)
+  const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [hasSelection, setHasSelection] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
@@ -358,6 +367,12 @@ export function useFabric({
 
   // Simpan keadaan kanvas setelah setiap perubahan
   const saveHistory = useCallback(() => {
+    // Snapshot ini sudah memuat geseran terakhir; batalkan simpanan geser
+    // yang masih menunggu agar tidak tercatat dua kali
+    if (nudgeTimerRef.current) {
+      clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
+    }
     const canvas = canvasRef.current;
     if (!canvas || isRestoringRef.current) return;
     const history = historyRef.current;
@@ -524,6 +539,8 @@ export function useFabric({
     return () => {
       observer.disconnect();
       detachGesture();
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
       canvasRef.current = null;
       void canvas.dispose().then(() => el.remove());
     };
@@ -753,9 +770,35 @@ export function useFabric({
     [saveHistory],
   );
 
+  // Geser foto terpilih dx/dy langkah (Langkah: 1% lebar kanvas). Undo
+  // disimpan sekali setelah jeda, jadi rentetan ketukan atau tekan-tahan
+  // = satu langkah undo. Tumbler: sambungan tepi tetap berlaku.
+  const nudge = useCallback(
+    (dx: number, dy: number) => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !obj) return;
+      const step = width * NUDGE_STEP;
+      obj.set({ left: obj.left + dx * step, top: obj.top + dy * step });
+      obj.setCoords();
+      if (wrapX) normalizeWrap(obj, width);
+      canvas.requestRenderAll();
+
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = setTimeout(() => {
+        nudgeTimerRef.current = null;
+        saveHistory();
+      }, NUDGE_COMMIT_MS);
+    },
+    [width, wrapX, saveHistory],
+  );
+
   const undo = useCallback(async () => {
     const canvas = canvasRef.current;
     const history = historyRef.current;
+    // Geseran yang belum tersimpan dicatat dulu, supaya Undo tepat setelah
+    // menggeser membatalkan geseran itu
+    if (nudgeTimerRef.current) saveHistory();
     if (!canvas || history.length < 2 || isRestoringRef.current) return;
 
     history.pop(); // buang keadaan sekarang
@@ -773,7 +816,7 @@ export function useFabric({
     setHasSelection(false);
     setCanUndo(history.length > 1);
     setObjectCount(canvas.getObjects().length);
-  }, []);
+  }, [saveHistory]);
 
   // File cetak resolusi penuh (Langkah 10)
   const exportPrint = useCallback(async () => {
@@ -806,6 +849,7 @@ export function useFabric({
     fitPrintArea,
     align,
     replaceSelected,
+    nudge,
     undo,
     exportPrint,
     exportThumbnail,
