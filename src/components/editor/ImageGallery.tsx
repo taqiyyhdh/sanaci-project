@@ -19,11 +19,19 @@ type Photo = {
 };
 
 type ImageGalleryProps = {
-  // Dipanggil saat thumbnail diketuk (foto masuk ke kanvas)
+  // Dipanggil saat thumbnail diketuk (foto masuk ke kanvas, atau
+  // menggantikan foto terpilih saat mode ganti foto)
   onSelect?: (url: string) => void;
+  // Mode ganti foto (Langkah 20, DESIGN.md 5.6)
+  isReplacing?: boolean;
+  onCancelReplace?: () => void;
 };
 
-export default function ImageGallery({ onSelect }: ImageGalleryProps) {
+export default function ImageGallery({
+  onSelect,
+  isReplacing = false,
+  onCancelReplace,
+}: ImageGalleryProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -123,6 +131,22 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
         </div>
       )}
 
+      {/* Petunjuk mode ganti foto (DESIGN.md 5.6) */}
+      {isReplacing && (
+        <div className="flex items-center justify-between gap-3">
+          <p role="status" className="text-sm font-semibold text-primary">
+            Pilih foto pengganti di bawah.
+          </p>
+          <button
+            type="button"
+            onClick={onCancelReplace}
+            className="min-h-11 px-2 font-medium text-primary hover:underline"
+          >
+            Batal
+          </button>
+        </div>
+      )}
+
       {/* 5 slot thumbnail: HP 5 kolom selebar kartu; desktop 80 px per slot agar kartu ringkas */}
       <ul className="grid grid-cols-5 gap-2 lg:grid-cols-[repeat(5,80px)] lg:gap-3">
         {Array.from({ length: MAX_PHOTOS }, (_, i) => {
@@ -137,12 +161,19 @@ export default function ImageGallery({ onSelect }: ImageGalleryProps) {
           }
           return (
             <li key={photo.id} className="flex flex-col">
-              {/* Ketuk thumbnail untuk menambahkan foto ke kanvas */}
+              {/* Ketuk thumbnail untuk menambahkan foto ke kanvas
+                  (atau, saat mode ganti foto, mengganti foto terpilih) */}
               <button
                 type="button"
                 onClick={() => onSelect?.(photo.url)}
-                aria-label={`Tambahkan foto ${i + 1} ke kanvas`}
-                className="relative aspect-square overflow-hidden rounded-lg"
+                aria-label={
+                  isReplacing
+                    ? `Ganti dengan foto ${i + 1}`
+                    : `Tambahkan foto ${i + 1} ke kanvas`
+                }
+                className={`relative aspect-square overflow-hidden rounded-lg ${
+                  isReplacing ? "ring-2 ring-primary ring-offset-2" : ""
+                }`}
               >
                 <Image
                   src={photo.url}

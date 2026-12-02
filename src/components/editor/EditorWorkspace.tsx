@@ -72,6 +72,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   // Drawer form pesanan (Langkah 17)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
+  // Mode ganti foto (Langkah 20): ketukan thumbnail mengganti foto terpilih
+  const [isReplacing, setIsReplacing] = useState(false);
 
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
@@ -81,10 +83,21 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
     viewerApiRef.current = api;
   }, []);
 
-  // Thumbnail galeri diketuk -> foto masuk ke tengah kanvas
-  const handleSelectPhoto = useCallback((url: string) => {
-    void canvasApiRef.current?.addImage(url);
-  }, []);
+  // Thumbnail galeri diketuk -> foto masuk ke tengah kanvas, atau
+  // (saat mode ganti foto) menggantikan foto terpilih, lalu mode selesai
+  const handleSelectPhoto = useCallback(
+    async (url: string) => {
+      const canvasApi = canvasApiRef.current;
+      if (!canvasApi) return;
+      if (isReplacing) {
+        await canvasApi.replaceSelected(url);
+        setIsReplacing(false);
+      } else {
+        await canvasApi.addImage(url);
+      }
+    },
+    [isReplacing],
+  );
 
   const orderErrors = validateOrder(order);
   const isFormValid = Object.keys(orderErrors).length === 0;
@@ -178,6 +191,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             onReady={handleCanvasReady}
             onObjectCountChange={setObjectCount}
             textureBridge={textureBridge}
+            isReplacing={isReplacing}
+            onReplaceModeChange={setIsReplacing}
           />
         }
         viewer={
@@ -207,7 +222,13 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             </p>
           </div>
         }
-        gallery={<ImageGallery onSelect={handleSelectPhoto} />}
+        gallery={
+          <ImageGallery
+            onSelect={(url) => void handleSelectPhoto(url)}
+            isReplacing={isReplacing}
+            onCancelReplace={() => setIsReplacing(false)}
+          />
+        }
         priceCard={
           // Kartu harga (desktop), DESIGN.md bagian 5.2
           <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">

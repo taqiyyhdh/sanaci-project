@@ -16,11 +16,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
-| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18-19 selesai; Langkah 20 dikerjakan (branch `feat/studio`) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18-19 selesai; Langkah 20 menunggu cek pengguna (branch `feat/studio`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 20 (ganti foto) di branch `feat/studio`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna mengecek Langkah 20 (ganti foto) di `npm run dev` dan di HP lewat URL preview, lalu Langkah 21 (garis bantu tengah). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -369,11 +369,18 @@ Catatan:
 
 ### Langkah 20: Ganti foto
 - [ ] Foto terpilih diganti dengan titik tengah, putaran, cermin, dan urutan lapisan tetap, sisi terpanjang tampil sama, tanpa melar (dicek pengguna)
-- [ ] Satu langkah undo
-- [ ] Selama mode, mengetuk thumbnail tidak menambah foto baru
+- [ ] Satu langkah undo (dicek pengguna)
+- [ ] Selama mode, mengetuk thumbnail tidak menambah foto baru (dicek pengguna)
 - [ ] Petunjuk dan "Batal" tampil di kartu Foto Anda (dicek pengguna)
-- [ ] Mode berakhir lewat kelima cara di PRD Langkah 20
-- [ ] Batas 5 foto galeri tidak berubah
+- [ ] Mode berakhir lewat kelima cara di PRD Langkah 20 (dicek pengguna)
+- [x] Batas 5 foto galeri tidak berubah
+
+Catatan:
+- `useFabric.ts`: fungsi baru `replaceSelected(url)`. Hanya untuk `FabricImage`; jika `getSrc()` sama dengan URL thumbnail, tidak terjadi apa-apa dan undo tidak tercatat. Foto baru: skala seragam = sisi terpanjang tampil foto lama (`getScaledWidth/Height`, sebelum diputar) / sisi terpanjang foto baru; `angle`, `flipX`, `flipY` disalin; titik tengah = `getCenterPoint()` foto lama; diganti di indeks lapisan yang sama (`remove` + `insertAt`); `styleObject`, langsung terpilih, satu `saveHistory()`. `isReplacingRef` mencegah penggantian ganda.
+- `ToolbarIcons.tsx`: `ReplaceIcon` (⇄). `Canvas2D.tsx`: tombol "Ganti foto" di antara Posisi dan Hapus (toolbar 10 tombol, HP 5 + 5); `ToolButton` mendapat prop `pressed` (`aria-pressed`, gaya aktif sama dengan Posisi saat terbuka). Prop baru `isReplacing` dan `onReplaceModeChange`; mode diakhiri saat seleksi hilang (effect yang memanggil callback induk, pola sama dengan `onObjectCountChange`) dan saat Esc. `Canvas2DApi` mendapat `replaceSelected`.
+- `EditorWorkspace.tsx`: state `isReplacing`; `handleSelectPhoto` mengganti foto terpilih saat mode aktif (lalu mode selesai), selain itu menambah foto seperti biasa.
+- `ImageGallery.tsx`: prop `isReplacing` dan `onCancelReplace`; saat mode aktif muncul "Pilih foto pengganti di bawah." (`role="status"`, `primary`, 600) dan tombol teks "Batal" (44 px), thumbnail diberi `ring-2 ring-primary ring-offset-2`, label aksesibilitas thumbnail menjadi "Ganti dengan foto {n}" (keputusan pengguna; ditambahkan ke PRD bagian 7). Validasi, batas 5 foto, dan tombol Hapus tidak diubah.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`fabric/node`, gambar dibuat dengan `canvas`), logika disalin dari `replaceSelected`: 13/13 lolos (tumbler dan mug; potret/lanskap/kotak saling mengganti; foto lama diputar 33 derajat, dicermin, di lapisan tengah dari 3 foto: titik tengah, putaran, cermin, indeks lapisan, jumlah objek, sisi terpanjang tampil, skala seragam, rasio foto baru tetap; foto yang sama tidak diganti). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih; "Ganti foto", petunjuk, "Batal", "Ganti dengan foto" ada di bundle.
 
 ### Langkah 21: Garis bantu tengah
 - [ ] Objek menempel ke garis tengah vertikal dan horizontal dalam jarak tempel; garis tampil hanya saat menempel dan hilang saat dilepas (dicek pengguna)

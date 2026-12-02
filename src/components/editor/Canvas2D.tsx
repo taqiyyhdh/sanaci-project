@@ -21,6 +21,7 @@ import {
   FitIcon,
   FlipIcon,
   PositionIcon,
+  ReplaceIcon,
   SendBackIcon,
   UndoIcon,
 } from "./ToolbarIcons";
@@ -32,6 +33,7 @@ export type Canvas2DApi = {
   addImage: (url: string) => Promise<void>;
   exportPrint: () => Promise<Blob>; // file cetak resolusi penuh (PNG)
   exportThumbnail: () => string; // data URL kecil untuk ringkasan di drawer
+  replaceSelected: (url: string) => Promise<void>; // ganti foto terpilih (Langkah 20)
 };
 
 type Canvas2DProps = {
@@ -42,6 +44,10 @@ type Canvas2DProps = {
   // Jumlah foto di kanvas berubah (untuk mengaktifkan tombol kirim)
   onObjectCountChange: (count: number) => void;
   textureBridge: TextureBridge; // penyalur gambar kanvas ke 3D
+  // Mode ganti foto (Langkah 20). State-nya di EditorWorkspace karena
+  // galeri juga memakainya.
+  isReplacing: boolean;
+  onReplaceModeChange: (active: boolean) => void;
 };
 
 // Tombol ikon toolbar (DESIGN.md bagian 5.4). Nama tombol ada di aria-label
@@ -55,6 +61,8 @@ type ToolButtonProps = {
   // Tombol pembuka menu (Posisi): aria-expanded + gaya aktif saat terbuka
   expanded?: boolean;
   controls?: string; // id menu yang dibuka
+  // Tombol mode (Ganti foto): aria-pressed + gaya aktif saat mode menyala
+  pressed?: boolean;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   children: ReactNode; // ikon
 };
@@ -66,14 +74,16 @@ function ToolButton({
   danger,
   expanded,
   controls,
+  pressed,
   buttonRef,
   children,
 }: ToolButtonProps) {
+  const isActive = expanded === true || pressed === true;
   const color = danger
-    ? "border-error-soft text-error enabled:hover:border-error"
-    : expanded
+    ? "border-error-soft bg-surface text-error enabled:hover:border-error"
+    : isActive
       ? "border-primary bg-soft text-primary" // aktif (DESIGN.md 5.4)
-      : "border-line text-foreground enabled:hover:border-primary";
+      : "border-line bg-surface text-foreground enabled:hover:border-primary";
   return (
     <button
       ref={buttonRef}
@@ -82,9 +92,10 @@ function ToolButton({
       aria-expanded={expanded}
       aria-controls={expanded ? controls : undefined}
       aria-haspopup={expanded === undefined ? undefined : "menu"}
+      aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
-      className={`group relative flex h-11 items-center justify-center rounded-lg border disabled:cursor-not-allowed lg:w-11 ${expanded ? "" : "bg-surface"} ${color}`}
+      className={`group relative flex h-11 items-center justify-center rounded-lg border disabled:cursor-not-allowed lg:w-11 ${color}`}
     >
       {/* opacity hanya pada ikon, supaya keterangan tetap jelas saat tombol nonaktif */}
       <span className="group-disabled:opacity-50">{children}</span>
@@ -124,6 +135,8 @@ export default function Canvas2D({
   onReady,
   onObjectCountChange,
   textureBridge,
+  isReplacing,
+  onReplaceModeChange,
 }: Canvas2DProps) {
   const {
     wrapperRef,
@@ -136,6 +149,7 @@ export default function Canvas2D({
     fillPrintArea,
     fitPrintArea,
     align,
+    replaceSelected,
     undo,
     exportPrint,
     exportThumbnail,
@@ -157,10 +171,25 @@ export default function Canvas2D({
     if (returnFocus) positionButtonRef.current?.focus();
   }, []);
 
-  // Beri tahu komponen induk cara menambah foto dan mengekspor kanvas
+  // Mode ganti foto berakhir saat foto tidak lagi terpilih (klik area
+  // kosong, hapus, undo) dan saat Esc ditekan (DESIGN.md 5.6).
   useEffect(() => {
-    onReady({ addImage, exportPrint, exportThumbnail });
-  }, [onReady, addImage, exportPrint, exportThumbnail]);
+    if (isReplacing && !hasSelection) onReplaceModeChange(false);
+  }, [isReplacing, hasSelection, onReplaceModeChange]);
+
+  useEffect(() => {
+    if (!isReplacing) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onReplaceModeChange(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isReplacing, onReplaceModeChange]);
+
+  // Beri tahu komponen induk cara menambah foto, mengganti foto, dan mengekspor kanvas
+  useEffect(() => {
+    onReady({ addImage, exportPrint, exportThumbnail, replaceSelected });
+  }, [onReady, addImage, exportPrint, exportThumbnail, replaceSelected]);
 
   useEffect(() => {
     onObjectCountChange(objectCount);
@@ -228,6 +257,14 @@ export default function Canvas2D({
               />
             )}
           </div>
+          <ToolButton
+            label="Ganti foto"
+            onClick={() => onReplaceModeChange(!isReplacing)}
+            disabled={!hasSelection}
+            pressed={isReplacing}
+          >
+            <ReplaceIcon />
+          </ToolButton>
           <ToolButton label="Hapus" onClick={remove} disabled={!hasSelection} danger>
             <DeleteIcon />
           </ToolButton>

@@ -316,7 +316,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Produk tidak ada | Produk tidak ditemukan. (tombol: Kembali ke katalog) |
 | Judul tab browser | Sanaci Project |
 | Catatan privasi | Foto disimpan sementara selama 7 hari untuk keperluan pesanan. |
-| Label aksesibilitas | Tutup · Kurangi jumlah · Tambah jumlah · Hapus foto {n} |
+| Label aksesibilitas | Tutup · Kurangi jumlah · Tambah jumlah · Hapus foto {n} · Ganti dengan foto {n} (thumbnail saat mode ganti foto) |
 | Keterangan dan label aksesibilitas tombol toolbar (Fase Studio) | Undo · Bawa ke depan · Kirim ke belakang · Duplikat · Cermin · Isi area cetak · Pas di area cetak · Posisi · Ganti foto · Hapus |
 | Menu Posisi | Rata kiri · Tengah horizontal · Rata kanan · Rata atas · Tengah vertikal · Rata bawah |
 | Mode ganti foto (di kartu Foto Anda) | Pilih foto pengganti di bawah. (tombol: Batal) |

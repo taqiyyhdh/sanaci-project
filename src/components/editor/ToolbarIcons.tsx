@@ -188,3 +188,17 @@ export function AlignBottomIcon() {
     </Icon>
   );
 }
+
+// --- Langkah 20: Ganti foto ---
+
+// Dua panah berlawanan (⇄)
+export function ReplaceIcon() {
+  return (
+    <Icon>
+      <path d="m7 4-4 4 4 4" />
+      <path d="M3 8h14" />
+      <path d="m17 12 4 4-4 4" />
+      <path d="M21 16H7" />
+    </Icon>
+  );
+}

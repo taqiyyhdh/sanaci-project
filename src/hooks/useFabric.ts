@@ -283,6 +283,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
   const historyRef = useRef<string[]>([]); // snapshot JSON kanvas
   const isRestoringRef = useRef(false);
   const isDuplicatingRef = useRef(false); // cegah salinan ganda saat klik beruntun
+  const isReplacingRef = useRef(false); // cegah penggantian ganda saat ketukan beruntun
 
   const [hasSelection, setHasSelection] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
@@ -539,6 +540,49 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     [width, height, saveHistory],
   );
 
+  // Ganti foto terpilih dengan foto lain dari galeri (Langkah 20).
+  // Titik tengah, putaran, cermin, dan urutan lapisan sama dengan foto lama;
+  // skala seragam sehingga sisi terpanjang tampilnya sama (tidak melar).
+  const replaceSelected = useCallback(
+    async (url: string) => {
+      const canvas = canvasRef.current;
+      const old = canvas?.getActiveObject();
+      if (!canvas || !(old instanceof FabricImage) || isReplacingRef.current) return;
+      if (old.getSrc() === url) return; // foto yang sama: tanpa efek, tanpa undo
+
+      isReplacingRef.current = true;
+      try {
+        const img = await FabricImage.fromURL(url);
+        if (canvasRef.current !== canvas) return; // kanvas sudah dibuang
+
+        // Sisi terpanjang tampil foto lama (sebelum diputar)
+        const oldLongest = Math.max(old.getScaledWidth(), old.getScaledHeight());
+        const scale = oldLongest / Math.max(img.width, img.height);
+        img.set({
+          scaleX: scale,
+          scaleY: scale,
+          angle: old.angle,
+          flipX: old.flipX,
+          flipY: old.flipY,
+        });
+        styleObject(img);
+        img.setPositionByOrigin(old.getCenterPoint(), "center", "center");
+
+        // Ganti di posisi lapisan yang sama (bukan ke paling depan)
+        const index = canvas.getObjects().indexOf(old);
+        canvas.remove(old);
+        canvas.insertAt(index, img);
+        img.setCoords();
+        canvas.setActiveObject(img);
+        canvas.requestRenderAll();
+        saveHistory();
+      } finally {
+        isReplacingRef.current = false;
+      }
+    },
+    [saveHistory],
+  );
+
   const undo = useCallback(async () => {
     const canvas = canvasRef.current;
     const history = historyRef.current;
@@ -590,6 +634,7 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
     fillPrintArea,
     fitPrintArea,
     align,
+    replaceSelected,
     undo,
     exportPrint,
     exportThumbnail,
