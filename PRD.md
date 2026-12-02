@@ -152,6 +152,7 @@ export const PRODUCT_LIST = {
 - Area cetak: silinder kedua yang terbuka di atas dan bawah (`openEnded`), radiusnya sedikit lebih besar (misalnya radius x 1,002) agar tidak bertumpuk dengan badan. Nilai `thetaLength` diisi `printArcDeg` dalam radian, dan teksturnya berasal dari kanvas Fabric.
 - Untuk mug, atur `thetaStart` agar celah 90 derajat menghadap gagang, lalu pasang `torusGeometry` di sisi celah itu. Nilai awal yang dicoba: `thetaStart` = 135 derajat; sesuaikan saat implementasi.
 - Tumbler dengan sudut 360 derajat memiliki satu garis sambungan tekstur di bagian belakang; letakkan di sisi yang menghadap ke belakang saat posisi awal.
+- **Sambungan tepi tumbler** (perbaikan setelah Fase Studio bagian 1, permintaan pengguna): karena tepi kiri dan kanan kanvas tumbler bertemu di sambungan belakang, bagian foto yang keluar dari satu tepi digambar lagi di tepi seberang, di layar, tekstur 3D, dan file cetak, sehingga menyambung mulus. Ini sengaja mengubah **isi** file cetak tumbler (bagian sambungan ikut tercetak); rasio dan ukuran file cetak tidak berubah. Objek selebar kanvas atau lebih tidak disambung. Mug (270 derajat) tetap terpotong di tepi karena tepinya dipisah celah gagang.
 
 ## 5. Struktur Folder Next.js (MVP)
 
@@ -270,6 +271,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 - **Form pesanan:** tidak lagi tampil di halaman. "Pesan sekarang" membuka drawer dari kanan (desktop) atau bottom sheet dari bawah (HP) berisi ringkasan desain, form, total, dan tombol "Kirim ke WA". Tombol "Kirim ke WA" tidak lagi menempel di bawah layar HP.
 - **Toolbar kanvas:** Undo, Bawa ke depan, Kirim ke belakang, Hapus (HP: Undo, Depan, Belakang, Hapus). Sejak Fase Studio (Langkah 18): tombol ikon tanpa teks dengan keterangan (tooltip) di desktop; urutan dan bentuknya di `DESIGN.md` bagian 5.4.
 - **Galeri dan kanvas** (perbaikan setelah Fase Studio bagian 1): foto yang lolos validasi saat diunggah langsung masuk ke kanvas (beberapa foto sekaligus ditaruh berjenjang); klik thumbnail menambah foto itu lagi. Tombol Hapus di bawah thumbnail menghapus foto dari galeri **dan** semua salinannya di kanvas (satu langkah undo). Tombol Hapus di toolbar hanya menghapus objek di kanvas; galeri tetap.
+- **Sambungan tepi tumbler**: foto yang digeser melewati tepi kiri/kanan kanvas tumbler tersambung di tepi seberang (aturan di bagian 4). Mug tidak.
 
 **Teks antarmuka**
 

@@ -397,10 +397,10 @@ Catatan:
 - Pengguna mengecek di URL preview Vercel (laptop dan HP): tempel, garis muncul dan hilang, dua jari, undo, dan pesanan uji (garis tidak ada di gambar preview dan file cetak) sesuai. Langkah 21 selesai (commit `8f37211`); Fase Studio bagian 1 selesai.
 
 ### Perbaikan setelah Fase Studio bagian 1
-- [ ] Unggah 1 foto langsung muncul di kanvas dan terpilih; 3 foto sekaligus berjenjang (dicek pengguna)
-- [ ] Klik thumbnail tetap menambah foto itu lagi ke kanvas (dicek pengguna)
-- [ ] Hapus di toolbar tidak mengubah galeri (dicek pengguna)
-- [ ] Hapus di galeri menghapus semua salinan foto itu dari kanvas dan 3D; satu kali undo mengembalikannya (dicek pengguna)
+- [x] Unggah 1 foto langsung muncul di kanvas dan terpilih; 3 foto sekaligus berjenjang (dicek pengguna)
+- [x] Klik thumbnail tetap menambah foto itu lagi ke kanvas (dicek pengguna)
+- [x] Hapus di toolbar tidak mengubah galeri (dicek pengguna)
+- [x] Hapus di galeri menghapus semua salinan foto itu dari kanvas dan 3D; satu kali undo mengembalikannya (dicek pengguna)
 - [x] Validasi galeri dan batas 5 foto tidak berubah
 
 Catatan:
@@ -410,6 +410,20 @@ Catatan:
 - Teks: kanvas kosong kini "Unggah foto di bawah untuk mulai mendesain." di desktop dan HP; keterangan galeri desktop "Klik foto untuk menambahkannya lagi ke kanvas.". PRD bagian 7 (teks + aturan galeri dan kanvas) dan DESIGN.md 5.2 diperbarui.
 - Catatan perilaku: setelah foto dihapus dari galeri, undo mengembalikan foto di kanvas tetapi tidak di galeri (blob URL masih berlaku sampai halaman ditutup, jadi foto tetap tampil dan bisa dipesan).
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli, logika disalin dari `useFabric.ts`: 20/20 lolos (tumbler dan mug: 1 foto di tengah dan terpilih; 3 foto berjenjang tepat 3% lebar, foto terakhir terpilih, 3 langkah undo; salinan clone memakai src sama; hapus dari galeri menghapus foto + salinannya, urutan foto lain tetap, seleksi dilepas, satu langkah undo; foto yang tidak ada di kanvas tidak menyimpan undo; seleksi objek lain tidak terganggu). `next start`: kedua editor HTTP 200, `/editor/xyz` tetap; teks baru ada di bundle, teks lama tidak.
+- Pengguna mengecek di HP lewat URL preview: unggah langsung ke kanvas (1 dan 3 foto), klik thumbnail, Hapus di toolbar, Hapus di galeri + undo, dan validasi sesuai (commit `a6df65c`).
+
+### Perbaikan: sambungan tepi kanvas tumbler (360 derajat)
+- [ ] Tumbler: foto yang digeser melewati tepi kanan/kiri muncul di tepi seberang dan di 3D menyambung mulus di belakang gelas (dicek pengguna)
+- [ ] Foto yang dilepas dengan sebagian besar di luar kanvas pindah ke sisi seberang tanpa berubah tampilan (dicek pengguna)
+- [ ] Mug tetap terpotong di tepi (dicek pengguna)
+- [ ] Pesanan uji tumbler: file cetak memuat bagian sambungan (dicek pengguna)
+
+Catatan:
+- Permintaan pengguna: di tumbler, bagian foto yang keluar dari tepi kanvas tersambung ke tepi seberang, tidak terpotong. Mug tidak ikut karena tepinya dipisah celah gagang 90 derajat.
+- `useFabric.ts`: kelas `WrapCanvas extends Canvas` dengan properti `wrapWidth` (lebar produk; 0 = mati). Override `_renderObjects` (dipakai tampilan layar, `toCanvasElement` untuk tekstur 3D, dan `toDataURL` untuk file cetak dan thumbnail): setelah render biasa, objek yang kotak luarnya lewat tepi kanan digambar lagi dengan `translate(-wrapWidth)`, yang lewat tepi kiri dengan `translate(+wrapWidth)`; objek selebar kanvas atau lebih dilewati. Kotak luar dihitung `sceneBounds` = `util.makeBoundingBoxFromPoints(calcACoords())` (koordinat produk, termasuk putaran, tetap benar saat sedang diseret). Pegangan seleksi digambar Fabric terpisah sehingga tidak tersalin. Kanvas tumbler `skipOffscreen: false` agar sambungan tetap tergambar saat foto asli di luar layar. `normalizeWrap` di `object:modified` dan akhir gerakan dua jari (sebelum `saveHistory`): titik tengah > lebar → geser satu keliling ke dalam (tampilan, 3D, dan file cetak identik). Opsi hook baru `wrapX`; `Canvas2D.tsx` mengirim `wrapX: printArcDeg >= 360`.
+- Batasan: bagian sambungan hanya gambar (tidak bisa diklik); garis seleksi hanya di bagian utama.
+- PRD bagian 4 dan 7 serta DESIGN.md 5.2 dan 8 diperbarui. Isi file cetak tumbler kini memuat bagian sambungan (disengaja); rasio dan ukuran file cetak tetap.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex. Uji Node dengan Fabric asli (`WrapCanvas` dan `normalizeWrap` disalin): 13/13 lolos (tumbler 2200x1050 zoom 0,3: foto lewat tepi kanan muncul di tepi kiri di `toCanvasElement` (3D), salinan resolusi penuh (file cetak, lebar 2200), dan layar; lebar sambungan tepat 150 px; total piksel = luas foto, tidak hilang dan tidak ganda; foto diputar lewat tepi kiri muncul di tepi kanan; pegangan seleksi mengubah 0 piksel di sisi sambungan; objek lebih lebar dari kanvas tidak disambung; kanvas mug tanpa sambungan; normalisasi memindah titik tengah ke dalam dengan hasil render identik (0 piksel beda), putaran tetap, JSON tetap 1 objek). Dua uji awal sempat gagal karena kesalahan di uji (antialias dihitung sebagai pegangan; harapan luas salah hitung), bukan di kode; diperbaiki lalu lolos. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap.
 
 ---
 
@@ -419,6 +433,8 @@ Catatan:
 - `fetch failed` saat server menghubungi Supabase (`/api/upload-url` 500) masih kambuh di `npm run dev` lokal (Langkah 9, 10, 12, dan 16), kadang berulang beberapa kali sebelum berhasil. Belum pernah dilaporkan di Vercel. Jika kambuh lagi: cek status proyek di dashboard Supabase (proyek gratis bisa dijeda), coba lewat URL Vercel atau hotspot HP. Opsi perbaikan terpisah (perlu izin): percobaan ulang di server.
 
 ## Keputusan yang diambil
+
+- Commit penanda "langkah selesai" (keputusan pengguna 2026-12-02, pilihan A): hasil cek pengguna setelah push dicatat di `PROGRESS.md` tetapi tidak di-commit sendiri; ikut di commit langkah atau perbaikan berikutnya. Commit `docs: tandai langkah N selesai` per langkah (18-21) tidak dibuat lagi.
 
 - Tailwind v4: token warna PRD bagian 7 nanti ditulis di blok `@theme` di `src/app/globals.css` (bukan `tailwind.config.ts` seperti di PRD bagian 5). Token dan font dibuat saat UI pertama (Langkah 3).
 - React 19.3.0 dan tailwindcss 4.3.3 mengikuti versi bawaan `create-next-app@16.4.6`, tidak dinaikkan ke versi npm terbaru.

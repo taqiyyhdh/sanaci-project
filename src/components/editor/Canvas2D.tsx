@@ -159,7 +159,14 @@ export default function Canvas2D({
     hasSelection,
     canUndo,
     objectCount,
-  } = useFabric({ width, height, onAfterRender: textureBridge.push });
+  } = useFabric({
+    width,
+    height,
+    // Cetak keliling 360 derajat (tumbler): foto tersambung di tepi kiri-kanan.
+    // Mug (270 derajat) tidak, karena tepinya dipisah celah gagang.
+    wrapX: printArcDeg >= 360,
+    onAfterRender: textureBridge.push,
+  });
 
   // Menu Posisi (Langkah 19). Otomatis tertutup saat seleksi hilang,
   // tanpa setState di dalam effect.
