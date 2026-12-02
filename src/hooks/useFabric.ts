@@ -23,6 +23,10 @@ const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
 const DUPLICATE_OFFSET = 0.03; // salinan digeser 3% lebar kanvas ke kanan-bawah
 const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
 
+// Garis bantu tengah (Langkah 21, DESIGN.md 5.7). Ukuran dalam px LAYAR.
+const SNAP_DISTANCE = 8; // jarak tempel titik tengah foto ke garis tengah
+const GUIDE_DASH = [6, 4]; // putus-putus 6 px garis, 4 px celah
+
 // Perataan terhadap area cetak (menu Posisi, Langkah 19)
 export type AlignPosition =
   | "left"
@@ -359,6 +363,70 @@ export function useFabric({ width, height, onAfterRender }: UseFabricOptions) {
         }, 0);
       },
     });
+    // Garis bantu tengah (Langkah 21). Saat foto digeser dan titik tengahnya
+    // dekat garis tengah area cetak, foto menempel ke garis itu.
+    // Gerakan dua jari tidak memicu "object:moving", jadi tidak menempel.
+    const guides = { vertical: false, horizontal: false };
+    canvas.on("object:moving", ({ target }) => {
+      const threshold = SNAP_DISTANCE / canvas.getZoom(); // px layar -> koordinat produk
+      const center = target.getCenterPoint();
+      guides.vertical = Math.abs(center.x - width / 2) <= threshold;
+      guides.horizontal = Math.abs(center.y - height / 2) <= threshold;
+      if (guides.vertical || guides.horizontal) {
+        target.setPositionByOrigin(
+          new Point(
+            guides.vertical ? width / 2 : center.x,
+            guides.horizontal ? height / 2 : center.y,
+          ),
+          "center",
+          "center",
+        );
+        target.setCoords();
+      }
+    });
+    // Garis hilang saat foto dilepas
+    canvas.on("mouse:up", () => {
+      if (!guides.vertical && !guides.horizontal) return;
+      guides.vertical = false;
+      guides.horizontal = false;
+      canvas.requestRenderAll();
+    });
+    // Garis digambar di lapisan ATAS Fabric (contextTop), bukan sebagai
+    // objek: tidak masuk JSON undo, tekstur 3D, gambar preview, atau file
+    // cetak (semuanya hanya membaca kanvas bawah). Lapisan atas dibersihkan
+    // sebelum setiap render, lalu garis aktif digambar setelahnya.
+    canvas.on("before:render", ({ ctx }) => {
+      if (ctx !== canvas.getContext()) return; // render salinan (toCanvasElement)
+      canvas.clearContext(canvas.contextTop);
+    });
+    canvas.on("after:render", ({ ctx }) => {
+      if (ctx !== canvas.getContext()) return;
+      if (!guides.vertical && !guides.horizontal) return;
+      const top = canvas.contextTop;
+      const zoom = canvas.getZoom();
+      // Koordinat px layar (contextTop sudah diskalakan untuk layar retina)
+      const displayWidth = width * zoom;
+      const displayHeight = height * zoom;
+      top.save();
+      top.strokeStyle = CANVAS_THEME.guide;
+      top.lineWidth = 1;
+      top.setLineDash(GUIDE_DASH);
+      top.beginPath();
+      if (guides.vertical) {
+        // +0.5 agar garis 1 px tajam (tepat di tengah piksel)
+        const x = Math.round(displayWidth / 2) + 0.5;
+        top.moveTo(x, 0);
+        top.lineTo(x, displayHeight);
+      }
+      if (guides.horizontal) {
+        const y = Math.round(displayHeight / 2) + 0.5;
+        top.moveTo(0, y);
+        top.lineTo(displayWidth, y);
+      }
+      top.stroke();
+      top.restore();
+    });
+
     // Fabric menggambar garis seleksi dan pegangan di kanvas yang SAMA
     // dengan foto, jadi elemen kanvas tidak boleh disalin langsung ke 3D.
     // toCanvasElement() menggambar salinan tanpa kontrol (dipakai juga

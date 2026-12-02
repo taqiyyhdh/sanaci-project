@@ -16,11 +16,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 2. Editor kanvas ganda | 4-8 | Selesai |
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
-| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18-20 selesai; Langkah 21 dikerjakan (branch `feat/studio`) |
+| Studio bagian 1. Pelengkap editor | 18-21 | Langkah 18-20 selesai; Langkah 21 menunggu cek pengguna (branch `feat/studio`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 21 (garis bantu tengah) di branch `feat/studio`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna mengecek Langkah 21 (garis bantu tengah) di `npm run dev` dan di URL preview Vercel (laptop dan HP, termasuk satu pesanan uji), lalu merge `feat/studio` ke `main` oleh pengguna. Sesudahnya: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → teks + font (direncanakan setelah Langkah 21) → fase produk dan 3D setelah ukuran asli tumbler dan mug tersedia (bentuk dari data produk, kanvas 300 DPI, tutup tumbler, mug berlubang, gagang bebas) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -388,6 +388,12 @@ Catatan:
 - [ ] Garis bantu tidak ada di 3D, `preview-mockup.png`, dan `cetakan-produksi.png` (dicek pengguna)
 - [ ] Geser biasa, dua jari, dan undo tetap berjalan (dicek pengguna)
 - [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Catatan:
+- `theme.ts`: `CANVAS_THEME.guide = "#8A6A2F"` (nilai `accent-strong`).
+- `useFabric.ts`, hanya tambahan di effect inisialisasi kanvas (fungsi lama tidak diubah): konstanta `SNAP_DISTANCE = 8` (px layar) dan `GUIDE_DASH = [6, 4]`. `object:moving`: ambang = `8 / zoom` dalam koordinat produk; garis vertikal dan horizontal diperiksa terpisah; jika menempel, titik tengah dipasang tepat di garis lewat `setPositionByOrigin`. `mouse:up`: status garis dihapus lalu render ulang. Gambar: `before:render` membersihkan `contextTop`, `after:render` menggambar garis aktif di `contextTop` (1 px, `+0.5` agar tajam, putus-putus, selebar area cetak dalam px layar; `contextTop` sudah diskalakan retina oleh Fabric). Kedua handler mengabaikan render ke konteks lain (`toCanvasElement`), sama seperti handler tekstur. Pola sama dengan ekstensi aligning guidelines Fabric.
+- Gerakan dua jari (`attachTwoFingerGesture`) mengubah posisi langsung tanpa `object:moving`, jadi tidak menempel (DESIGN.md 5.7). Undo tetap tersimpan sekali lewat `object:modified`.
+- Diuji agen: `tsc`, lint, build lolos; hex hanya di `theme.ts`. Uji Node dengan Fabric asli (`fabric/node` `Canvas` interaktif), handler disalin dari `useFabric.ts`: 48/48 lolos (tumbler dan mug, zoom 0,15 dan 0,5, objek diputar 20 derajat): menempel keduanya / hanya vertikal / hanya horizontal tepat di 8 px layar, tidak menempel di 9 px; garis ada di lapisan atas hanya saat menempel dan hilang setelah `mouse:up`; tidak ada piksel garis di kanvas bawah, `toCanvasElement` (bahan tekstur 3D), salinan resolusi penuh (seperti file cetak), maupun JSON undo; putaran tidak berubah. `next start`: kedua editor HTTP 200, `/editor/xyz` tetap, log bersih.
 
 ---
 

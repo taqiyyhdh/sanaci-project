@@ -9,6 +9,9 @@ export const CANVAS_THEME = {
   selection: "#2C6443",
   // Isi pegangan sudut dan ikon panah di pegangan putar
   handleFill: "#ffffff",
+  // Garis bantu tengah saat foto digeser (Langkah 21, DESIGN.md 5.7).
+  // Sama dengan token accent-strong; beda dari garis seleksi hijau.
+  guide: "#8A6A2F",
 } as const;
 
 // Warna scene 3D (Viewer3D)
