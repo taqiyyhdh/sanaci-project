@@ -7,7 +7,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Baca `PRD.md` sebelum mengerjakan apa pun. Jika PRD dan kode bertentangan, tanyakan ke pengguna; jangan memilih sendiri.
 - Tampilan (warna, font, tata letak, perilaku komponen UI) mengikuti `design/DESIGN.md` dan gambar di folder `design/`. Isi dan aturan (teks antarmuka, pesan galat, validasi, alur, format WhatsApp) mengikuti `PRD.md`. Jika bertentangan soal tampilan, `DESIGN.md` yang berlaku; soal teks dan aturan, `PRD.md`. Jika ragu, tanyakan.
 - Gambar di `design/` menunjukkan tata letak. Ambil nilai pasti (warna, ukuran, jarak) dari `DESIGN.md`, jangan ditebak dari gambar.
-- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy), Fase UI (Langkah 13-17, selesai dan ter-merge), Fase Studio bagian 1 (Langkah 18-21, pelengkap editor, selesai dan ter-merge), dan Fase 3D bagian 1 (Langkah 22-24, model gelas mirip foto katalog) di PRD bagian 8.
+- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy), Fase UI (Langkah 13-17, selesai dan ter-merge), Fase Studio bagian 1 (Langkah 18-21, pelengkap editor, selesai dan ter-merge), Fase 3D bagian 1 (Langkah 22-24, model gelas mirip foto katalog, selesai dan ter-merge), dan Fase Studio bagian 2 (Langkah 25-28, teks dan font) di PRD bagian 8.
 - Di luar cakupan, jangan dibuat: login, register, member, poin, pembayaran, ongkir, dashboard admin (PRD bagian 16).
 
 ## Cara kerja
@@ -18,7 +18,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Langkah dianggap selesai hanya jika semua kriteria "Definition of Done" langkah itu (PRD bagian 8) terpenuhi. Di akhir, laporkan tiap kriteria: lolos, belum lolos, atau perlu dicek pengguna.
 - Jangan menambah fitur, paket, atau file di luar langkah yang diminta. Jangan mengubah struktur folder (PRD bagian 5) tanpa bertanya.
 - Jangan menjalankan `git commit` atau `git push` kecuali diminta. Di akhir langkah, sarankan satu pesan commit.
-- Fase UI dikerjakan di branch `feat/ui-baru` (sudah di-merge). Fase Studio bagian 1 dikerjakan di branch `feat/studio` (sudah di-merge). Fase 3D bagian 1 dikerjakan di branch `feat/model-3d`; produk asli nanti di branch tersendiri. Jangan merge ke `main`; pengguna yang melakukannya setelah mengecek URL preview Vercel.
+- Fase UI dikerjakan di branch `feat/ui-baru` (sudah di-merge). Fase Studio bagian 1 dikerjakan di branch `feat/studio` (sudah di-merge). Fase 3D bagian 1 dikerjakan di branch `feat/model-3d` (sudah di-merge). Fase Studio bagian 2 dikerjakan di branch `feat/teks`; produk asli nanti di branch tersendiri. Jangan merge ke `main`; pengguna yang melakukannya setelah mengecek URL preview Vercel.
 - Format pesan commit: `tipe: ringkasan singkat`, misalnya `feat: tambah galeri foto dengan validasi`. Tanpa nomor langkah dan tanpa tanda kurung.
   - Tipe: `feat` (fitur baru), `fix` (perbaikan), `docs` (PRD, CLAUDE.md, PROGRESS.md), `chore` (konfigurasi dan dependensi), `refactor` (merapikan kode tanpa mengubah perilaku).
   - Ringkasan: bahasa Indonesia, kalimat perintah, maksimal sekitar 70 karakter, tanpa titik di akhir.

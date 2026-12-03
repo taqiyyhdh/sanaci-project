@@ -17,11 +17,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
-| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (branch `feat/model-3d`, belum di-merge) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
+| Studio bagian 2. Teks dan font | 25-28 | Direncanakan (branch `feat/teks`; PRD dan DESIGN.md sudah ditambah) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: push lalu merge `feat/model-3d` ke `main` oleh pengguna. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: Langkah 25 (tambah dan ubah teks) di branch `feat/teks`. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -565,6 +566,41 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; uji Node dengan three.js asli 43/43 lulus (semua uji mug tetap lulus; tambahan tumbler: kanvas 1910; titik terendah -1,54 = `getBottomY`; puncak badan = tepi atas area cetak; dinding lurus = area cetak y ±1,5; cincin tepat di atas badan dan sedikit lebih kecil; tutup tepat di atas cincin, selebar badan, puncak 2,05; lingkaran gelap sedikit di atas tutup dan di bagian datarnya; semua permukaan badan dan tutup menghadap keluar; tumbler utuh di bingkai kamera awal); `next start`: katalog dan kedua editor HTTP 200.
 
 ---
+
+## Fase Studio bagian 2: Teks dan font
+
+Acuan: PRD bagian 8 (Langkah 25-28 dan DoD) dan `design/DESIGN.md` bagian 1 (`TEXT_THEME`), 2 (font kanvas), 5.4, dan 5.8. Branch: `feat/teks` (dibuat dari `main` setelah PR #4).
+
+Keputusan pengguna (2026-12-03): fitur teks lengkap (isi, pilihan font, warna, tebal/miring/rata, garis tepi huruf); 10 font; palet tetap ditambah warna bebas (`<input type="color">`); pesanan cukup berisi minimal 1 foto atau teks. Usulan agen di draf (disetujui bersama draf): isi teks diubah lewat panel, bukan diketik langsung di kanvas (lebih andal di HP); maksimal 100 karakter; Cermin, Isi area cetak, dan Ganti foto nonaktif untuk teks; toolbar 11 tombol (desktop jarak 6 px, HP 6 kolom); panel Teks tidak melayang dan memakai ulang kunci tinggi kolom kanan.
+
+### Langkah 25: Tambah dan ubah teks
+- [ ] "Tambah teks" menaruh "Teks Anda" di tengah area cetak dan langsung memilihnya
+- [ ] Isi diubah lewat panel Teks (beberapa baris, maksimal 100 karakter, tidak bisa kosong); satu sesi mengetik satu langkah undo
+- [ ] Teks tidak melar; tampil tajam di 3D, `preview-mockup.png`, dan `cetakan-produksi.png` (dicek pengguna)
+- [ ] Sambungan tepi tumbler dan garis bantu tengah berlaku untuk teks (dicek pengguna)
+- [ ] Urutan, Duplikat, Hapus, Pas di area cetak, Posisi, dan dua jari bekerja pada teks; Cermin, Isi area cetak, dan Ganti foto nonaktif saat teks terpilih
+- [ ] "Pesan sekarang" dan "Kirim ke WA" aktif dengan teks saja; ringkasan desain dan alasan tombol nonaktif memakai teks baru PRD bagian 7
+- [ ] Panel Teks sesuai DESIGN.md 5.8 di 1280 px dan 360 px (dicek pengguna)
+- [ ] Fungsi foto lama tetap berjalan; `tsc`, lint, build lolos
+
+### Langkah 26: Pilihan font
+- [ ] Kesepuluh font tersimpan lokal beserta lisensi OFL
+- [ ] Daftar font menampilkan nama dalam font masing-masing (dicek pengguna)
+- [ ] Mengganti font satu langkah undo dan undo memulihkan font
+- [ ] Font benar di kanvas, 3D, `preview-mockup.png`, dan `cetakan-produksi.png`, termasuk saat font dipilih pertama kali (dicek pengguna)
+- [ ] Tidak ada permintaan ke Google Fonts saat aplikasi berjalan
+
+### Langkah 27: Warna dan gaya teks
+- [ ] Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna satu langkah)
+- [ ] Tebal, Miring, dan ketiga perataan bekerja; Tebal dan Miring nonaktif untuk font tanpa gaya itu
+- [ ] Perataan terlihat pada teks beberapa baris; semua gaya ikut ke 3D dan kedua file (dicek pengguna)
+- [ ] Kode hex palet hanya di `theme.ts`
+
+### Langkah 28: Garis tepi huruf
+- [ ] Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo
+- [ ] Garis di belakang isi huruf dan tetap proporsional saat teks diperbesar atau diperkecil (dicek pengguna)
+- [ ] Garis tepi ikut ke 3D dan kedua file (dicek pengguna)
+- [ ] Seluruh fitur teks diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
 
 ## Masalah terbuka
 
