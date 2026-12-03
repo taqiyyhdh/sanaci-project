@@ -7,7 +7,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Baca `PRD.md` sebelum mengerjakan apa pun. Jika PRD dan kode bertentangan, tanyakan ke pengguna; jangan memilih sendiri.
 - Tampilan (warna, font, tata letak, perilaku komponen UI) mengikuti `design/DESIGN.md` dan gambar di folder `design/`. Isi dan aturan (teks antarmuka, pesan galat, validasi, alur, format WhatsApp) mengikuti `PRD.md`. Jika bertentangan soal tampilan, `DESIGN.md` yang berlaku; soal teks dan aturan, `PRD.md`. Jika ragu, tanyakan.
 - Gambar di `design/` menunjukkan tata letak. Ambil nilai pasti (warna, ukuran, jarak) dari `DESIGN.md`, jangan ditebak dari gambar.
-- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy), Fase UI (Langkah 13-17, selesai dan ter-merge), Fase Studio bagian 1 (Langkah 18-21, pelengkap editor, selesai dan ter-merge), Fase 3D bagian 1 (Langkah 22-24, model gelas mirip foto katalog, selesai dan ter-merge), dan Fase Studio bagian 2 (Langkah 25-30, teks dan font termasuk teks melengkung, dan tombol pintas di kanvas kosong, selesai) di PRD bagian 8.
+- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy), Fase UI (Langkah 13-17, selesai dan ter-merge), Fase Studio bagian 1 (Langkah 18-21, pelengkap editor, selesai dan ter-merge), Fase 3D bagian 1 (Langkah 22-24, model gelas mirip foto katalog, selesai dan ter-merge), Fase Studio bagian 2 (Langkah 25-30, teks dan font termasuk teks melengkung, dan tombol pintas di kanvas kosong, selesai dan ter-merge), dan Fase Produk Asli (Langkah 31-35, lima produk asli UMKM) di PRD bagian 8.
 - Di luar cakupan, jangan dibuat: login, register, member, poin, pembayaran, ongkir, dashboard admin (PRD bagian 16).
 
 ## Cara kerja
@@ -18,7 +18,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Langkah dianggap selesai hanya jika semua kriteria "Definition of Done" langkah itu (PRD bagian 8) terpenuhi. Di akhir, laporkan tiap kriteria: lolos, belum lolos, atau perlu dicek pengguna.
 - Jangan menambah fitur, paket, atau file di luar langkah yang diminta. Jangan mengubah struktur folder (PRD bagian 5) tanpa bertanya.
 - Jangan menjalankan `git commit` atau `git push` kecuali diminta. Di akhir langkah, sarankan satu pesan commit.
-- Fase UI dikerjakan di branch `feat/ui-baru` (sudah di-merge). Fase Studio bagian 1 dikerjakan di branch `feat/studio` (sudah di-merge). Fase 3D bagian 1 dikerjakan di branch `feat/model-3d` (sudah di-merge). Fase Studio bagian 2 dikerjakan di branch `feat/teks`; produk asli nanti di branch tersendiri. Jangan merge ke `main`; pengguna yang melakukannya setelah mengecek URL preview Vercel.
+- Fase UI dikerjakan di branch `feat/ui-baru` (sudah di-merge). Fase Studio bagian 1 dikerjakan di branch `feat/studio` (sudah di-merge). Fase 3D bagian 1 dikerjakan di branch `feat/model-3d` (sudah di-merge). Fase Studio bagian 2 dikerjakan di branch `feat/teks` (sudah di-merge). Fase Produk Asli dikerjakan di branch `feat/produk-asli`. Jangan merge ke `main`; pengguna yang melakukannya setelah mengecek URL preview Vercel.
 - Format pesan commit: `tipe: ringkasan singkat`, misalnya `feat: tambah galeri foto dengan validasi`. Tanpa nomor langkah dan tanpa tanda kurung.
   - Tipe: `feat` (fitur baru), `fix` (perbaikan), `docs` (PRD, CLAUDE.md, PROGRESS.md), `chore` (konfigurasi dan dependensi), `refactor` (merapikan kode tanpa mengubah perilaku).
   - Ringkasan: bahasa Indonesia, kalimat perintah, maksimal sekitar 70 karakter, tanpa titik di akhir.
@@ -58,7 +58,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Rasio kanvas: `canvasHeight = canvasWidth x tinggi / (radius x sudutCetak dalam radian)` (PRD bagian 4). Jangan memakai ukuran kanvas lain.
 - Tekstur 3D: `CanvasTexture` dari elemen kanvas Fabric, `colorSpace` sRGB, `needsUpdate = true` setelah kanvas dirender, dengan throttle.
 - Screenshot 3D: `<Canvas gl={{ preserveDrawingBuffer: true }}>` pada React Three Fiber.
-- Tumbler dicetak 360 derajat. Mug dicetak 270 derajat dengan celah 90 derajat untuk gagang.
+- Tumbler dicetak 360 derajat. Mug demo dicetak 270 derajat dengan celah 90 derajat untuk gagang; sejak Fase Produk Asli (Langkah 31) mug asli dicetak 360 derajat (full wrap) dengan sambungan tepi kanvas di gagang (keputusan pengguna, PRD bagian 4).
 - Upload: browser TIDAK menulis ke Storage secara langsung. Alurnya `POST /api/upload-url` (server membuat signed upload URL), lalu browser memanggil `uploadToSignedUrl`. Kontrak endpoint ada di PRD bagian 6.
 - Jangan membuat endpoint yang menerima file gambar lewat body request fungsi Vercel (batas sekitar 4,5 MB).
 - Batas input: maksimal 5 foto, 3 MB per file, format png/jpg/jpeg/webp. Batas output: 5 MB per file. Periksa di browser DAN di server.
@@ -68,7 +68,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Hanya tema terang. Hapus gaya mode gelap bawaan template `create-next-app` (blok `prefers-color-scheme: dark`).
 - Perubahan tampilan tidak boleh mengubah logika: validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tetap sama (`DESIGN.md` bagian 8). Jika perubahan tampilan ternyata butuh mengubah logika, berhenti dan tanyakan.
 - Di HP, panel tab "Desain" dan "Preview 3D" disembunyikan dengan CSS, tidak di-unmount. `Canvas2D` dan `Viewer3D` juga tidak boleh di-unmount saat drawer form terbuka.
-- Foto katalog: `public/images/{id}.jpg`, sama dengan id produk (`tumbler-sakura.jpg`, `mug-keramik.jpg`).
+- Foto katalog: `public/images/{id}.jpg`, sama dengan id produk, persegi. Produk demo: `tumbler-sakura.jpg`, `mug-keramik.jpg`; sejak Langkah 31: `tumbler-aluminium.jpg`, `tumbler-stainless.jpg`, `mug-jengki.jpg`, `mug-boger.jpg`, `mug-impor.jpg`. Bahan mentah di `bahan-produk/` (tidak di-commit).
 - Form pesanan dan format pesan WhatsApp (termasuk harga satuan dan total, format `Intl.NumberFormat('id-ID')`) mengikuti PRD bagian 9.
 - MVP TIDAK memakai batas frekuensi upload (tanpa Upstash dan tanpa galat 429). Jangan menambahkannya.
 

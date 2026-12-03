@@ -18,11 +18,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-30 | Selesai (branch `feat/teks`, semua langkah diuji di URL preview Vercel; belum di-merge) |
+| Studio bagian 2. Teks dan font | 25-30 | Selesai (di-merge ke `main` lewat PR #5 dan #6, `b2a6289`) |
+| Produk asli. Lima produk UMKM | 31-35 | Direncanakan (branch `feat/produk-asli`; PRD sudah ditambah) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna push commit catatan ini lalu merge `feat/teks` ke `main`; sesudah itu fase produk asli (PRD perlu ditambah dulu, branch tersendiri). Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna mengecek draf PRD Fase Produk Asli (harga perkiraan, tinggi cetak mug perkiraan, mug 360 derajat), menyiapkan foto tumbler persegi, lalu Langkah 31 di branch `feat/produk-asli`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -676,6 +677,45 @@ Catatan:
 - "Tambah teks" memanggil `addText` yang sama dengan toolbar.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; di `next start` 3 halaman editor HTTP 200 dan HTML tidak lagi memuat kalimat lama (kanvas kosong hanya dirender di browser). Pengguna mengecek tampilan dan perilaku tombol di `npm run dev` (2026-12-03), termasuk gaya akhir hijau muda: aman; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel (menunggu push).
 - Perbaikan setelah uji HP di URL preview Vercel: label "Tambah foto" dan "Tambah teks" patah jadi 2 baris di 360 px (dua tombol ±280 px, ruang ±264 px karena lapisan ber-padding 16 px). Kini HP: teks 13 px, `px-2.5`, `whitespace-nowrap`, lapisan `px-2` (±256 px dari ruang ±280 px); desktop tidak berubah. Teks label tetap sesuai PRD. Pengguna push lalu mengecek ulang di HP lewat URL preview Vercel: aman.
+
+## Fase Produk Asli: Lima produk UMKM
+
+Acuan: PRD bagian 4 (tabel produk asli dan aturan ukuran) dan bagian 8 (Langkah 31-35 dan DoD), `design/DESIGN.md` bagian 4 (kartu katalog). Branch: `feat/produk-asli` (dibuat dari `main` setelah PR #6). Bahan dari pengguna di `bahan-produk/` (5 foto + `keterangan-produk.md`), masuk `.gitignore`.
+
+Keputusan pengguna (2026-12-03):
+- produk demo (Tumbler Sakura, Mug Keramik Standar) diganti dan dihapus;
+- mug dicetak 360 derajat (full wrap) mengikuti keterangan produk, dengan sambungan di gagang; templat standar 20 cm (±286 derajat) menjadi cadangan jika percetakan mengonfirmasi lain; tanda "Area gagang" di kanvas tidak termasuk fase ini;
+- tumbler 360 derajat dengan sambungan;
+- deskripsi produk cukup satu baris ringkas di kartu katalog;
+- harga diperkirakan agen: tumbler aluminium Rp40.000, tumbler stainless Rp95.000, mug Jengki Rp30.000, mug Boger Rp35.000, mug Impor Rp38.000. **Perlu dikonfirmasi pemilik usaha sebelum berjualan.**
+
+Perkiraan agen lain: tinggi area cetak mug (Jengki 7 cm, Boger dan Impor 8,5 cm) karena dokumen hanya memuat tinggi gelas; DPI 300 untuk semua produk. Kanvas: tumbler aluminium 2709 x 1299, tumbler stainless 2597 x 2008, mug 2968 x 827 (Jengki) / 1004 (Boger, Impor). Foto tumbler dari pengguna berbentuk potret 1086 x 1448 (3:4), sehingga perlu versi persegi agar tidak terpotong di kartu katalog.
+
+### Langkah 31: Data dan katalog produk asli
+- [ ] Katalog hanya berisi lima produk asli (nama, ringkasan, harga, foto persegi tanpa tutup/gagang terpotong) (dicek pengguna)
+- [ ] Produk demo dan fotonya dihapus; `/editor/tumbler-sakura` menampilkan "Produk tidak ditemukan."
+- [ ] Kanvas kelima produk sesuai tabel PRD bagian 4 (dihitung, bukan ditulis tangan)
+- [ ] `foto-kotak.png` tetap persegi di 3D untuk kelima produk; mug bersambungan di gagang dan label posisi benar (dicek pengguna)
+- [ ] Gelas utuh terlihat di Preview 3D dan keempat sudut `preview-mockup.png` (dicek pengguna)
+- [ ] `cetakan-produksi.png` kanvas penuh di bawah 5 MB; pesan WhatsApp memuat nama dan harga produk asli
+- [ ] `tsc`, lint, build lolos
+
+### Langkah 32: Mug Impor dan Boger
+- [ ] Impor bergagang C, Boger bergagang lengkung meruncing; menempel tanpa celah di sambungan area cetak
+- [ ] `foto-kotak.png` tetap persegi; kemiripan dengan foto katalog (dicek pengguna)
+
+### Langkah 33: Mug Jengki
+- [ ] Kaki melebar di bawah area cetak dan gagang kotak membulat menempel tanpa celah
+- [ ] Meja dan bayangan tetap benar; kemiripan dengan foto katalog (dicek pengguna)
+
+### Langkah 34: Tumbler aluminium
+- [ ] Bahu, leher, tutup hitam, dan cincin karabiner; area cetak hanya badan lurus; sambungan 360 derajat tetap benar
+- [ ] Tutup utuh di `preview-mockup.png`; kemiripan dengan foto katalog (dicek pengguna)
+
+### Langkah 35: Tumbler stainless
+- [ ] Bahu bulat, leher baja, tutup baja + bambu, pegangan baja; area cetak hanya badan lurus
+- [ ] Baja mengilap, bambu warna kayu polos; gelas dan pegangan utuh di `preview-mockup.png`; kemiripan dengan foto katalog (dicek pengguna)
+- [ ] Seluruh Fase Produk Asli diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
 
 ## Masalah terbuka
 

@@ -32,6 +32,9 @@ coverage/
 test-assets/
 # Screenshot web referensi untuk desain (tidak di-commit)
 design/referensi/
+# Bahan mentah produk asli dari pengguna (foto dan keterangan; foto terpilih
+# disalin ke public/images/{id}.jpg)
+bahan-produk/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

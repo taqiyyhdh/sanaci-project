@@ -36,7 +36,7 @@ MVP dianggap berhasil jika pelanggan bisa memilih produk, menata foto, melihat p
 
 **Dalam cakupan (Fase 1-3)**
 
-- Katalog produk statis: Tumbler Sakura 500ml dan Mug Keramik Standar.
+- Katalog produk statis: Tumbler Sakura 500ml dan Mug Keramik Standar (produk demo). Sejak Fase Produk Asli (Langkah 31-35): lima produk asli UMKM (bagian 4).
 - Editor 2D (Fabric.js): tambah, geser, perbesar, putar, ubah urutan, dan hapus foto, maksimal 5 foto.
 - Preview 3D interaktif (React Three Fiber) yang ikut berubah secara real-time dan bisa diputar 360 derajat.
 - Form pesanan singkat: nama, jumlah, catatan.
@@ -111,6 +111,30 @@ Rasio kanvas 2D harus sama dengan rasio area cetak di permukaan gelas, yaitu pan
 \text{canvasHeight} = \text{canvasWidth} \times \frac{\text{tinggi}}{\text{radius} \times \text{sudutCetak (radian)}}
 ```
 
+**Produk asli (Fase Produk Asli, Langkah 31-35).** Sejak Langkah 31 katalog hanya berisi lima produk asli UMKM di bawah; dua produk demo (tabel riwayat di bawahnya) dihapus. Ukuran dari `bahan-produk/keterangan-produk.md` pengguna (tidak di-commit).
+
+| id | Nama | Diameter | Tinggi gelas | Tinggi area cetak | Sudut cetak | Harga | Ringkas (kartu katalog) | Kanvas 300 DPI (px) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `tumbler-aluminium` | Tumbler Aluminium Sublimasi | 7,3 cm | 20,5 cm (dengan tutup) | 11 cm | 360 derajat | Rp40.000 (perkiraan) | 500 ml · Aluminium | 2709 x 1299 |
+| `tumbler-stainless` | Tumbler Stainless Steel Premium | 7 cm | 26 cm (dengan tutup, tanpa pegangan) | 17 cm | 360 derajat | Rp95.000 (perkiraan) | 500 ml · Stainless, tahan suhu ±12 jam | 2597 x 2008 |
+| `mug-jengki` | Mug Keramik Jengki | 8 cm | 8,5 cm | 7 cm (perkiraan) | 360 derajat | Rp30.000 (perkiraan) | ±325 ml · Keramik | 2968 x 827 |
+| `mug-boger` | Mug Keramik Boger | 8 cm | 9,5 cm | 8,5 cm (perkiraan) | 360 derajat | Rp35.000 (perkiraan) | ±350 ml · Keramik | 2968 x 1004 |
+| `mug-impor` | Mug Sublimasi Impor | 8 cm | 9,5 cm | 8,5 cm (perkiraan) | 360 derajat | Rp38.000 (perkiraan) | 11 oz · Keramik impor | 2968 x 1004 |
+
+Harga bertanda (perkiraan) adalah perkiraan agen dari kisaran harga jual gelas custom satuan di pasar online Indonesia (tumbler aluminium Rp35-45 ribu, tumbler stainless tutup bambu Rp85-110 ribu, mug keramik Rp25-40 ribu), atas permintaan pengguna. Wajib dikonfirmasi pemilik usaha sebelum dipakai berjualan.
+
+Tinggi area cetak mug bertanda (perkiraan) adalah perkiraan agen (dokumen hanya memuat tinggi gelas): tinggi gelas dikurangi bibir dan dasar; Jengki dikurangi juga kakinya yang melebar. Mug Ø8 cm biasa memakai templat cetak 8,5 cm. Konfirmasi ke percetakan.
+
+**Aturan ukuran produk asli.**
+
+- Data produk menyimpan ukuran fisik dalam cm: `diameterCm`, `printHeightCm`, dan `printArcDeg`, ditambah `dpi` (300 untuk semua produk, sampai percetakan memberi nilai lain).
+- `canvasWidth` = panjang busur cetak (π x diameter x sudut / 360) dalam inci x DPI, dibulatkan. `canvasHeight` tetap dihitung dengan rumus di atas lewat `calcCanvasHeight`, sehingga sama dengan tinggi area cetak x DPI dan foto tidak melar.
+- `radius` dan `height` scene 3D = ukuran cm x 0,2 (1 cm = 0,2 satuan scene; mug Ø8 cm = radius 0,8, sama dengan skala mug demo). Rasionya sama dengan ukuran fisik, jadi rumus kanvas tetap berlaku.
+- **Mug dicetak 360 derajat (full wrap)** mengikuti keterangan produk (keputusan pengguna 2026-12-03). Bagian di bawah gagang secara fisik tidak tercetak sempurna; templat standar 20 cm (±286 derajat) menjadi cadangan jika percetakan mengonfirmasi lain, cukup dengan mengganti `printArcDeg`. Kanvas mug memakai sambungan tepi seperti tumbler, dan sambungannya diletakkan tepat di gagang (`thetaStart` mug diubah sehingga tepi kanvas jatuh di gagang). Gagang 3D menutupi sebagian desain, seperti mug asli.
+- Tumbler dicetak 360 derajat dengan sambungan di belakang, seperti sebelumnya.
+
+**Riwayat: produk demo (Langkah 2-24, dihapus di Langkah 31)**
+
 | Produk | Radius | Tinggi | Sudut cetak | Rasio lebar : tinggi | Kanvas (px) |
 | --- | --- | --- | --- | --- | --- |
 | Tumbler Sakura 500ml | 0,55 | 3 | 360 derajat | 1,15 : 1 | 2200 x 1910 |
@@ -118,9 +142,9 @@ Rasio kanvas 2D harus sama dengan rasio area cetak di permukaan gelas, yaitu pan
 
 `Tinggi` adalah tinggi **area cetak** (dinding lurus gelas). Bagian di luar area cetak (bibir dan pembulatan bawah mug, tutup tumbler) diatur lewat field `shape` dan tidak masuk rumus.
 
-Kedua produk di atas adalah **produk demo**. Sejak Fase 3D bagian 1 (Langkah 23-24), radius dan tinggi demo diambil dari proporsi foto katalog `public/images/{id}.jpg` (mug tinggi total termasuk bibir dan pembulatan bawah : diameter ≈ 1,3 : 1, badan tumbler ≈ 2,8 : 1); nilai sebelumnya: tumbler 1 / 3 (2200 x 1050), mug 1,2 / 2 (2000 x 707). Nilai pertama dihitung dari geometri v5.5 (v5.5 memakai 2200 x 2000 dan 2000 x 950). Produk asli nanti ditambahkan sebagai entri baru dengan ukuran aslinya di branch tersendiri; kode 3D tidak perlu diubah. Sebelum produksi, ukur gelas asli dan sesuaikan radius, tinggi, dan area cetak dengan ukuran sebenarnya, lalu hitung ulang kanvas dengan rumus yang sama. Resolusi cetak sublimasi sebaiknya sekitar 300 DPI dari ukuran fisik area cetak.
+Kedua produk riwayat di atas adalah **produk demo**. Sejak Fase 3D bagian 1 (Langkah 23-24), radius dan tinggi demo diambil dari proporsi foto katalog `public/images/{id}.jpg` (mug tinggi total termasuk bibir dan pembulatan bawah : diameter ≈ 1,3 : 1, badan tumbler ≈ 2,8 : 1); nilai sebelumnya: tumbler 1 / 3 (2200 x 1050), mug 1,2 / 2 (2000 x 707). Nilai pertama dihitung dari geometri v5.5 (v5.5 memakai 2200 x 2000 dan 2000 x 950). Produk asli nanti ditambahkan sebagai entri baru dengan ukuran aslinya di branch tersendiri; kode 3D tidak perlu diubah. Sebelum produksi, ukur gelas asli dan sesuaikan radius, tinggi, dan area cetak dengan ukuran sebenarnya, lalu hitung ulang kanvas dengan rumus yang sama. Resolusi cetak sublimasi sebaiknya sekitar 300 DPI dari ukuran fisik area cetak.
 
-**Contoh `src/constants/products.ts`**
+**Contoh `src/constants/products.ts` (produk demo, sebelum Langkah 31; sejak Langkah 31 ukuran diisi dalam cm seperti aturan di atas)**
 
 ```typescript
 export const PRODUCT_LIST = {
@@ -183,9 +207,9 @@ Nilai `shape` di atas adalah nilai awal untuk produk demo; disetel saat implemen
   - Gelas berdiri di atas meja krem pasir polos (piringan mendatar di bawah dasar gelas, warnanya cukup tua agar gelas putih kontras) yang tepinya memudar ke latar wadah, tanpa garis tepi kaku. Dua bayangan: bayangan jatuh dari lampu utama (peta bayangan three.js, tepi lembut) dan bayangan kontak tipis di titik sentuh (`ContactShadows` dari drei). Tanpa `scene.background`, jadi di sekitar meja tetap latar wadah dan latar gambar preview tetap transparan.
 - Badan gelas (sebelum Fase 3D bagian 1): satu silinder penuh berwarna polos (putih atau warna produk).
 - Area cetak: silinder kedua yang terbuka di atas dan bawah (`openEnded`), radiusnya sedikit lebih besar (misalnya radius x 1,002) agar tidak bertumpuk dengan badan. Nilai `thetaLength` diisi `printArcDeg` dalam radian, dan teksturnya berasal dari kanvas Fabric.
-- Untuk mug, atur `thetaStart` agar celah 90 derajat menghadap gagang, lalu pasang `torusGeometry` di sisi celah itu. Nilai awal yang dicoba: `thetaStart` = 135 derajat; sesuaikan saat implementasi.
+- Sampai Langkah 30 (mug demo 270 derajat): atur `thetaStart` agar celah 90 derajat menghadap gagang, lalu pasang `torusGeometry` di sisi celah itu. Nilai awal yang dicoba: `thetaStart` = 135 derajat; sesuaikan saat implementasi.
 - Tumbler dengan sudut 360 derajat memiliki satu garis sambungan tekstur di bagian belakang; letakkan di sisi yang menghadap ke belakang saat posisi awal.
-- **Sambungan tepi tumbler** (perbaikan setelah Fase Studio bagian 1, permintaan pengguna): karena tepi kiri dan kanan kanvas tumbler bertemu di sambungan belakang, bagian foto yang keluar dari satu tepi digambar lagi di tepi seberang, di layar, tekstur 3D, dan file cetak, sehingga menyambung mulus. Ini sengaja mengubah **isi** file cetak tumbler (bagian sambungan ikut tercetak); rasio dan ukuran file cetak tidak berubah. Objek selebar kanvas atau lebih tidak disambung. Mug (270 derajat) tetap terpotong di tepi karena tepinya dipisah celah gagang.
+- **Sambungan tepi tumbler** (perbaikan setelah Fase Studio bagian 1, permintaan pengguna): karena tepi kiri dan kanan kanvas tumbler bertemu di sambungan belakang, bagian foto yang keluar dari satu tepi digambar lagi di tepi seberang, di layar, tekstur 3D, dan file cetak, sehingga menyambung mulus. Ini sengaja mengubah **isi** file cetak tumbler (bagian sambungan ikut tercetak); rasio dan ukuran file cetak tidak berubah. Objek selebar kanvas atau lebih tidak disambung. Mug demo (270 derajat) tetap terpotong di tepi karena tepinya dipisah celah gagang; sejak Langkah 31 mug asli 360 derajat ikut memakai sambungan, dengan sambungan di gagang.
 
 ## 5. Struktur Folder Next.js (MVP)
 
@@ -318,7 +342,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Tiga langkah | 01 Pilih produk · 02 Tata foto · 03 Kirim ke WhatsApp (HP: langkah ketiga "Kirim ke WA") |
 | Judul daftar produk | Pilih produk |
 | Kalimat daftar produk | Setiap gelas dicetak khusus dari desain Anda |
-| Keterangan kartu produk (layar lebar) | Cetak keliling {sudut} derajat (produk tanpa gagang) · Cetak {sudut} derajat, bebas gagang (produk bergagang) |
+| Keterangan kartu produk (layar lebar) | Sampai Langkah 30: Cetak keliling {sudut} derajat (produk tanpa gagang) · Cetak {sudut} derajat, bebas gagang (produk bergagang). Sejak Langkah 31: ringkasan produk dari data, misalnya "500 ml · Aluminium" (tabel bagian 4) |
 | Tombol katalog | Desain Sekarang (HP: Desain) |
 | Footer | Sanaci Project · Foto pesanan disimpan sementara 7 hari. |
 | Tombol kembali (studio) | ← Katalog (HP: ikon panah, label aksesibilitas "Kembali ke katalog") |
@@ -361,7 +385,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Teks contoh saat teks baru ditambahkan | Teks Anda |
 | Panel teks (Fase Studio bagian 2) | Judul: Teks. Label: Isi teks · Font · Warna · Garis tepi. Penghitung isi: {n}/100. Tombol warna bebas: Warna lain. Gaya (keterangan dan label aksesibilitas): Tebal · Miring · Rata kiri · Rata tengah · Rata kanan. Ketebalan garis tepi: Tipis · Sedang · Tebal. Label aksesibilitas kotak palet: Warna {nama warna}. Lengkung (Langkah 29): label Lengkung, nilai {n} di sebelah label; keterangan saat teks lebih dari satu baris: Lengkung hanya untuk teks satu baris. |
 
-## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, Fase 3D, dan Fase Studio bagian 2)
+## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, Fase 3D, Fase Studio bagian 2, dan Fase Produk Asli)
 
 Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan. Fase UI (Langkah 13-17) mengganti tampilan tanpa mengubah logika MVP.
 
@@ -426,6 +450,18 @@ Dikerjakan di branch `feat/teks`, satu langkah satu commit. Acuan tampilan: `des
 29. **Teks melengkung.** Slider "Lengkung" dari -100 sampai 100 (0 = lurus): nilai positif melengkung ke atas (∩), negatif ke bawah (∪), dan 100 = setengah lingkaran. Huruf ditaruh di sepanjang busur lingkaran (`path` Fabric) yang panjangnya sama dengan panjang teks; nilai lengkung disimpan sebagai sifat `curve` objek teks sehingga ikut ke undo dan Duplikat. Satu kali geser slider = satu langkah undo. Lengkung hanya untuk teks satu baris: jika teks punya lebih dari satu baris, slider nonaktif dengan keterangan "Lengkung hanya untuk teks satu baris.", dan selama teks melengkung Enter tidak membuat baris baru. Teks melengkung diubah isinya lewat kolom panel Teks (mengetik langsung di kanvas hanya untuk teks lurus). Titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah (busur dihitung ulang). Keputusan pengguna (2026-12-03): ditambahkan di branch `feat/teks` sebelum merge; kontrol slider; nonaktif untuk teks beberapa baris.
 30. **Tombol pintas di kanvas kosong.** Selama kanvas kosong (tanpa foto maupun teks), di tengah kanvas tampil "Kanvas masih kosong" dan dua tombol: "Tambah foto" membuka pemilih file galeri yang sama dengan tombol "+ Unggah foto" (validasi 5 foto, 3 MB, dan format tidak berubah; foto yang lolos langsung masuk kanvas; galeri penuh menampilkan pesan galeri penuh di kartu Foto Anda), dan "Tambah teks" sama dengan tombol toolbar "Tambah teks". Tombol hilang begitu ada objek di kanvas dan muncul lagi jika kanvas kosong kembali (misalnya setelah Undo atau Hapus). Area di luar tombol tetap tembus ke kanvas. Keputusan pengguna (2026-12-03): tombol hanya saat kanvas kosong (bukan selalu di pojok); dikerjakan di branch `feat/teks` sebelum merge.
 
+**Fase Produk Asli: lima produk UMKM**
+
+Dikerjakan di branch `feat/produk-asli`, satu langkah satu commit, setelah Fase Studio bagian 2 di-merge. Sumber data: `bahan-produk/` pengguna (5 foto dan `keterangan-produk.md`; tidak di-commit). Ukuran, harga, sudut cetak, dan kanvas ada di tabel produk asli bagian 4. Keputusan pengguna (2026-12-03): produk demo diganti dan dihapus; mug dan tumbler dicetak 360 derajat; deskripsi produk cukup satu baris ringkas di kartu katalog; harga diperkirakan agen. Validasi foto, upload, format pesan WhatsApp, dan alat editor tidak berubah. Rumus kanvas tidak berubah; kanvas berubah karena ukuran asli. Tidak ada paket baru.
+
+31. **Data dan katalog produk asli.** `products.ts` berisi lima produk asli dengan ukuran cm dan DPI (aturan bagian 4); `canvasWidth` dihitung dari ukuran, `canvasHeight` tetap lewat `calcCanvasHeight`. Produk demo dan foto katalognya dihapus. Foto dari `bahan-produk/` disalin ke `public/images/{id}.jpg`; foto katalog harus persegi (kartu `aspect-square`), jadi foto tumbler yang potret 3:4 diganti versi persegi dari pengguna agar tutup dan dasar tidak terpotong. Kartu katalog menampilkan nama, ringkasan (bagian 7), dan harga. Mug memakai 360 derajat dengan sambungan di gagang. Selama Langkah 32-35 belum selesai, bentuk 3D tiap produk memakai bentuk terdekat yang sudah ada (mug gagang D, tumbler badan lurus + tutup) dengan ukuran asli; kamera Preview 3D dan gambar preview 4 sudut menyesuaikan tinggi produk agar gelas tetap utuh terlihat (tumbler stainless setinggi ±26 cm).
+32. **Mug Impor dan Boger.** Badan silinder lurus. Impor: gagang huruf C bulat seperti foto. Boger: gagang lengkung elegan yang meruncing ke bawah (varian gagang baru di `shape`). Kemiripan dengan foto katalog masing-masing.
+33. **Mug Jengki.** Kaki sedikit melebar di dasar (di luar area cetak) dan gagang kotak membulat (huruf D tebal), seperti foto katalog.
+34. **Tumbler aluminium.** Botol putih dengan bahu membulat dan leher sempit di atas area cetak, tutup ulir hitam dengan lubang dan cincin karabiner, seperti foto katalog.
+35. **Tumbler stainless.** Botol putih dengan bahu bulat, leher baja, tutup baja dengan lapisan bambu di atasnya, dan pegangan baja melengkung, seperti foto katalog.
+
+Bentuk 3D Langkah 32-35 tetap dibangun dari data produk (`shape`) dan profil putar, seperti Fase 3D bagian 1; area cetak hanya badan lurus. Detail bentuk (jenis gagang, kaki, bahu, leher, tutup) ditambah ke tipe `shape` per langkah.
+
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
 | Langkah | Selesai jika |
@@ -460,6 +496,11 @@ Dikerjakan di branch `feat/teks`, satu langkah satu commit. Acuan tampilan: `des
 | 28 | Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo; garis di belakang isi huruf; ketebalan tetap proporsional saat teks diperbesar atau diperkecil; garis tepi ikut ke 3D dan kedua file; seluruh fitur teks diuji di URL preview Vercel di laptop dan HP asli |
 | 29 | Slider "Lengkung" -100 sampai 100 melengkungkan teks satu baris ke atas (nilai positif) dan ke bawah (negatif), 0 kembali lurus; huruf tegak mengikuti busur, tidak terbalik, berurutan dari kiri ke kanan; satu geser slider satu langkah undo, dan undo memulihkan lengkung; Duplikat menyalin lengkung; titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah; slider nonaktif dengan keterangan untuk teks lebih dari satu baris, dan Enter tidak membuat baris baru selama teks melengkung; isi teks melengkung bisa diubah lewat panel; garis tepi, warna, font, Tebal/Miring berlaku pada teks melengkung; tampil di 3D, `preview-mockup.png`, dan `cetakan-produksi.png`; sambungan tepi tumbler tetap berlaku; panel sesuai `DESIGN.md` 5.8 di 1280 px dan 360 px; diuji di URL preview Vercel di laptop dan HP asli |
 | 30 | Saat kanvas kosong tampil "Kanvas masih kosong" dan tombol "Tambah foto" serta "Tambah teks" (desktop dan HP); "Tambah foto" membuka pemilih file galeri dengan validasi yang sama dan foto langsung masuk kanvas; galeri penuh memunculkan pesan galeri penuh; "Tambah teks" menambah teks seperti tombol toolbar; tombol hilang begitu ada objek dan muncul lagi saat kanvas kosong kembali; area di luar tombol tidak menghalangi kanvas; tombol muat di kanvas mug dan tumbler di 360 px dan 1280 px dengan target sentuh minimal 44 px; `tsc`, lint, build lolos; diuji di URL preview Vercel di laptop dan HP asli |
+| 31 | Katalog hanya berisi lima produk asli dengan nama, ringkasan, harga (format `formatRupiah`), dan foto `public/images/{id}.jpg` persegi yang tidak memotong tutup atau gagang; produk demo dan fotonya tidak ada lagi dan `/editor/tumbler-sakura` menampilkan "Produk tidak ditemukan."; `canvasWidth` dan `canvasHeight` kelima produk sesuai tabel bagian 4 (dihitung, bukan ditulis tangan); `foto-kotak.png` tetap persegi di 3D untuk kelima produk; mug memakai sambungan tepi di gagang dan label posisi benar; gelas utuh terlihat di Preview 3D dan keempat sudut `preview-mockup.png`; `cetakan-produksi.png` berukuran kanvas penuh dan di bawah 5 MB (turun otomatis jika perlu); pesan WhatsApp memuat nama dan harga produk asli; `tsc`, lint, build lolos |
+| 32 | Mug Impor bergagang C dan Mug Boger bergagang lengkung meruncing, keduanya menempel ke dinding tanpa celah dan berada di sambungan area cetak; badan, bibir, dan bagian dalam tetap seperti Langkah 23; `foto-kotak.png` tetap persegi; kemiripan dengan `mug-impor.jpg` dan `mug-boger.jpg` dicek pengguna |
+| 33 | Mug Jengki punya kaki melebar di bawah area cetak dan gagang kotak membulat yang menempel tanpa celah; area cetak tidak termasuk kaki; meja dan bayangan tetap benar; kemiripan dengan `mug-jengki.jpg` dicek pengguna |
+| 34 | Tumbler aluminium punya bahu dan leher di atas area cetak, tutup hitam, dan cincin karabiner; area cetak hanya badan lurus; sambungan tepi 360 derajat tetap benar; tutup terlihat utuh di `preview-mockup.png`; kemiripan dengan `tumbler-aluminium.jpg` dicek pengguna |
+| 35 | Tumbler stainless punya bahu bulat, leher baja, tutup baja + bambu, dan pegangan baja; area cetak hanya badan lurus; bagian baja tampak mengilap dan bambu bertekstur warna kayu polos (tanpa gambar tekstur baru); gelas dan pegangan terlihat utuh di `preview-mockup.png`; kemiripan dengan `tumbler-stainless.jpg` dicek pengguna; seluruh Fase Produk Asli diuji di URL preview Vercel di laptop dan HP asli |
 
 ## 9. Alur Pengguna End-to-End
 
@@ -586,11 +627,11 @@ Nilai di bawah adalah titik awal yang boleh diubah. Ganti dengan data asli UMKM 
 | Item | Nilai awal | Catatan |
 | --- | --- | --- |
 | Nomor WhatsApp admin | `62812xxxxxxx` di `NEXT_PUBLIC_ADMIN_WA_NUMBER` | Format internasional, tanpa `+` dan tanpa 0 di depan |
-| Harga tumbler dan mug | 85.000 dan 45.000 | Contoh; ganti dengan harga asli |
+| Harga produk | Demo: 85.000 dan 45.000. Sejak Langkah 31: harga perkiraan di tabel produk asli bagian 4 | Harga perkiraan agen; konfirmasi pemilik usaha sebelum berjualan |
 | Posisi kamera 3D | `[0, 1, 6]` dengan fov 45 | Atur sampai gelas terlihat utuh |
 | Gagang mug | Sampai Langkah 22: `torusGeometry` `[0.5, 0.12, 16, 32, Math.PI]`. Sejak Langkah 23: `TubeGeometry` sepanjang setengah superelips (huruf D) dari `shape.handle` | Nilai awal; atur posisi dan rotasi sampai menempel di celah, lalu periksa dengan mata. Sejak Langkah 23: gagang huruf C dari `shape.handle` di data produk (bagian 4) |
 | Bentuk gelas demo | Nilai `shape` di contoh `products.ts` (bagian 4) | Nilai awal Langkah 23-24; setel sampai mirip foto katalog |
-| `thetaStart` area cetak mug | 135 derajat (dalam radian) | Nilai awal; pastikan celah menghadap gagang |
+| `thetaStart` area cetak mug | Demo 270 derajat: 135 derajat. Sejak Langkah 31 (mug 360 derajat): nilai yang menaruh sambungan tepi kanvas tepat di gagang | Pastikan celah (demo) atau sambungan (produk asli) menghadap gagang |
 | Lebar kanvas saat ditampilkan | Sekitar 600 px lewat zoom | Ekspor tetap memakai resolusi penuh |
 
 **Berkas uji.** Siapkan di folder `test-assets/`:
