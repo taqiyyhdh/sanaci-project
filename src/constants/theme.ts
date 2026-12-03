@@ -55,6 +55,8 @@ export const SCENE_THEME = {
   lid: "#ffffff", // tutup tumbler, sama dengan badan
   lidRing: "#1A1A1A", // cincin gelap antara badan dan tutup tumbler
   lidTop: "#2B2B2B", // lingkaran gelap di atas tutup tumbler
+  // Tutup ulir hitam botol aluminium (Langkah 34), plastik sama dengan cincin
+  cap: "#1A1A1A",
   // Bayangan di bidang (Langkah 22, DESIGN.md bagian 1); kepekatannya
   // diatur lewat opasitas di Viewer3D, bukan lewat warna
   shadow: "#000000",

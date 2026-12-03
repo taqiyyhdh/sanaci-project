@@ -50,7 +50,33 @@ export type TumblerShape = {
   readonly roughness: number; // 0 = mengilap, 1 = matte
 };
 
-export type ProductShape = MugShape | TumblerShape;
+// Botol (Langkah 34-35): badan lurus (area cetak di dalamnya), bahu
+// cembung menyempit ke leher, lalu tutup. Dipakai tumbler asli.
+export type BottleShape = {
+  readonly kind: 'bottle';
+  readonly roughness: number; // 0 = mengilap, 1 = matte (badan putih)
+  readonly baseRound: number; // jari-jari pembulatan tepi dasar
+  readonly bodyBelow: number; // badan lurus di bawah area cetak
+  readonly bodyAbove: number; // badan lurus di atas area cetak, sebelum bahu
+  readonly shoulderHeight: number; // tinggi bahu (badan → leher)
+  // Bahu mengerucut: lengkung sudut (jari-jari ini) dari badan, lalu kerucut
+  // lurus ke leher (revisi Langkah 34 setelah cek pengguna)
+  readonly shoulderRound: number;
+  readonly neckRadius: number; // jari-jari leher
+  readonly neckHeight: number; // tinggi leher putih (bibir ulir)
+  // Tutup ulir hitam dengan lidah berlubang (Langkah 34, tumbler aluminium)
+  readonly cap: {
+    readonly style: 'loop';
+    readonly radius: number; // jari-jari silinder tutup
+    readonly height: number; // tinggi silinder tutup
+    readonly tabWidth: number; // lebar lidah pipih di atas tutup
+    readonly tabHeight: number; // tinggi lidah
+    readonly tabThickness: number; // tebal lidah
+    readonly holeRadius: number; // jari-jari lubang besar di lidah
+  };
+};
+
+export type ProductShape = MugShape | TumblerShape | BottleShape;
 
 export type Product = {
   readonly id: string;
@@ -155,16 +181,37 @@ export const PRODUCT_LIST = {
     dpi: 300,
     hasHandle: false,
     printArcDeg: 360, // keliling penuh, sambungan di belakang
+    // Langkah 34, dari tumbler-aluminium.jpg (badan 7,3 cm = 313 px,
+    // 1 cm = 0,2 satuan): badan lurus ±12,5 cm (area cetak 11 cm di
+    // tengahnya), bahu cembung ±3,85 cm ke leher Ø±4,1 cm, leher ±0,75 cm,
+    // tutup hitam Ø±3,85 x 0,75 cm, lidah ±3,6 x 2,9 x 1 cm berlubang.
+    // Revisi setelah cek pengguna: leher lebih panjang, karabiner dihapus.
+    // Tinggi total ±21 cm (dokumen 20,5).
     shape: {
-      kind: 'tumbler',
-      // Bagian di atas area cetak (bahu, leher, tutup) sementara berupa
-      // tutup lurus: (20,5 - 11 - ±0,5 dasar) cm x 0,2 ≈ 1,8
-      lidHeight: 1.8,
-      lidRound: 0.04,
-      lidTopRatio: 0.85,
-      ringHeight: 0.05,
-      baseRound: 0.04,
+      kind: 'bottle',
       roughness: 0.85,
+      baseRound: 0.06,
+      // Revisi (keputusan pengguna): sisi lurus disamakan dengan area cetak
+      // 11 cm dari keterangan produk; sisa badan lurus ±0,25 cm di bawah dan
+      // di atasnya (semula 0,15 / 0,3 sehingga tampak pita putih lebar).
+      // Sisi kerucut bahu dipendekkan (0,77 → 0,5). Tinggi total ±17,9 cm.
+      bodyBelow: 0.05,
+      bodyAbove: 0.05,
+      shoulderHeight: 0.5,
+      shoulderRound: 0.25, // revisi: bahu mengerucut, lengkung sudut ±1,25 cm
+      neckRadius: 0.41,
+      neckHeight: 0.15, // revisi: leher lebih panjang (semula 0,07)
+      // Revisi: tutup lebih pendek (silinder 0,15 → 0,12, lidah 0,58 → 0,46);
+      // lubang besar 0,19, hampir batas maksimal (pinggiran ±1,5 mm)
+      cap: {
+        style: 'loop',
+        radius: 0.385,
+        height: 0.12,
+        tabWidth: 0.72,
+        tabHeight: 0.46,
+        tabThickness: 0.2,
+        holeRadius: 0.19,
+      },
     },
   }),
   'tumbler-stainless': defineProduct({

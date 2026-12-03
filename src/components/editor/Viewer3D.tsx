@@ -8,14 +8,22 @@ import {
   BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
+  ExtrudeGeometry,
   LatheGeometry,
+  Path,
+  Shape,
   SRGBColorSpace,
   Vector2,
   Vector3,
   type DirectionalLight,
 } from "three";
 import { getThetaStartDeg } from "@/constants/printLayout";
-import type { MugShape, ProductShape, TumblerShape } from "@/constants/products";
+import type {
+  BottleShape,
+  MugShape,
+  ProductShape,
+  TumblerShape,
+} from "@/constants/products";
 import { SCENE_THEME } from "@/constants/theme";
 import { capturePreview } from "@/utils/canvasExport";
 import type { TextureBridge } from "@/utils/textureBridge";
@@ -80,14 +88,17 @@ function getBottomY(height: number, shape: ProductShape): number {
   if (shape.kind === "mug" && shape.foot) {
     return -height / 2 - shape.foot.stepRound - shape.foot.height;
   }
+  // Botol (Langkah 34): badan lurus juga ada di bawah area cetak
+  if (shape.kind === "bottle") return getBottleLevels(height, shape).bottom;
   return -height / 2 - shape.baseRound;
 }
 
-// Titik tertinggi gelas: bibir mug atau atas tutup tumbler
+// Titik tertinggi gelas: bibir mug, atas tutup tumbler, atau puncak lidah
+// tutup botol
 function getTopY(height: number, shape: ProductShape): number {
-  return shape.kind === "mug"
-    ? height / 2 + shape.rimRound
-    : height / 2 + shape.ringHeight + shape.lidHeight + LID_TOP_OFFSET;
+  if (shape.kind === "mug") return height / 2 + shape.rimRound;
+  if (shape.kind === "bottle") return getBottleLevels(height, shape).tabTop;
+  return height / 2 + shape.ringHeight + shape.lidHeight + LID_TOP_OFFSET;
 }
 
 // Kamera menyesuaikan tinggi gelas (Langkah 31). CAMERA_POSITION disetel
@@ -393,6 +404,119 @@ function createTaperedTubeGeometry(
   geometry.setIndex(indices);
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
   geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normals), 3));
+  return geometry;
+}
+
+// --- Botol (Langkah 34, tumbler aluminium) ---
+
+const TAB_CORNER_RATIO = 0.22; // pembulatan sudut lidah tutup / lebar lidah
+// Lubang lidah (dari foto): lubang besar di tengah agak ke bawah, lubang
+// kecil di pojok kanan atas tempat karabiner dikaitkan
+const TAB_HOLE_CENTER_Y = 0.5; // tengah lubang besar / tinggi lidah
+const TAB_SMALL_HOLE = { x: 0.3, y: 0.8, radius: 0.035 }; // x per lebar, y per tinggi
+
+// Ketinggian bagian botol dari bawah ke atas (y = 0 di tengah area cetak)
+function getBottleLevels(height: number, shape: BottleShape) {
+  const printTop = height / 2;
+  const printBottom = -height / 2;
+  const bodyBottom = printBottom - shape.bodyBelow; // awal pembulatan dasar ke atas
+  const bodyTop = printTop + shape.bodyAbove; // awal bahu
+  const neckBottom = bodyTop + shape.shoulderHeight;
+  const neckTop = neckBottom + shape.neckHeight;
+  const capTop = neckTop + shape.cap.height;
+  return {
+    bottom: bodyBottom - shape.baseRound,
+    bodyBottom,
+    bodyTop,
+    neckBottom,
+    neckTop,
+    capTop,
+    tabTop: capTop + shape.cap.tabHeight,
+  };
+}
+
+// Profil putar badan botol: dasar membulat, badan lurus (area cetak di
+// dalamnya), bahu mengerucut (lengkung sudut `shoulderRound` dari badan,
+// lalu kerucut lurus ke leher; revisi setelah cek pengguna, semula
+// seperempat elips yang tampak seperti kubah), leher tegak, lalu tertutup
+// di atas (tertutup tutup hitam).
+function createBottleProfile(radius: number, height: number, shape: BottleShape): Vector2[] {
+  const level = getBottleLevels(height, shape);
+  const { baseRound, shoulderHeight, shoulderRound, neckRadius } = shape;
+  const { points, add, addArc } = createProfileBuilder();
+  add(0, level.bottom); // tengah dasar
+  addArc(radius - baseRound, level.bottom + baseRound, baseRound, -Math.PI / 2, 0); // tepi dasar
+  add(radius, level.bodyTop); // badan lurus
+  // Lengkung sudut bahu: busur berpusat di (radius - r, bodyTop), dari arah
+  // +x (tegak, menyambung badan) sampai sudut `angle` tempat garis kerucut
+  // ke pangkal leher menyinggung busur. Sudut itu dicari dengan bagi dua.
+  const r = shoulderRound;
+  const cx = radius - r;
+  const cy = level.bodyTop;
+  const neckX = neckRadius;
+  const neckY = level.bodyTop + shoulderHeight;
+  // Positif jika garis dari titik busur ke pangkal leher masih di luar arah
+  // singgung (busur perlu diteruskan)
+  const tangentGap = (angle: number) => {
+    const ax = cx + r * Math.cos(angle);
+    const ay = cy + r * Math.sin(angle);
+    const tx = -Math.sin(angle); // arah singgung busur
+    const ty = Math.cos(angle);
+    return (neckX - ax) * ty - (neckY - ay) * tx;
+  };
+  let low = 0;
+  let high = Math.PI / 2;
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2;
+    if (tangentGap(mid) < 0) low = mid;
+    else high = mid;
+  }
+  addArc(cx, cy, r, 0, low); // lengkung sudut
+  add(neckX, neckY); // kerucut lurus ke pangkal leher
+  add(neckRadius, level.neckTop); // leher
+  add(0, level.neckTop); // tutup atas (tertutup tutup hitam)
+  return points;
+}
+
+// Lidah pipih di atas tutup: persegi panjang bersudut bulat dengan lubang
+// besar dan lubang kecil, ditebalkan (ExtrudeGeometry) lalu dipusatkan.
+// Dasar lidah di y = 0 (diletakkan di atas silinder tutup).
+function createCapTabGeometry(cap: BottleShape["cap"]): ExtrudeGeometry {
+  const { tabWidth: w, tabHeight: h, tabThickness, holeRadius } = cap;
+  const r = w * TAB_CORNER_RATIO;
+  const left = -w / 2;
+  const right = w / 2;
+  const outline = new Shape();
+  outline.moveTo(left, 0);
+  outline.lineTo(right, 0);
+  outline.lineTo(right, h - r);
+  outline.absarc(right - r, h - r, r, 0, Math.PI / 2, false);
+  outline.lineTo(left + r, h);
+  outline.absarc(left + r, h - r, r, Math.PI / 2, Math.PI, false);
+  outline.lineTo(left, 0);
+
+  const bigHole = new Path();
+  bigHole.absarc(0, h * TAB_HOLE_CENTER_Y, holeRadius, 0, Math.PI * 2, true);
+  const smallHole = new Path();
+  smallHole.absarc(
+    w * TAB_SMALL_HOLE.x,
+    h * TAB_SMALL_HOLE.y,
+    TAB_SMALL_HOLE.radius,
+    0,
+    Math.PI * 2,
+    true,
+  );
+  outline.holes.push(bigHole, smallHole);
+
+  const geometry = new ExtrudeGeometry(outline, {
+    depth: tabThickness,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.015,
+    bevelSegments: 3,
+    curveSegments: 24,
+  });
+  geometry.translate(0, 0, -tabThickness / 2); // tebal dipusatkan di z = 0
   return geometry;
 }
 
@@ -743,6 +867,61 @@ function TumblerModel({
   );
 }
 
+// Botol aluminium (Langkah 34): badan putih matte dari profil putar, tutup
+// silinder hitam, dan lidah hitam berlubang. Karabiner dan gantungan kunci
+// dihapus atas keputusan pengguna setelah cek pertama.
+function BottleModel({
+  radius,
+  height,
+  shape,
+}: {
+  radius: number;
+  height: number;
+  shape: BottleShape;
+}) {
+  const { cap } = shape;
+  const level = getBottleLevels(height, shape);
+  const bodyProfile = useMemo(
+    () => createBottleProfile(radius, height, shape),
+    [radius, height, shape],
+  );
+  // Lidah dibuat sendiri (ExtrudeGeometry), jadi dibuang sendiri
+  const tabGeometry = useMemo(() => createCapTabGeometry(cap), [cap]);
+  useEffect(() => () => tabGeometry.dispose(), [tabGeometry]);
+
+  const darkMaterial = (
+    <meshStandardMaterial
+      color={SCENE_THEME.cap}
+      roughness={TUMBLER_DARK_ROUGHNESS}
+      envMapIntensity={MATTE_ENV_INTENSITY}
+    />
+  );
+
+  return (
+    <>
+      <mesh castShadow>
+        <latheGeometry args={[bodyProfile, SEGMENTS]} />
+        <meshStandardMaterial
+          color={SCENE_THEME.body}
+          roughness={shape.roughness}
+          envMapIntensity={MATTE_ENV_INTENSITY}
+        />
+      </mesh>
+
+      {/* Tutup ulir: silinder hitam di atas leher */}
+      <mesh castShadow position={[0, level.neckTop + cap.height / 2, 0]}>
+        <cylinderGeometry args={[cap.radius, cap.radius, cap.height, SEGMENTS]} />
+        {darkMaterial}
+      </mesh>
+
+      {/* Lidah berlubang di atas tutup, menghadap depan (+Z) */}
+      <mesh castShadow geometry={tabGeometry} position={[0, level.capTop, 0]}>
+        {darkMaterial}
+      </mesh>
+    </>
+  );
+}
+
 // Komponen tanpa tampilan di dalam <Canvas>: memberi komponen induk
 // fungsi untuk mengambil screenshot 3D (Langkah 10)
 function PreviewCapture({
@@ -867,6 +1046,8 @@ export default function Viewer3D({
             bayangan diri). */}
         {shape.kind === "mug" ? (
           <MugModel radius={radius} height={height} shape={shape} />
+        ) : shape.kind === "bottle" ? (
+          <BottleModel radius={radius} height={height} shape={shape} />
         ) : (
           <TumblerModel radius={radius} height={height} shape={shape} />
         )}
