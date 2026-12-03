@@ -5,6 +5,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import {
   BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   LatheGeometry,
@@ -233,25 +234,60 @@ function createMugBodyGeometry(
   return geometry;
 }
 
-// Kotaknya lengkung gagang (superelips): 2 = setengah elips biasa (menyempit
-// di atas dan bawah, gagang tampak kurus); makin besar makin kotak. 3 =
-// huruf D seperti foto katalog: sisi luar hampir tegak, sudut membulat.
-const HANDLE_SQUARENESS = 3;
+// Kotaknya lengkung gagang (superelips) per bentuk: 2 = setengah elips
+// biasa (huruf C bulat, Mug Impor, Langkah 32); makin besar makin kotak.
+// 3 = huruf D: sisi luar hampir tegak, sudut membulat (mug demo, Jengki).
+const HANDLE_SQUARENESS = { d: 3, c: 2 } as const;
+
+// Gagang setengah hati (Mug Boger, Langkah 32, keputusan pengguna setelah
+// beberapa revisi: bentuk di foto katalog adalah separuh hati). Separuh
+// kanan kurva hati klasik
+//   x = 16 sin³t,  y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t,  t = 0..π
+// t = 0 = lekuk atas (pangkal atas, menempel di dinding), t = π = ujung
+// runcing (pangkal bawah). Lekuk bulat naik ±32% tinggi gagang di atas
+// pangkal atas, titik terjauh hampir sejajar pangkal atas, lalu sisi luar
+// turun miring ke ujung runcing.
+const HEART_STEPS = 32; // titik bantu di sepanjang separuh hati
+const HEART_TOP_Y = 5; // y kurva di lekuk atas (t = 0)
+const HEART_HEIGHT = 22; // lekuk atas (y 5) ke ujung runcing (y -17)
+const HEART_HALF_WIDTH = 16; // x terjauh (t = π/2)
+
+// Titik separuh hati sebagai u = keluar dari dinding (0..1, bagian dari
+// jangkauan sumbu) dan v = turun dari pangkal atas (0..1, bagian dari tinggi
+// gagang; negatif = di atas pangkal atas)
+function heartPoint(t: number) {
+  const x = HEART_HALF_WIDTH * Math.sin(t) ** 3;
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+  return { u: x / HEART_HALF_WIDTH, v: (HEART_TOP_Y - y) / HEART_HEIGHT };
+}
 
 // Pangkat superelips dengan tanda tetap: |v|^p, tanda dari v
 const signedPow = (value: number, power: number) =>
   Math.sign(value) * Math.abs(value) ** power;
 
-// Lengkung sumbu gagang huruf D, menghadap +X (tengah celah area cetak).
-// Setengah superelips dari atas ke bawah; kedua ujung masuk ke tengah tebal
+// Lengkung sumbu gagang, menghadap +X (gagang; sejak Langkah 31 juga
+// sambungan area cetak mug 360 derajat). Kedua ujung masuk ke tengah tebal
 // dinding, jadi sambungan gagang-badan tertutup tanpa celah.
+// - 'd' dan 'c': setengah superelips dari atas ke bawah.
+// - 'heart': separuh kurva hati (Langkah 32, Mug Boger).
 function createHandleCurve(radius: number, shape: MugShape): CatmullRomCurve3 {
-  const { reach, height, tubeRadius, centerY } = shape.handle;
+  const { style, reach, height, tubeRadius, centerY } = shape.handle;
   const axisReach = reach - tubeRadius; // reach diukur sampai sisi luar tabung
   const halfHeight = height / 2;
   const inside = radius - shape.wallThickness / 2; // tengah tebal dinding
-  const power = 2 / HANDLE_SQUARENESS;
-  const points: Vector3[] = [new Vector3(inside, centerY + halfHeight, 0)];
+  const topY = centerY + halfHeight;
+  const points: Vector3[] = [new Vector3(inside, topY, 0)];
+
+  if (style === "heart") {
+    for (let i = 1; i < HEART_STEPS; i++) {
+      const { u, v } = heartPoint((Math.PI * i) / HEART_STEPS);
+      points.push(new Vector3(radius + axisReach * u, topY - height * v, 0));
+    }
+    points.push(new Vector3(inside, centerY - halfHeight, 0));
+    return new CatmullRomCurve3(points);
+  }
+
+  const power = 2 / HANDLE_SQUARENESS[style];
   for (let i = 0; i <= HANDLE_STEPS; i++) {
     const angle = Math.PI / 2 - (Math.PI * i) / HANDLE_STEPS; // 90° → -90°
     points.push(
@@ -264,6 +300,69 @@ function createHandleCurve(radius: number, shape: MugShape): CatmullRomCurve3 {
   }
   points.push(new Vector3(inside, centerY - halfHeight, 0));
   return new CatmullRomCurve3(points);
+}
+
+// Tebal penampang gagang meruncing di sepanjang lengkung (t: 0 = pangkal
+// atas, 1 = pangkal bawah). Mengecil merata (linear) dari atas ke bawah,
+// jadi makin ke bawah makin ramping (revisi setelah cek pengguna; semula
+// smoothstep yang tetap tebal lama lalu menipis mendadak di dekat ujung).
+function taperRadius(start: number, end: number, t: number) {
+  return start + (end - start) * t;
+}
+
+// Tabung yang tebalnya berubah sepanjang lengkung (gagang 'heart',
+// Langkah 32). Seperti TubeGeometry three.js (bingkai Frenet dari lengkung),
+// tetapi jari-jari tiap cincin dari taperRadius. Ujung terbuka: keduanya
+// tertanam di dinding mug.
+function createTaperedTubeGeometry(
+  curve: CatmullRomCurve3,
+  startRadius: number,
+  endRadius: number,
+  tubularSegments: number,
+  radialSegments: number,
+): BufferGeometry {
+  const frames = curve.computeFrenetFrames(tubularSegments, false);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const normal = new Vector3();
+
+  for (let i = 0; i <= tubularSegments; i++) {
+    const t = i / tubularSegments;
+    const center = curve.getPointAt(t);
+    const r = taperRadius(startRadius, endRadius, t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    for (let j = 0; j <= radialSegments; j++) {
+      const angle = (j / radialSegments) * Math.PI * 2;
+      const sin = Math.sin(angle);
+      const cos = -Math.cos(angle);
+      normal.set(
+        cos * N.x + sin * B.x,
+        cos * N.y + sin * B.y,
+        cos * N.z + sin * B.z,
+      ).normalize();
+      normals.push(normal.x, normal.y, normal.z);
+      positions.push(center.x + r * normal.x, center.y + r * normal.y, center.z + r * normal.z);
+    }
+  }
+
+  // Dua segitiga per kotak (urutan sama dengan TubeGeometry three.js)
+  for (let i = 1; i <= tubularSegments; i++) {
+    for (let j = 1; j <= radialSegments; j++) {
+      const a = (radialSegments + 1) * (i - 1) + (j - 1);
+      const b = (radialSegments + 1) * i + (j - 1);
+      const c = (radialSegments + 1) * i + j;
+      const d = (radialSegments + 1) * (i - 1) + j;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setIndex(indices);
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normals), 3));
+  return geometry;
 }
 
 // --- geometri-gelas:selesai ---
@@ -502,6 +601,23 @@ function MugModel({
     () => createHandleCurve(radius, shape),
     [radius, shape],
   );
+  // Gagang setengah hati meruncing (Mug Boger, Langkah 32): tabung dibuat sendiri, jadi
+  // dibuang sendiri saat tidak dipakai. Bentuk lain memakai <tubeGeometry>.
+  const { style, tubeRadius, tipRadius } = shape.handle;
+  const taperedHandle = useMemo(
+    () =>
+      style === "heart"
+        ? createTaperedTubeGeometry(
+            handleCurve,
+            tubeRadius,
+            tipRadius ?? tubeRadius,
+            HANDLE_TUBE_SEGMENTS,
+            HANDLE_RADIAL_SEGMENTS,
+          )
+        : null,
+    [style, handleCurve, tubeRadius, tipRadius],
+  );
+  useEffect(() => () => taperedHandle?.dispose(), [taperedHandle]);
 
   return (
     <>
@@ -513,16 +629,18 @@ function MugModel({
           envMapIntensity={MATTE_ENV_INTENSITY}
         />
       </mesh>
-      <mesh castShadow>
-        <tubeGeometry
-          args={[
-            handleCurve,
-            HANDLE_TUBE_SEGMENTS,
-            shape.handle.tubeRadius,
-            HANDLE_RADIAL_SEGMENTS,
-            false,
-          ]}
-        />
+      <mesh castShadow geometry={taperedHandle ?? undefined}>
+        {!taperedHandle && (
+          <tubeGeometry
+            args={[
+              handleCurve,
+              HANDLE_TUBE_SEGMENTS,
+              tubeRadius,
+              HANDLE_RADIAL_SEGMENTS,
+              false,
+            ]}
+          />
+        )}
         <meshStandardMaterial
           color={SCENE_THEME.handle}
           roughness={shape.roughness}

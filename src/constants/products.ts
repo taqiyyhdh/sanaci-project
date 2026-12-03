@@ -10,9 +10,16 @@ export type MugShape = {
   readonly baseRound: number; // jari-jari pembulatan tepi bawah
   readonly roughness: number; // 0 = mengilap, 1 = matte
   readonly handle: {
+    // Bentuk lengkung gagang (Langkah 32):
+    // - 'd': huruf D, sisi luar hampir tegak, sudut membulat (Jengki, sampai Langkah 33)
+    // - 'c': huruf C, lengkung elips bulat (Mug Impor)
+    // - 'heart': setengah hati (Mug Boger): lekuk bulat di atas pangkal atas
+    //   setinggi bibir, sisi luar turun miring ke ujung runcing di badan
+    readonly style: 'd' | 'c' | 'heart';
     readonly reach: number; // jarak terjauh gagang dari dinding luar
-    readonly height: number; // tinggi lengkung gagang (sumbu tabung)
-    readonly tubeRadius: number; // jari-jari penampang gagang
+    readonly height: number; // tinggi gagang: jarak sumbu pangkal atas ke pangkal bawah
+    readonly tubeRadius: number; // jari-jari penampang gagang (pangkal atas untuk 'heart')
+    readonly tipRadius?: number; // 'heart': jari-jari penampang di ujung runcing bawah
     readonly centerY: number; // tengah gagang dari tengah area cetak
   };
 };
@@ -179,7 +186,8 @@ export const PRODUCT_LIST = {
     printArcDeg: 360, // full wrap, sambungan di gagang (keputusan pengguna)
     shape: {
       ...MUG_SHAPE_BASE,
-      handle: { reach: 0.6, height: 0.95, tubeRadius: 0.09, centerY: 0.05 },
+      // Sementara gagang D demo; bentuk mirip foto di Langkah 33
+      handle: { style: 'd', reach: 0.6, height: 0.95, tubeRadius: 0.09, centerY: 0.05 },
     },
   }),
   'mug-boger': defineProduct({
@@ -194,7 +202,19 @@ export const PRODUCT_LIST = {
     printArcDeg: 360,
     shape: {
       ...MUG_SHAPE_BASE,
-      handle: { reach: 0.6, height: 1.15, tubeRadius: 0.09, centerY: 0.05 },
+      // Langkah 32: gagang setengah hati seperti mug-boger.jpg (keputusan
+      // pengguna setelah empat revisi bentuk tetesan). Revisi: lebih panjang
+      // (tinggi 0,84 → 1,0) dan geser ke bawah sedikit: pangkal atas y 0,43
+      // (puncak lekuk 0,83, ±0,25 cm di bawah bibir), ujung runcing y -0,57;
+      // menjorok ±2,6 cm; menipis dari pangkal 0,085 ke ujung 0,045.
+      handle: {
+        style: 'heart',
+        reach: 0.52,
+        height: 1.0,
+        tubeRadius: 0.085,
+        tipRadius: 0.045,
+        centerY: -0.07,
+      },
     },
   }),
   'mug-impor': defineProduct({
@@ -209,7 +229,10 @@ export const PRODUCT_LIST = {
     printArcDeg: 360,
     shape: {
       ...MUG_SHAPE_BASE,
-      handle: { reach: 0.6, height: 1.15, tubeRadius: 0.09, centerY: 0.05 },
+      // Langkah 32, dari mug-impor.jpg: gagang huruf C bulat, menempel dari
+      // dekat bibir sampai seperempat bawah badan, menjorok ±3 cm.
+      // Nilai awal; disetel setelah dicek.
+      handle: { style: 'c', reach: 0.62, height: 1.2, tubeRadius: 0.1, centerY: 0.03 },
     },
   }),
 } satisfies Record<string, Product>;
