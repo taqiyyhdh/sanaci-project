@@ -101,7 +101,7 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
 | --- | --- | --- | --- |
 | `font-heading` | Poppins | 600, 700 | Judul, nama produk, harga besar, nama toko (700) |
 | `font-body` | Inter | 400, 500, 600 | Teks isi, label, tombol (600 untuk tombol utama) |
-| `font-script` | Sacramento | 400 | **Hanya** kata "Anda sendiri" di judul hero katalog |
+| `font-script` | Sacramento | 400 | Kata "Sanaci Project" di judul hero katalog (semula "Anda sendiri") dan nama toko di header katalog serta header studio desktop (sejak Langkah 36) |
 
 Sacramento dimuat dengan `next/font/local` dari `src/app/fonts/Sacramento-Regular.woff2` (subset latin, lisensi OFL di `src/app/fonts/OFL.txt`), bukan `next/font/google`, karena unduhan Google Fonts saat `npm run dev` gagal di mesin lokal.
 
@@ -153,12 +153,12 @@ Hanya tema terang. Tanpa gradasi (kecuali di dalam ilustrasi hero `HeroIllustrat
 
 Gambar: `katalog-desktop.png`, `katalog-hp.png` (daftar produk); hero mengikuti `hero-desktop.png`, `hero-hp.png`.
 
-1. **Header** (`bg-brand`, garis bawah `accent`): kiri logo + "SANACI PROJECT" (Poppins 700, putih, `tracking-wide`), keduanya dalam satu tautan ke `/`. Logo di dalam tautan itu memakai `alt=""` karena nama toko sudah tertulis di sebelahnya. Kanan (hanya ≥ 768 px): "Pesanan dikonfirmasi admin lewat WhatsApp" (`on-brand-muted`, 14 px).
+1. **Header** (`bg-brand`, garis bawah `accent`): kiri logo + nama toko, keduanya dalam satu tautan ke `/`. Sejak Langkah 36 nama toko "Sanaci Project" `font-script` (Sacramento) putih (keputusan pengguna setelah cek: lebih jelas di latar hijau tua dan membedakan dari judul hero yang emas; sempat `accent`), 26 px desktop / 24 px HP (diperkecil setelah cek pengguna; semula 32 / 28), tinggi header tetap (sebelumnya "SANACI PROJECT" Poppins 700 putih `tracking-wide`). Logo di dalam tautan itu memakai `alt=""` karena nama toko sudah tertulis di sebelahnya. Kanan: di ≥ 768 px "Pesanan dikonfirmasi admin lewat WhatsApp" (`on-brand-muted`, 14 px) lalu tombol "Chat admin" (ikon gelembung chat SVG inline 18 px + teks, `min-h-11`, tepi 1 px `accent`, teks putih, `rounded-lg`, hover latar `brand-raised`, sama gaya dengan tombol "← Katalog" studio); di HP hanya tombol ikon 44 x 44 px dengan gaya yang sama, `aria-label="Chat admin lewat WhatsApp"`. Tombol membuka WhatsApp admin di tab baru; tidak tampil jika nomor admin belum diatur.
 2. **Hero** (`bg-brand`, menyambung dengan header; `overflow-hidden`):
    - Hiasan latar: simbol logo bergaris (`HeroSymbol`, dari `hero-simbol.svg`, garis `accent` lewat `currentColor`). Desktop: lebar ±620 px, keluar dari tepi kanan, di tengah vertikal, opacity 0.13. HP: lebar ±380 px di pojok kanan atas, opacity 0.12. `aria-hidden`, `pointer-events-none`.
    - Eyebrow "STUDIO MOCKUP 3D" (`accent`).
-   - Judul dua baris dalam satu `<h1>`: "Rancang gelas" Poppins 700 putih (52 px desktop / 26 px HP), lalu "Anda sendiri" `font-script` (Sacramento) `accent`, 96 px desktop / 48 px HP, line-height 1.05.
-   - Kalimat "Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin." (`on-brand-muted`, 14 px HP).
+   - Judul dalam satu `<h1>` (sejak Langkah 36): "Custom gelas impian Anda bareng" Poppins 700 putih (±44 px desktop, boleh dua baris / 24 px HP), lalu "Sanaci Project" `font-script` (Sacramento) `accent`, 96 px desktop / 48 px HP, line-height 1.05. Sebelumnya "Rancang gelas" (52 / 26 px) lalu "Anda sendiri".
+   - Kalimat "Pilih produk, tata foto dan teks, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin." (sejak Langkah 36; semula "tata hingga 5 foto") (`on-brand-muted`, 14 px HP).
    - Desktop: tombol emas "Lihat produk" (anchor ke `#produk`). HP: tombol ini tidak ditampilkan.
    - Langkah minimalis: "01 Pilih produk — 02 Tata foto — 03 Kirim ke WhatsApp" (HP: "Kirim ke WA"). Angka Poppins 600 13 px `accent`, label 14 px `on-brand-muted`, pemisah garis 28 x 1 px `accent` opacity 0.6 (`aria-hidden`). HP: angka di atas label.
    - Ilustrasi (`HeroIllustration`, dari `hero-produk.svg`, inline SVG `aria-hidden`; tumbler berfoto + mug berlogo `logo-sanaci-hijau.png`; id gradien/clipPath unik lewat `useId`): desktop kolom kanan lebar ±420 px; HP lebar ±250 px di atas eyebrow.
@@ -183,7 +183,7 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 ### 5.1 Header studio
 
 `bg-brand`, garis bawah `accent`.
-- Desktop: tombol "← Katalog" (tepi 1 px `accent`, teks putih, 44 px) → eyebrow "STUDIO" (`accent`) di atas nama produk (Poppins 600, putih). Kanan: logo + "SANACI PROJECT" dalam satu tautan ke `/` (logo `alt=""`).
+- Desktop: tombol "← Katalog" (tepi 1 px `accent`, teks putih, 44 px) → eyebrow "STUDIO" (`accent`) di atas nama produk (Poppins 600, putih). Kanan: logo + "Sanaci Project" (sejak Langkah 36 `font-script` putih 26 px, sama dengan header katalog; semula "SANACI PROJECT" Poppins) dalam satu tautan ke `/` (logo `alt=""`).
 - HP: tombol panah kembali ikon saja (44 px, `aria-label="Kembali ke katalog"`), eyebrow + nama produk, logo kecil di kanan (tanpa teks nama toko, bukan tautan, `alt="Sanaci Project"`).
 
 **Halaman "Produk tidak ditemukan."** memakai header dan footer katalog, lalu di tengah: teks "Produk tidak ditemukan." dan tombol `primary` "Kembali ke katalog" menuju `/`.
