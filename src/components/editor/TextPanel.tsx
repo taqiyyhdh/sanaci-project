@@ -3,7 +3,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CANVAS_FONTS, DEFAULT_FONT_ID, getCanvasFont } from "@/constants/canvasFonts";
 import { TEXT_THEME } from "@/constants/theme";
-import { TEXT_MAX_LENGTH, type TextAlign, type TextProps } from "@/hooks/useFabric";
+import {
+  TEXT_MAX_LENGTH,
+  type OutlineWidth,
+  type TextAlign,
+  type TextColorProp,
+  type TextProps,
+} from "@/hooks/useFabric";
 import ToolButton from "./ToolButton";
 import {
   BoldIcon,
@@ -13,10 +19,9 @@ import {
   TextAlignRightIcon,
 } from "./ToolbarIcons";
 
-// Panel Teks (Langkah 25-27, DESIGN.md 5.8). Tampil di dalam kartu Desain
+// Panel Teks (Langkah 25-28, DESIGN.md 5.8). Tampil di dalam kartu Desain
 // saat teks terpilih. Isi teks bisa diketik langsung di kanvas; kolom di
-// sini cadangannya dan selalu sinkron. Baris garis tepi ditambah di
-// Langkah 28.
+// sini cadangannya dan selalu sinkron.
 
 type TextPanelProps = {
   textProps: TextProps; // sifat teks terpilih
@@ -24,9 +29,12 @@ type TextPanelProps = {
   onFocus: () => void; // awal sesi mengetik
   onCommit: () => void; // akhir sesi mengetik: satu langkah undo
   onFontChange: (fontId: string) => void; // satu langkah undo
-  onFillChange: (color: string) => void; // kotak palet: satu langkah undo
-  onFillPreview: (color: string) => void; // "Warna lain" diseret: tanpa undo
-  onFillCommit: () => void; // "Warna lain" ditutup: satu langkah undo
+  // Warna huruf (fill) atau garis tepi (stroke)
+  onColorChange: (prop: TextColorProp, color: string) => void; // palet: satu langkah undo
+  onColorPreview: (prop: TextColorProp, color: string) => void; // "Warna lain" diseret: tanpa undo
+  onColorCommit: () => void; // "Warna lain" ditutup: satu langkah undo
+  onToggleOutline: () => void; // sakelar garis tepi
+  onOutlineWidthChange: (width: OutlineWidth) => void;
   onToggleBold: () => void;
   onToggleItalic: () => void;
   onAlignChange: (align: TextAlign) => void;
@@ -45,9 +53,11 @@ export default function TextPanel({
   onFocus,
   onCommit,
   onFontChange,
-  onFillChange,
-  onFillPreview,
-  onFillCommit,
+  onColorChange,
+  onColorPreview,
+  onColorCommit,
+  onToggleOutline,
+  onOutlineWidthChange,
   onToggleBold,
   onToggleItalic,
   onAlignChange,
@@ -94,10 +104,11 @@ export default function TextPanel({
       <FontPicker fontId={textProps.fontId} onFontChange={onFontChange} />
 
       <ColorRow
-        fill={textProps.fill}
-        onFillChange={onFillChange}
-        onFillPreview={onFillPreview}
-        onFillCommit={onFillCommit}
+        label="Warna"
+        value={textProps.fill}
+        onPick={(color) => onColorChange("fill", color)}
+        onPreview={(color) => onColorPreview("fill", color)}
+        onCommit={onColorCommit}
       />
 
       {/* Gaya: Tebal, Miring, lalu tiga perataan (DESIGN.md 5.8). Tebal dan
@@ -136,46 +147,147 @@ export default function TextPanel({
           </ToolButton>
         ))}
       </div>
+
+      <OutlineRow
+        outline={textProps.outline}
+        onToggle={onToggleOutline}
+        onColorChange={(color) => onColorChange("stroke", color)}
+        onColorPreview={(color) => onColorPreview("stroke", color)}
+        onColorCommit={onColorCommit}
+        onWidthChange={onOutlineWidthChange}
+      />
     </section>
   );
 }
 
-// Baris Warna (Langkah 27, DESIGN.md 5.8): 10 kotak palet bulat lalu
-// "Warna lain" (pemilih warna bawaan browser). Desktop satu baris, HP
-// grid 6 kolom. Lingkaran 28 px di dalam area sentuh 44 px.
-function ColorRow({
-  fill,
-  onFillChange,
-  onFillPreview,
-  onFillCommit,
+// Tiga ketebalan garis tepi (teks PRD bagian 7)
+const OUTLINE_WIDTH_OPTIONS: { value: OutlineWidth; label: string }[] = [
+  { value: "thin", label: "Tipis" },
+  { value: "medium", label: "Sedang" },
+  { value: "thick", label: "Tebal" },
+];
+
+// Baris Garis tepi (Langkah 28, DESIGN.md 5.8): label dan sakelar; saat
+// menyala, baris warna (sama seperti Warna) dan tiga tombol ketebalan.
+function OutlineRow({
+  outline,
+  onToggle,
+  onColorChange,
+  onColorPreview,
+  onColorCommit,
+  onWidthChange,
 }: {
-  fill: string;
-  onFillChange: (color: string) => void;
-  onFillPreview: (color: string) => void;
-  onFillCommit: () => void;
+  outline: TextProps["outline"];
+  onToggle: () => void;
+  onColorChange: (color: string) => void;
+  onColorPreview: (color: string) => void;
+  onColorCommit: () => void;
+  onWidthChange: (width: OutlineWidth) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <span id={`${id}-label`} className="text-[13px] font-medium text-foreground">
+          Garis tepi
+        </span>
+        {/* Sakelar: area sentuh 44 px, jalur 36 x 20 px */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={outline.on}
+          aria-labelledby={`${id}-label`}
+          onClick={onToggle}
+          className="group flex size-11 items-center justify-center"
+        >
+          <span
+            aria-hidden="true"
+            className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none ${outline.on ? "bg-primary" : "bg-line-strong"}`}
+          >
+            <span
+              className={`size-4 rounded-full bg-surface shadow-sm transition-transform motion-reduce:transition-none ${outline.on ? "translate-x-4" : "translate-x-0"}`}
+            />
+          </span>
+        </button>
+      </div>
+
+      {outline.on && (
+        <>
+          <ColorRow
+            labelledBy={`${id}-label`}
+            value={outline.color}
+            onPick={onColorChange}
+            onPreview={onColorPreview}
+            onCommit={onColorCommit}
+          />
+          <div
+            role="group"
+            aria-label="Ketebalan garis tepi"
+            className="grid grid-cols-3 gap-1.5 lg:flex"
+          >
+            {OUTLINE_WIDTH_OPTIONS.map(({ value, label }) => {
+              const isActive = outline.width === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => onWidthChange(value)}
+                  className={`min-h-11 rounded-lg border px-4 text-[13px] font-medium ${isActive ? "border-primary bg-soft text-primary" : "border-line bg-surface text-foreground hover:border-primary"}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Baris warna (Langkah 27-28, DESIGN.md 5.8): 10 kotak palet bulat lalu
+// "Warna lain" (pemilih warna bawaan browser). Dipakai untuk warna huruf
+// dan warna garis tepi. Desktop satu baris, HP grid 6 kolom. Lingkaran
+// 28 px di dalam area sentuh 44 px.
+function ColorRow({
+  label,
+  labelledBy,
+  value,
+  onPick,
+  onPreview,
+  onCommit,
+}: {
+  label?: string; // label yang tampil ("Warna")
+  labelledBy?: string; // atau id label di luar baris ini (Garis tepi)
+  value: string; // warna aktif
+  onPick: (color: string) => void; // kotak palet
+  onPreview: (color: string) => void; // "Warna lain" diseret
+  onCommit: () => void; // "Warna lain" ditutup
 }) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const isPaletteColor = TEXT_THEME.palette.some(
-    (color) => color.value.toLowerCase() === fill.toLowerCase(),
+    (color) => color.value.toLowerCase() === value.toLowerCase(),
   );
 
   // Event "change" asli (pemilih ditutup) = satu langkah undo. onChange
   // React dipicu setiap warna diseret, jadi hanya dipakai untuk pratinjau.
-  const onFillCommitRef = useRef(onFillCommit);
+  const onCommitRef = useRef(onCommit);
   useEffect(() => {
-    onFillCommitRef.current = onFillCommit;
-  }, [onFillCommit]);
+    onCommitRef.current = onCommit;
+  }, [onCommit]);
   useEffect(() => {
     const input = inputRef.current;
     if (!input) return;
-    const handleChange = () => onFillCommitRef.current();
+    const handleChange = () => onCommitRef.current();
     input.addEventListener("change", handleChange);
     return () => {
       input.removeEventListener("change", handleChange);
-      // Panel hilang saat pemilih masih terbuka (seleksi berpindah): warna
-      // yang sudah diseret tetap tersimpan ke undo. Aman dipanggil dua kali.
-      onFillCommitRef.current();
+      // Baris hilang saat pemilih masih terbuka (seleksi berpindah, garis
+      // tepi dimatikan): warna yang sudah diseret tetap tersimpan ke undo.
+      // Aman dipanggil dua kali.
+      onCommitRef.current();
     };
   }, []);
 
@@ -183,23 +295,25 @@ function ColorRow({
 
   return (
     <div className="flex flex-col gap-1">
-      <span id={`${id}-label`} className="text-[13px] font-medium text-foreground">
-        Warna
-      </span>
+      {label && (
+        <span id={`${id}-label`} className="text-[13px] font-medium text-foreground">
+          {label}
+        </span>
+      )}
       <div
         role="group"
-        aria-labelledby={`${id}-label`}
+        aria-labelledby={labelledBy ?? `${id}-label`}
         className="grid grid-cols-6 justify-items-center lg:flex lg:gap-1"
       >
         {TEXT_THEME.palette.map((color) => {
-          const isActive = color.value.toLowerCase() === fill.toLowerCase();
+          const isActive = color.value.toLowerCase() === value.toLowerCase();
           return (
             <button
               key={color.value}
               type="button"
               aria-label={`Warna ${color.name}`}
               aria-pressed={isActive}
-              onClick={() => onFillChange(color.value)}
+              onClick={() => onPick(color.value)}
               className="group flex size-11 items-center justify-center rounded-full"
             >
               {/* Warna dari data palet (theme.ts), bukan hex di komponen */}
@@ -219,7 +333,7 @@ function ColorRow({
           <span
             aria-hidden="true"
             className={`flex size-7 items-center justify-center rounded-full border border-dashed border-line-strong text-muted group-hover:border-primary ${isPaletteColor ? "" : ring}`}
-            style={isPaletteColor ? undefined : { backgroundColor: fill }}
+            style={isPaletteColor ? undefined : { backgroundColor: value }}
           >
             {isPaletteColor && <PlusIcon />}
           </span>
@@ -227,8 +341,8 @@ function ColorRow({
             ref={inputRef}
             type="color"
             aria-label="Warna lain"
-            value={toColorInputValue(fill)}
-            onChange={(event) => onFillPreview(event.target.value)}
+            value={toColorInputValue(value)}
+            onChange={(event) => onPreview(event.target.value)}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
         </label>

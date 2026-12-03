@@ -37,6 +37,15 @@ const TEXT_PALETTE = [
 export const TEXT_THEME = {
   palette: TEXT_PALETTE,
   defaultFill: TEXT_PALETTE[0].value, // teks baru: Hitam
+  // Garis tepi huruf (Langkah 28). Saat dinyalakan: Putih, ketebalan Sedang.
+  // Ketebalan = rasio x ukuran huruf (fontSize), jadi ikut membesar dan
+  // mengecil bersama teks. Garis digambar di belakang huruf, sehingga yang
+  // terlihat kira-kira separuhnya.
+  outline: {
+    defaultColor: TEXT_PALETTE[1].value,
+    defaultWidth: "medium",
+    widthRatios: { thin: 0.03, medium: 0.06, thick: 0.1 },
+  },
 } as const;
 
 // Warna scene 3D (Viewer3D)

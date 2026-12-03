@@ -73,8 +73,10 @@ function kindOf(obj: FabricObject | undefined): SelectedKind {
   return null;
 }
 
-// Sifat teks terpilih yang ditampilkan panel Teks (Langkah 25-27)
+// Sifat teks terpilih yang ditampilkan panel Teks (Langkah 25-28)
 export type TextAlign = "left" | "center" | "right";
+export type OutlineWidth = keyof typeof TEXT_THEME.outline.widthRatios; // thin | medium | thick
+export type TextColorProp = "fill" | "stroke"; // warna huruf | warna garis tepi
 export type TextProps = {
   text: string;
   fontId: string | null; // null = font tidak dikenal
@@ -82,7 +84,19 @@ export type TextProps = {
   bold: boolean;
   italic: boolean;
   align: TextAlign;
+  outline: { on: boolean; color: string; width: OutlineWidth }; // garis tepi
 };
+
+// Ketebalan garis tepi: rasio strokeWidth / fontSize yang paling dekat
+function readOutlineWidth(obj: IText): OutlineWidth {
+  const ratio = obj.strokeWidth / obj.fontSize;
+  const entries = Object.entries(TEXT_THEME.outline.widthRatios) as [OutlineWidth, number][];
+  let best = entries[0];
+  for (const entry of entries) {
+    if (Math.abs(entry[1] - ratio) < Math.abs(best[1] - ratio)) best = entry;
+  }
+  return best[0];
+}
 
 function readTextProps(obj: IText): TextProps {
   const align = obj.textAlign;
@@ -93,12 +107,29 @@ function readTextProps(obj: IText): TextProps {
     bold: obj.fontWeight === "bold" || Number(obj.fontWeight) >= 600,
     italic: obj.fontStyle === "italic",
     align: align === "left" || align === "right" ? align : "center",
+    outline: {
+      on: typeof obj.stroke === "string" && obj.stroke !== "",
+      color: typeof obj.stroke === "string" && obj.stroke ? obj.stroke : TEXT_THEME.outline.defaultColor,
+      width: readOutlineWidth(obj),
+    },
   };
 }
 
 // Sifat teks yang diubah lewat panel (semuanya tersimpan di JSON undo)
 type TextChange = Partial<
-  Pick<IText, "text" | "fontFamily" | "fontWeight" | "fontStyle" | "fill" | "textAlign">
+  Pick<
+    IText,
+    | "text"
+    | "fontFamily"
+    | "fontWeight"
+    | "fontStyle"
+    | "fill"
+    | "textAlign"
+    | "stroke"
+    | "strokeWidth"
+    | "paintFirst"
+    | "strokeLineJoin"
+  >
 >;
 
 // Dua warna dianggap sama tanpa membedakan huruf besar/kecil (input warna
@@ -461,8 +492,13 @@ export function useFabric({
 
   const [selectedKind, setSelectedKind] = useState<SelectedKind>(null);
   const [textProps, setTextProps] = useState<TextProps | null>(null); // teks terpilih
-  // Sesi pemilih "Warna lain": objek dan warna sebelum diseret
-  const fillSessionRef = useRef<{ obj: IText; original: unknown } | null>(null);
+  // Sesi pemilih "Warna lain" (warna huruf atau garis tepi): objek, sifat
+  // yang diubah, dan warna sebelum diseret
+  const colorSessionRef = useRef<{
+    obj: IText;
+    prop: TextColorProp;
+    original: unknown;
+  } | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [counts, setCounts] = useState<ObjectCounts>({ photos: 0, texts: 0 });
   const hasSelection = selectedKind !== null;
@@ -856,44 +892,89 @@ export function useFabric({
     [saveHistory, exitTextEditing, getActiveText, applyTextChange, isStillOnCanvas],
   );
 
-  // Warna dari kotak palet (Langkah 27). Satu langkah undo.
-  const setTextFill = useCallback(
-    (color: string) => {
+  // Warna dari kotak palet, untuk huruf (Langkah 27) atau garis tepi
+  // (Langkah 28, hanya saat garis tepi menyala). Satu langkah undo.
+  const setTextColor = useCallback(
+    (prop: TextColorProp, color: string) => {
       const obj = getActiveText();
       if (!obj) return;
       exitTextEditing();
-      fillSessionRef.current = null;
-      if (sameColor(obj.fill, color)) return;
-      applyTextChange(obj, { fill: color });
+      colorSessionRef.current = null;
+      if (prop === "stroke" && !obj.stroke) return;
+      if (sameColor(obj[prop], color)) return;
+      applyTextChange(obj, { [prop]: color });
       saveHistory();
     },
     [saveHistory, exitTextEditing, getActiveText, applyTextChange],
   );
 
   // "Warna lain" (<input type="color">): selama diseret hanya pratinjau,
-  // undo disimpan SEKALI saat pemilih ditutup (commitTextFill).
-  const previewTextFill = useCallback(
-    (color: string) => {
+  // undo disimpan SEKALI saat pemilih ditutup (commitTextColor).
+  const previewTextColor = useCallback(
+    (prop: TextColorProp, color: string) => {
       const obj = getActiveText();
       if (!obj) return;
       exitTextEditing();
-      if (fillSessionRef.current?.obj !== obj) {
-        fillSessionRef.current = { obj, original: obj.fill };
+      if (prop === "stroke" && !obj.stroke) return;
+      const session = colorSessionRef.current;
+      if (session?.obj !== obj || session.prop !== prop) {
+        colorSessionRef.current = { obj, prop, original: obj[prop] };
       }
-      applyTextChange(obj, { fill: color });
+      applyTextChange(obj, { [prop]: color });
     },
     [exitTextEditing, getActiveText, applyTextChange],
   );
 
-  const commitTextFill = useCallback(() => {
+  const commitTextColor = useCallback(() => {
     const canvas = canvasRef.current;
-    const session = fillSessionRef.current;
-    fillSessionRef.current = null;
+    const session = colorSessionRef.current;
+    colorSessionRef.current = null;
     if (!canvas || !session || !isStillOnCanvas(canvas, session.obj)) return;
-    const { obj, original } = session;
-    if (typeof obj.fill === "string" && sameColor(original, obj.fill)) return;
+    const { obj, prop, original } = session;
+    const current = obj[prop];
+    if (typeof current === "string" && sameColor(original, current)) return;
     saveHistory();
   }, [saveHistory, isStillOnCanvas]);
+
+  // Garis tepi huruf (Langkah 28). Menyala: Putih, Sedang, digambar di
+  // BELAKANG isi huruf (paintFirst "stroke") agar huruf tidak menipis;
+  // sudut garis membulat agar huruf runcing (V, M, A) tidak berduri.
+  // Mati: stroke null. Satu langkah undo.
+  const toggleOutline = useCallback(() => {
+    const obj = getActiveText();
+    if (!obj) return;
+    exitTextEditing();
+    colorSessionRef.current = null;
+    const { defaultColor, defaultWidth, widthRatios } = TEXT_THEME.outline;
+    applyTextChange(
+      obj,
+      obj.stroke
+        ? { stroke: null, strokeWidth: 1 } // 1 = bawaan Fabric
+        : {
+            stroke: defaultColor,
+            strokeWidth: obj.fontSize * widthRatios[defaultWidth],
+            paintFirst: "stroke",
+            strokeLineJoin: "round",
+          },
+    );
+    saveHistory();
+  }, [saveHistory, exitTextEditing, getActiveText, applyTextChange]);
+
+  // Ketebalan garis tepi: rasio x ukuran huruf. strokeUniform tidak dipakai,
+  // jadi garis ikut membesar/mengecil saat teks diperbesar. Satu langkah undo.
+  const setOutlineWidth = useCallback(
+    (width: OutlineWidth) => {
+      const obj = getActiveText();
+      if (!obj || !obj.stroke) return;
+      exitTextEditing();
+      if (readOutlineWidth(obj) === width) return;
+      applyTextChange(obj, {
+        strokeWidth: obj.fontSize * TEXT_THEME.outline.widthRatios[width],
+      });
+      saveHistory();
+    },
+    [saveHistory, exitTextEditing, getActiveText, applyTextChange],
+  );
 
   // Tebal / Miring (Langkah 27). Nonaktif untuk font tanpa file gaya itu.
   // File gaya dimuat dulu, baru dipasang. Satu langkah undo.
@@ -1212,9 +1293,11 @@ export function useFabric({
     commitTextEdit,
     exitTextEditing,
     setFont,
-    setTextFill,
-    previewTextFill,
-    commitTextFill,
+    setTextColor,
+    previewTextColor,
+    commitTextColor,
+    toggleOutline,
+    setOutlineWidth,
     toggleBold,
     toggleItalic,
     setTextAlign,

@@ -18,11 +18,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-28 | Langkah 25-27 selesai (branch `feat/teks`, belum di-merge); Langkah 28 berikutnya |
+| Studio bagian 2. Teks dan font | 25-28 | Langkah 25-28 selesai, kecuali uji akhir di URL preview Vercel (branch `feat/teks`, belum di-merge) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 28 (garis tepi huruf) di branch `feat/teks`, lalu uji seluruh fitur teks di URL preview Vercel (laptop dan HP). Commit Langkah 26-27 belum di-push. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push `feat/teks`, lalu menguji seluruh fitur teks (Langkah 25-28) di URL preview Vercel di laptop dan HP (kriteria terakhir DoD 28); sesudah itu pengguna merge `feat/teks` ke `main`. Commit Langkah 26-27 belum di-push. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -626,10 +626,17 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; tidak ada hex di luar `theme.ts` pada perubahan; di `next start` 3 halaman editor HTTP 200. Pengguna mengecek warna, gaya, undo, dan tampilan (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu.
 
 ### Langkah 28: Garis tepi huruf
-- [ ] Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo
-- [ ] Garis di belakang isi huruf dan tetap proporsional saat teks diperbesar atau diperkecil (dicek pengguna)
-- [ ] Garis tepi ikut ke 3D dan kedua file (dicek pengguna)
+- [x] Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo
+- [x] Garis di belakang isi huruf dan tetap proporsional saat teks diperbesar atau diperkecil (dicek pengguna)
+- [x] Garis tepi ikut ke 3D dan kedua file (dicek pengguna)
 - [ ] Seluruh fitur teks diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Catatan:
+- Garis tepi memakai properti bawaan `IText` (semuanya tersimpan di JSON undo): `stroke` (warna), `strokeWidth` = `fontSize` x rasio, `paintFirst: "stroke"` (garis di belakang isi huruf, jadi yang terlihat kira-kira separuhnya), `strokeLineJoin: "round"` (sudut huruf runcing tidak berduri; bawaan Fabric `miter`). Mati = `stroke: null`, `strokeWidth: 1` (bawaan). Saat dinyalakan lagi selalu Putih + Sedang (warna/ketebalan terakhir tidak diingat).
+- Nilai `TEXT_THEME.outline` (`theme.ts`): `defaultColor` = palet Putih, `defaultWidth: "medium"`, `widthRatios` Tipis 0,03 / Sedang 0,06 / Tebal 0,1 (nilai awal DESIGN bagian 1; nilai akhir dicatat di sini jika disetel setelah cek pengguna). Ketebalan di panel dibaca dari rasio `strokeWidth / fontSize` terdekat, jadi tetap benar setelah undo dan duplikat. Ukuran teks diubah lewat skala objek (`fontSize` tetap) dan `strokeUniform` tidak dipakai, jadi garis proporsional.
+- `useFabric`: `TextProps.outline` (`on`, `color`, `width`); `setTextFill`/`previewTextFill`/`commitTextFill` diperluas menjadi `setTextColor`/`previewTextColor`/`commitTextColor` dengan parameter `"fill" | "stroke"` (sesi "Warna lain" kini mencatat sifat yang diubah); fungsi baru `toggleOutline` dan `setOutlineWidth`. Warna garis tepi diabaikan saat garis tepi mati. Semua satu langkah undo, titik tengah tetap (`applyTextChange`).
+- `TextPanel`: `ColorRow` dibuat umum (`label`/`labelledBy`, `value`, `onPick`, `onPreview`, `onCommit`) dan dipakai untuk Warna dan garis tepi. `OutlineRow`: label "Garis tepi" + sakelar `role="switch"` (area 44 px, jalur 36 x 20 px `bg-primary`/`bg-line-strong`, bulatan `bg-surface` bergeser, tanpa animasi saat `prefers-reduced-motion`); saat menyala tampil baris warna dan tombol "Tipis"/"Sedang"/"Tebal" (`aria-pressed`, 44 px, 13 px 500, aktif `border-primary bg-soft text-primary`; HP 3 kolom sama lebar). Sesi "Warna lain" garis tepi juga ditutup saat baris hilang.
+- Diuji agen: `tsc`, lint, build lolos; tidak ada hex di luar `theme.ts` pada perubahan; di `next start` 3 halaman editor HTTP 200. Pengguna mengecek garis tepi, undo, dan ekspor di `npm run dev` (2026-12-03): aman; nilai ketebalan awal dipakai apa adanya. Kriteria terakhir (uji seluruh fitur teks di URL preview Vercel) menunggu push.
 
 ## Masalah terbuka
 

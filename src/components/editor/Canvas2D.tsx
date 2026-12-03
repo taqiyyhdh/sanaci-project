@@ -128,9 +128,11 @@ export default function Canvas2D({
     commitTextEdit,
     exitTextEditing,
     setFont,
-    setTextFill,
-    previewTextFill,
-    commitTextFill,
+    setTextColor,
+    previewTextColor,
+    commitTextColor,
+    toggleOutline,
+    setOutlineWidth,
     toggleBold,
     toggleItalic,
     setTextAlign,
@@ -366,9 +368,11 @@ export default function Canvas2D({
           onFocus={beginTextEdit}
           onCommit={commitTextEdit}
           onFontChange={(fontId) => void setFont(fontId)}
-          onFillChange={setTextFill}
-          onFillPreview={previewTextFill}
-          onFillCommit={commitTextFill}
+          onColorChange={setTextColor}
+          onColorPreview={previewTextColor}
+          onColorCommit={commitTextColor}
+          onToggleOutline={toggleOutline}
+          onOutlineWidthChange={setOutlineWidth}
           onToggleBold={() => void toggleBold()}
           onToggleItalic={() => void toggleItalic()}
           onAlignChange={setTextAlign}
