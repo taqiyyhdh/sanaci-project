@@ -18,11 +18,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-29 | Selesai (branch `feat/teks`, semua langkah diuji di URL preview Vercel; belum di-merge) |
+| Studio bagian 2. Teks dan font | 25-30 | Langkah 25-29 selesai (diuji di URL preview Vercel); Langkah 30 (tombol pintas di kanvas kosong) dikerjakan sebelum merge (branch `feat/teks`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna push commit catatan ini lalu merge `feat/teks` ke `main`. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push `feat/teks` dan menguji Langkah 30 (tombol pintas di kanvas kosong) di URL preview Vercel di laptop dan HP; sesudah itu pengguna merge `feat/teks` ke `main` dan lanjut ke fase produk asli. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -569,7 +569,7 @@ Catatan:
 
 ## Fase Studio bagian 2: Teks dan font
 
-Acuan: PRD bagian 8 (Langkah 25-29 dan DoD) dan `design/DESIGN.md` bagian 1 (`TEXT_THEME`), 2 (font kanvas), 5.4, dan 5.8. Branch: `feat/teks` (dibuat dari `main` setelah PR #4).
+Acuan: PRD bagian 8 (Langkah 25-30 dan DoD) dan `design/DESIGN.md` bagian 1 (`TEXT_THEME`), 2 (font kanvas), 5.4, dan 5.8. Branch: `feat/teks` (dibuat dari `main` setelah PR #4).
 
 Keputusan pengguna (2026-12-03): fitur teks lengkap (isi, pilihan font, warna, tebal/miring/rata, garis tepi huruf); 10 font; palet tetap ditambah warna bebas (`<input type="color">`); pesanan cukup berisi minimal 1 foto atau teks. Usulan agen di draf (disetujui bersama draf): isi teks diubah lewat panel, bukan diketik langsung di kanvas (lebih andal di HP); maksimal 100 karakter; Cermin, Isi area cetak, dan Ganti foto nonaktif untuk teks; toolbar 11 tombol (desktop jarak 6 px, HP 6 kolom); panel Teks tidak melayang dan memakai ulang kunci tinggi kolom kanan.
 
@@ -658,6 +658,23 @@ Catatan:
 - `useFabric`: `previewCurve` (slider diseret, tanpa undo) dan `commitCurve` (event `change` asli = slider dilepas atau satu tekan panah; satu langkah undo jika nilai berubah). `TextProps` ditambah `curve` dan `multiline`.
 - `TextPanel`: `CurveRow` (label "Lengkung" + nilai `tabular-nums`, `<input type="range">` -100..100 `accent-primary` setinggi 44 px diapit ikon ∪/∩ `muted`; sesi juga ditutup saat panel hilang).
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; uji geometri busur dengan fungsi path Fabric di Node 18/18 lolos (panjang busur = panjang teks, kiri ke kanan, puncak/dasar benar untuk lengkung 5, 30, 100, -5, -30, -100); di `next start` 3 halaman editor HTTP 200. Pengguna mengecek teks melengkung di `npm run dev` (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu, lalu push dan menguji di URL preview Vercel di laptop dan HP: aman.
+
+### Langkah 30: Tombol pintas di kanvas kosong
+- [x] Saat kanvas kosong tampil "Kanvas masih kosong" dan tombol "Tambah foto" serta "Tambah teks" (desktop dan HP)
+- [x] "Tambah foto" membuka pemilih file galeri dengan validasi yang sama; foto langsung masuk kanvas; galeri penuh memunculkan pesan
+- [x] "Tambah teks" menambah teks seperti tombol toolbar
+- [x] Tombol hilang begitu ada objek dan muncul lagi saat kanvas kosong kembali; area di luar tombol tidak menghalangi kanvas (dicek pengguna)
+- [x] Tombol muat di kanvas mug dan tumbler di 360 px dan 1280 px, target sentuh minimal 44 px (dicek pengguna)
+- [x] `tsc`, lint, build lolos
+- [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Keputusan pengguna (2026-12-03): tombol hanya saat kanvas kosong (bukan selalu di pojok); dikerjakan di `feat/teks` sebelum merge (pilihan A), karena pengguna ingin segera lanjut ke fase produk asli.
+
+Catatan:
+- `Canvas2D`: kalimat "Unggah foto di bawah untuk mulai mendesain." diganti komponen `EmptyCanvasButton` ("Tambah foto" dengan ikon baru `ImageAddIcon`, "Tambah teks" dengan `TextAddIcon`). Gaya akhir (keputusan pengguna setelah cek pertama: tepi putus-putus terlihat ramai di atas bingkai kanvas yang juga putus-putus): latar `bg-soft` polos tanpa garis tepi, ikon dan teks `primary` 600, hover `bg-soft-strong`; HP ikon + label sebaris `min-h-11`, desktop ikon di atas label 128 x 72 px. Pembungkus tetap `pointer-events-none`, tombol `pointer-events-auto`. Muncul selama jumlah foto + teks = 0, jadi kembali setelah Undo/Hapus.
+- "Tambah foto" memanggil fungsi tombol unggah galeri yang sama: `ImageGallery` mendaftarkan `handleUploadClick` ke prop `uploadRequestRef` (effect tiap render, karena status galeri penuh ikut berubah; dibersihkan saat dilepas). `EditorWorkspace` memegang ref dan meneruskan `onRequestUpload` ke `Canvas2D`. Validasi, pesan galeri penuh, dan foto langsung masuk kanvas tidak diubah. Klik tombol langsung memanggil `input.click()` di event yang sama, jadi browser tetap mengizinkan pemilih file.
+- "Tambah teks" memanggil `addText` yang sama dengan toolbar.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; di `next start` 3 halaman editor HTTP 200 dan HTML tidak lagi memuat kalimat lama (kanvas kosong hanya dirender di browser). Pengguna mengecek tampilan dan perilaku tombol di `npm run dev` (2026-12-03), termasuk gaya akhir hijau muda: aman; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel (menunggu push).
 
 ## Masalah terbuka
 

@@ -53,6 +53,20 @@ export function SendBackIcon() {
   );
 }
 
+// Bingkai foto (gunung + matahari) dengan tanda plus kecil di kanan bawah
+// (Tambah foto di kanvas kosong, Langkah 30)
+export function ImageAddIcon() {
+  return (
+    <Icon>
+      <path d="M13 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6" />
+      <path d="m3 16 4.5-4.5a1.5 1.5 0 0 1 2.1 0L14 16" />
+      <circle cx="14" cy="8.5" r="1.5" />
+      <path d="M19 15v6" />
+      <path d="M16 18h6" />
+    </Icon>
+  );
+}
+
 // Huruf T dengan tanda plus kecil di kanan bawah (Tambah teks, Langkah 25)
 export function TextAddIcon() {
   return (

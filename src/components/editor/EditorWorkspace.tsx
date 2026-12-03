@@ -60,6 +60,9 @@ type EditorWorkspaceProps = {
 
 export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   const canvasApiRef = useRef<Canvas2DApi | null>(null);
+  // Fungsi tombol unggah galeri, didaftarkan oleh ImageGallery; dipakai
+  // tombol "Tambah foto" di kanvas kosong (Langkah 30)
+  const uploadRequestRef = useRef<(() => void) | null>(null);
   const viewerApiRef = useRef<Viewer3DApi | null>(null);
 
   // Satu jembatan tekstur dipakai bersama: kanvas 2D mengisi, 3D membaca
@@ -223,6 +226,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             isReplacing={isReplacing}
             onReplaceModeChange={setIsReplacing}
             onPanelOpenChange={setIsPanelOpen}
+            onRequestUpload={() => uploadRequestRef.current?.()}
           />
         }
         viewer={
@@ -255,6 +259,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
         }
         gallery={
           <ImageGallery
+            uploadRequestRef={uploadRequestRef}
             onSelect={(url) => void handleSelectPhoto(url)}
             isReplacing={isReplacing}
             onCancelReplace={() => setIsReplacing(false)}

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import type { PositionLabel } from "@/constants/printLayout";
 import {
@@ -28,6 +29,7 @@ import {
   PositionIcon,
   ReplaceIcon,
   SendBackIcon,
+  ImageAddIcon,
   TextAddIcon,
   UndoIcon,
 } from "./ToolbarIcons";
@@ -63,7 +65,34 @@ type Canvas2DProps = {
   // Menu Posisi atau panel Teks terbuka/tertutup: induk mengunci tinggi
   // kolom Preview 3D di desktop selama salah satunya terbuka (EditorLayout)
   onPanelOpenChange: (open: boolean) => void;
+  // Tombol "Tambah foto" di kanvas kosong: buka pemilih file galeri (Langkah 30)
+  onRequestUpload: () => void;
 };
+
+// Tombol pintas di kanvas kosong (Langkah 30, DESIGN.md 5.2). Latar hijau
+// muda polos tanpa garis tepi (keputusan pengguna: garis putus-putus terlihat
+// ramai di atas bingkai kanvas). HP: ikon dan label sebaris setinggi 44 px
+// (kanvas mug di 360 px hanya ±115 px tinggi); desktop: ikon di atas label.
+function EmptyCanvasButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode; // ikon
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="pointer-events-auto flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-soft px-3 text-sm font-semibold text-primary hover:bg-soft-strong lg:h-[72px] lg:w-32 lg:flex-col lg:gap-1"
+    >
+      {children}
+      {label}
+    </button>
+  );
+}
 
 // Label posisi di bawah kanvas (DESIGN.md 5.2): tanda ▲ tepat di posisi
 // sisi gelas, teks di bawahnya. Tepi kiri rata kiri, tepi kanan rata kanan,
@@ -118,6 +147,7 @@ export default function Canvas2D({
   isReplacing,
   onReplaceModeChange,
   onPanelOpenChange,
+  onRequestUpload,
 }: Canvas2DProps) {
   const {
     wrapperRef,
@@ -336,13 +366,20 @@ export default function Canvas2D({
         />
 
         {/* Petunjuk kanvas kosong; pointer-events-none agar tidak menghalangi kanvas */}
+        {/* Kanvas kosong (DESIGN.md 5.2, Langkah 30): judul dan dua tombol
+            pintas. Pembungkus pointer-events-none agar area lain tembus ke
+            kanvas; hanya tombol yang bisa diklik. */}
         {isEmpty && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center lg:gap-3">
             <p className="font-semibold text-primary">Kanvas masih kosong</p>
-            {/* Foto yang diunggah langsung masuk kanvas, jadi cukup satu langkah */}
-            <p className="text-sm text-muted">
-              Unggah foto di bawah untuk mulai mendesain.
-            </p>
+            <div className="flex gap-2 lg:gap-3">
+              <EmptyCanvasButton label="Tambah foto" onClick={onRequestUpload}>
+                <ImageAddIcon />
+              </EmptyCanvasButton>
+              <EmptyCanvasButton label="Tambah teks" onClick={() => void addText()}>
+                <TextAddIcon />
+              </EmptyCanvasButton>
+            </div>
           </div>
         )}
       </div>

@@ -7,7 +7,7 @@ Aplikasi web untuk UMKM: pelanggan memilih mug atau tumbler, menata hingga 5 fot
 - Baca `PRD.md` sebelum mengerjakan apa pun. Jika PRD dan kode bertentangan, tanyakan ke pengguna; jangan memilih sendiri.
 - Tampilan (warna, font, tata letak, perilaku komponen UI) mengikuti `design/DESIGN.md` dan gambar di folder `design/`. Isi dan aturan (teks antarmuka, pesan galat, validasi, alur, format WhatsApp) mengikuti `PRD.md`. Jika bertentangan soal tampilan, `DESIGN.md` yang berlaku; soal teks dan aturan, `PRD.md`. Jika ragu, tanyakan.
 - Gambar di `design/` menunjukkan tata letak. Ambil nilai pasti (warna, ukuran, jarak) dari `DESIGN.md`, jangan ditebak dari gambar.
-- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy), Fase UI (Langkah 13-17, selesai dan ter-merge), Fase Studio bagian 1 (Langkah 18-21, pelengkap editor, selesai dan ter-merge), Fase 3D bagian 1 (Langkah 22-24, model gelas mirip foto katalog, selesai dan ter-merge), dan Fase Studio bagian 2 (Langkah 25-29, teks dan font termasuk teks melengkung, selesai) di PRD bagian 8.
+- Cakupan: Fase 1-3 (Langkah 1-12, selesai dan ter-deploy), Fase UI (Langkah 13-17, selesai dan ter-merge), Fase Studio bagian 1 (Langkah 18-21, pelengkap editor, selesai dan ter-merge), Fase 3D bagian 1 (Langkah 22-24, model gelas mirip foto katalog, selesai dan ter-merge), dan Fase Studio bagian 2 (Langkah 25-29 teks dan font termasuk teks melengkung selesai; Langkah 30 tombol pintas di kanvas kosong, ditambahkan sebelum merge) di PRD bagian 8.
 - Di luar cakupan, jangan dibuat: login, register, member, poin, pembayaran, ongkir, dashboard admin (PRD bagian 16).
 
 ## Cara kerja
