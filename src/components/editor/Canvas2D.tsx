@@ -72,7 +72,9 @@ type Canvas2DProps = {
 // Tombol pintas di kanvas kosong (Langkah 30, DESIGN.md 5.2). Latar hijau
 // muda polos tanpa garis tepi (keputusan pengguna: garis putus-putus terlihat
 // ramai di atas bingkai kanvas). HP: ikon dan label sebaris setinggi 44 px
-// (kanvas mug di 360 px hanya ±115 px tinggi); desktop: ikon di atas label.
+// (kanvas mug di 360 px hanya ±115 px tinggi), teks 13 px dan label tidak
+// boleh patah baris agar dua tombol muat di lebar ±296 px; desktop: ikon di
+// atas label.
 function EmptyCanvasButton({
   label,
   onClick,
@@ -86,7 +88,7 @@ function EmptyCanvasButton({
     <button
       type="button"
       onClick={onClick}
-      className="pointer-events-auto flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-soft px-3 text-sm font-semibold text-primary hover:bg-soft-strong lg:h-[72px] lg:w-32 lg:flex-col lg:gap-1"
+      className="pointer-events-auto flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-soft px-2.5 text-[13px] font-semibold whitespace-nowrap text-primary hover:bg-soft-strong lg:h-[72px] lg:w-32 lg:flex-col lg:gap-1 lg:px-3 lg:text-sm"
     >
       {children}
       {label}
@@ -370,7 +372,7 @@ export default function Canvas2D({
             pintas. Pembungkus pointer-events-none agar area lain tembus ke
             kanvas; hanya tombol yang bisa diklik. */}
         {isEmpty && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center lg:gap-3">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-2 text-center lg:gap-3 lg:px-4">
             <p className="font-semibold text-primary">Kanvas masih kosong</p>
             <div className="flex gap-2 lg:gap-3">
               <EmptyCanvasButton label="Tambah foto" onClick={onRequestUpload}>

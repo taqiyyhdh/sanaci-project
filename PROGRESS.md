@@ -675,6 +675,7 @@ Catatan:
 - "Tambah foto" memanggil fungsi tombol unggah galeri yang sama: `ImageGallery` mendaftarkan `handleUploadClick` ke prop `uploadRequestRef` (effect tiap render, karena status galeri penuh ikut berubah; dibersihkan saat dilepas). `EditorWorkspace` memegang ref dan meneruskan `onRequestUpload` ke `Canvas2D`. Validasi, pesan galeri penuh, dan foto langsung masuk kanvas tidak diubah. Klik tombol langsung memanggil `input.click()` di event yang sama, jadi browser tetap mengizinkan pemilih file.
 - "Tambah teks" memanggil `addText` yang sama dengan toolbar.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; di `next start` 3 halaman editor HTTP 200 dan HTML tidak lagi memuat kalimat lama (kanvas kosong hanya dirender di browser). Pengguna mengecek tampilan dan perilaku tombol di `npm run dev` (2026-12-03), termasuk gaya akhir hijau muda: aman; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel (menunggu push).
+- Perbaikan setelah uji HP di URL preview Vercel: label "Tambah foto" dan "Tambah teks" patah jadi 2 baris di 360 px (dua tombol ±280 px, ruang ±264 px karena lapisan ber-padding 16 px). Kini HP: teks 13 px, `px-2.5`, `whitespace-nowrap`, lapisan `px-2` (±256 px dari ruang ±280 px); desktop tidak berubah. Teks label tetap sesuai PRD.
 
 ## Masalah terbuka
 
