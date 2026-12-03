@@ -18,11 +18,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-28 | Langkah 25 selesai (`3a72d21`, di-push, dicek pengguna di HP) |
+| Studio bagian 2. Teks dan font | 25-28 | Langkah 25-26 selesai (branch `feat/teks`, belum di-merge); Langkah 27-28 berikutnya |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 26 (pilihan font) di branch `feat/teks`. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: Langkah 27 (warna dan gaya teks) di branch `feat/teks`. Commit Langkah 26 belum di-push. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -596,11 +596,20 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; hex hanya di `theme.ts`; `src/utils`, `Viewer3D.tsx`, `EditorLayout.tsx`, dan `handleSubmit` tidak berubah; di `next start` kedua halaman editor dan `/editor/xyz` HTTP 200, log bersih, HTML memuat teks alasan baru. Semua perilaku di kanvas, 3D, dan HP perlu dicek pengguna.
 
 ### Langkah 26: Pilihan font
-- [ ] Kesepuluh font tersimpan lokal beserta lisensi OFL
-- [ ] Daftar font menampilkan nama dalam font masing-masing (dicek pengguna)
-- [ ] Mengganti font satu langkah undo dan undo memulihkan font
-- [ ] Font benar di kanvas, 3D, `preview-mockup.png`, dan `cetakan-produksi.png`, termasuk saat font dipilih pertama kali (dicek pengguna)
-- [ ] Tidak ada permintaan ke Google Fonts saat aplikasi berjalan
+- [x] Kedua belas font tersimpan lokal beserta lisensi OFL
+- [x] Daftar font menampilkan nama dalam font masing-masing (dicek pengguna)
+- [x] Mengganti font satu langkah undo dan undo memulihkan font
+- [x] Font benar di kanvas, 3D, `preview-mockup.png`, dan `cetakan-produksi.png`, termasuk saat font dipilih pertama kali (dicek pengguna)
+- [x] Tidak ada permintaan ke Google Fonts saat aplikasi berjalan
+
+Catatan:
+- File font diunduh agen dari CSS Google Fonts (subset latin, User-Agent browser) dan `fonts.gstatic.com`; lisensi dari repo `google/fonts` (`ofl/<nama>/OFL.txt`). Header `wOF2` dicek. Isi `src/app/fonts/`: Poppins Regular/Bold/Italic/BoldItalic (±8 KB masing-masing), Montserrat-Variable + Italic-Variable (±38-40 KB), Oswald-Variable (21 KB), BebasNeue-Regular (14 KB), PlayfairDisplay-Variable + Italic-Variable (±38 KB), Lobster (34 KB), Pacifico (32 KB), DancingScript-Variable (43 KB), GreatVibes (43 KB), Sacramento lama dipakai ulang; lisensi `OFL-{Nama}.txt` (9 file) + `OFL.txt` Sacramento.
+- Empat font variabel (satu file untuk tebal 400-700), jadi 14 file, bukan 20 seperti perkiraan tabel. DESIGN bagian 2 diberi catatan.
+- Tambahan sebelum commit (usulan agen, disetujui pengguna 2026-12-03): Fredoka (bulat, ramah; `Fredoka-Variable.woff2` 30 KB) dan Caveat (tulisan tangan spidol; `Caveat-Variable.woff2` 75 KB), keduanya variabel 400-700 tanpa miring, lisensi `OFL-Fredoka.txt` dan `OFL-Caveat.txt`. Jadi 12 font, 16 file baru (±470 KB total, hanya diunduh saat dipakai; membuka daftar font memuat versi biasa ke-12 font, ±400 KB, sekali lalu di-cache). Urutan daftar per gaya: Fredoka setelah Playfair Display, Caveat setelah Pacifico. PRD Langkah 26 + DoD, DESIGN bagian 2, 5.8, dan 7 diperbarui. Pengguna sudah mengecek 10 font awal lalu Fredoka dan Caveat: semua aman. Kriteria dicentang berdasarkan konfirmasi itu.
+- `src/constants/canvasFonts.ts` (baru): 10 `localFont` (`preload: false`, `display: "block"`, `adjustFontFallback: false`), `CANVAS_FONTS` (`id`, `label`, `family`, `hasBold`, `hasItalic`), `DEFAULT_FONT_ID`, `getCanvasFont`, `findFontIdByFamily`. Nama const berawalan `canvas`: build pertama menghasilkan keluarga CSS `poppins`/`sacramento` yang sama (nama CSS tidak peka huruf besar) dengan font situs; kini `canvasPoppins`, dst.
+- `useFabric`: font sementara Langkah 25 (Poppins 600 situs) dihapus; teks baru memakai `canvasPoppins` 400. `loadFont` (`document.fonts.load`) dipakai di `addText`, `setFont` (font dimuat dulu baru dipasang, titik tengah tetap, satu langkah undo, font sama = tanpa efek), dan undo (font semua teks ditunggu sebelum digambar). State `selectedFontId`.
+- `TextPanel`: `FontPicker` (tombol 48 px nama font dalam fontnya; daftar `role="listbox"` dalam alur halaman, 10 opsi 44 px nama 18 px, centang + `bg-soft`; fokus ke font aktif saat dibuka, panah atas/bawah, Esc kembali ke tombol, klik di luar menutup). `Canvas2D`: handler panah geser kini juga mengabaikan `[role="listbox"]`.
+- Diuji agen: `tsc`, lint, build lolos; CSS build berisi 15 `@font-face` `canvas*` dengan `font-display:block`; tidak ada `fonts.googleapis.com`/`gstatic` di `.next/static`; di `next start` 3 halaman editor HTTP 200 dan 15/15 file `.woff2` HTTP 200. Undo font dan tampilan font perlu dicek pengguna di browser.
 
 ### Langkah 27: Warna dan gaya teks
 - [ ] Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna satu langkah)

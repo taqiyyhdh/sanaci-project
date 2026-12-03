@@ -187,6 +187,7 @@ export default function Canvas2D({
     beginTextEdit,
     commitTextEdit,
     exitTextEditing,
+    setFont,
     remove,
     removeImagesBySrc,
     bringToFront,
@@ -204,6 +205,7 @@ export default function Canvas2D({
     hasSelection,
     selectedKind,
     selectedText,
+    selectedFontId,
     canUndo,
     counts,
   } = useFabric({
@@ -229,7 +231,7 @@ export default function Canvas2D({
 
   // Tombol panah keyboard menggeser foto terpilih (desktop). Shift = 5
   // langkah. Diabaikan saat mengetik di form, di dalam menu (panah dipakai
-  // untuk pindah fokus), dan di dalam drawer pesanan.
+  // untuk pindah fokus), di daftar font, dan di dalam drawer pesanan.
   useEffect(() => {
     if (!hasSelection) return;
     const ARROWS: Record<string, [number, number]> = {
@@ -244,7 +246,7 @@ export default function Canvas2D({
       const target = event.target as HTMLElement | null;
       if (
         target?.closest(
-          'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]',
+          'input, textarea, select, [contenteditable="true"], [role="menu"], [role="listbox"], [role="dialog"]',
         )
       ) {
         return;
@@ -418,6 +420,8 @@ export default function Canvas2D({
           onChange={updateText}
           onFocus={beginTextEdit}
           onCommit={commitTextEdit}
+          fontId={selectedFontId}
+          onFontChange={(fontId) => void setFont(fontId)}
         />
       )}
 

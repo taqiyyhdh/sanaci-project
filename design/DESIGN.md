@@ -114,11 +114,15 @@ Tambahkan berat Poppins 700 dan Inter 600 di `next/font/google` (sebelumnya hany
 | 3 | Oswald | sans ramping | 400, 700 | ya | tidak |
 | 4 | Bebas Neue | judul kapital | 400 | tidak | tidak |
 | 5 | Playfair Display | serif | 400, 700, 400 italic, 700 italic | ya | ya |
-| 6 | Lobster | dekoratif | 400 | tidak | tidak |
-| 7 | Pacifico | tulisan tangan | 400 | tidak | tidak |
-| 8 | Dancing Script | tulisan tangan | 400, 700 | ya | tidak |
-| 9 | Great Vibes | kaligrafi | 400 | tidak | tidak |
-| 10 | Sacramento | kaligrafi | 400 (file yang sudah ada dipakai ulang) | tidak | tidak |
+| 6 | Fredoka | bulat, ramah | 400-700 (variabel) | ya | tidak |
+| 7 | Lobster | dekoratif | 400 | tidak | tidak |
+| 8 | Pacifico | tulisan tangan | 400 | tidak | tidak |
+| 9 | Caveat | tulisan tangan spidol | 400-700 (variabel) | ya | tidak |
+| 10 | Dancing Script | tulisan tangan | 400, 700 | ya | tidak |
+| 11 | Great Vibes | kaligrafi | 400 | tidak | tidak |
+| 12 | Sacramento | kaligrafi | 400 (file yang sudah ada dipakai ulang) | tidak | tidak |
+
+Fredoka dan Caveat ditambahkan saat Langkah 26 (usulan agen, disetujui pengguna 2026-12-03), jadi 12 font. File nyata (Langkah 26): Montserrat, Oswald, Playfair Display, Fredoka, Caveat, dan Dancing Script dari Google Fonts berupa **font variabel**, jadi satu file per gaya tegak/miring mencakup tebal 400-700 (`Montserrat-Variable.woff2`, `Montserrat-Italic-Variable.woff2`, dst.). Poppins tetap empat file statis. Total 16 file baru + Sacramento (±470 KB, diunduh hanya saat dipakai), lisensi `OFL-{Nama}.txt`. Semua dimuat di `src/constants/canvasFonts.ts` dengan `preload: false` dan `display: "block"`; nama const berawalan `canvas` (`canvasPoppins`, dst.) karena next/font membuat nama keluarga CSS dari nama const, dan nama tanpa awalan bentrok dengan Poppins/Sacramento milik situs.
 
 Saat sebuah font dipakai, kanvas menunggu `document.fonts.load` untuk gaya itu sebelum menggambar ulang, sehingga kanvas, 3D, dan kedua file ekspor tidak memakai font cadangan.
 
@@ -335,7 +339,7 @@ HP 360 px (sejak Langkah 25: dua baris, 6 kolom sama lebar, selebar kartu):
 - **Kartu**: `bg-surface border border-line rounded-xl p-3` (tanpa bayangan, karena tidak melayang), jarak antarbaris 12 px. Judul "Teks" (Inter 600 14 px, `foreground`). Label baris ("Isi teks", "Font", "Warna", "Garis tepi"): Inter 500 13 px `foreground`.
 - **Mengetik langsung di kanvas** (Langkah 25, keputusan pengguna): klik dua kali pada teks (laptop) atau ketuk teks yang sudah terpilih (HP) memunculkan kursor dan keyboard. Selesai dengan Esc atau klik/ketuk di luar teks. Isi kolom panel ikut berubah saat mengetik. Textarea tersembunyi Fabric diberi font 16 px lewat `globals.css` agar iPhone tidak memperbesar halaman.
 - **Isi teks** (Langkah 25, cadangan untuk mengetik di kanvas): `textarea` 2 baris, teks 16 px (mencegah zoom otomatis di iPhone), `rounded-lg border border-line`, fokus `border-primary`, `resize-none`, `maxLength={100}`. Penghitung "{n}/100" (12 px `muted`) rata kanan sejajar label. Setiap ketikan langsung tampil di kanvas dan 3D; undo disimpan sekali saat kolom ditinggalkan (`blur`). Jika ditinggalkan kosong, isi kembali ke sebelumnya.
-- **Font** (Langkah 26): tombol pembuka daftar setinggi 48 px, `rounded-lg border border-line`, nama font aktif dalam font itu sendiri, ikon panah bawah di kanan. Daftar tampil tepat di bawah tombol dalam alur halaman (tidak melayang), `role="listbox"`, 10 baris 44 px, nama tiap font 18 px dalam fontnya, font aktif bertanda centang dan `bg-soft`. Tertutup setelah memilih, lewat Esc, atau klik di luar. Panah atas/bawah memindah pilihan.
+- **Font** (Langkah 26): tombol pembuka daftar setinggi 48 px, `rounded-lg border border-line`, nama font aktif dalam font itu sendiri, ikon panah bawah di kanan. Daftar tampil tepat di bawah tombol dalam alur halaman (tidak melayang), `role="listbox"`, 12 baris 44 px, nama tiap font 18 px dalam fontnya, font aktif bertanda centang dan `bg-soft`. Tertutup setelah memilih, lewat Esc, atau klik di luar. Panah atas/bawah memindah pilihan.
 - **Warna** (Langkah 27): kotak warna bulat 28 px di dalam area sentuh 44 px, urutan sesuai `TEXT_THEME`. Putih diberi tepi 1 px `line-strong` agar terlihat. Warna aktif: `ring-2 ring-primary ring-offset-2`. Tombol terakhir "Warna lain": ikon plus di dalam lingkaran bergaris, membuka `<input type="color">` bawaan browser. Jika warna aktif bukan dari palet, tombol "Warna lain" yang diberi cincin dan isinya berwarna itu. Desktop satu baris (11 x 44 + 10 x 4 px), HP grid 6 kolom.
 - **Gaya** (Langkah 27): satu baris tombol ikon 44 px bergaya toolbar (5.4): Tebal (huruf B), Miring (huruf I miring), lalu jarak 12 px, Rata kiri, Rata tengah, Rata kanan (tiga ikon garis). Tombol aktif bergaya "tombol aktif" 5.4 dengan `aria-pressed`. Keterangan (tooltip) desktop sama seperti toolbar. Tebal/Miring nonaktif (`opacity-50`) untuk font yang tidak punya gaya itu (bagian 2); jika font diganti ke font tanpa gaya itu, gaya tersebut dilepas.
 - **Garis tepi** (Langkah 28): sakelar `role="switch"` di kanan label (44 px area sentuh; nyala `bg-primary`, mati `bg-line-strong`, bulatan putih). Saat menyala, di bawahnya tampil baris warna (sama seperti Warna) dan tiga tombol segmen "Tipis", "Sedang", "Tebal" (44 px, Inter 500 13 px, aktif `bg-soft border-primary text-primary`).
@@ -436,7 +440,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | Komponen | Status | Perubahan |
 | --- | --- | --- |
 | `src/components/editor/TextPanel.tsx` | baru | Panel Teks (bagian 5.8): isi, daftar font, warna, gaya, garis tepi |
-| `src/constants/canvasFonts.ts` | baru | Langkah 26: memuat 10 font kanvas lewat `next/font/local` dan daftar gaya yang tersedia per font (bagian 2) |
+| `src/constants/canvasFonts.ts` | baru | Langkah 26: memuat 12 font kanvas lewat `next/font/local` dan daftar gaya yang tersedia per font (bagian 2) |
 | `src/app/fonts/*.woff2` dan file lisensi OFL | baru | Langkah 26: file font kanvas (Sacramento dipakai ulang) |
 | `src/components/editor/ToolbarIcons.tsx` | ada | Ikon Tambah teks, Tebal, Miring, tiga perataan |
 | `src/components/editor/Canvas2D.tsx` | ada | Tombol Tambah teks, menampilkan `TextPanel`, aturan nonaktif Cermin/Isi/Ganti foto untuk teks |

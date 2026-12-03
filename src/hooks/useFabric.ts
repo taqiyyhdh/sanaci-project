@@ -11,6 +11,11 @@ import {
   type InteractiveFabricObject,
   type TMat2D,
 } from "fabric";
+import {
+  DEFAULT_FONT_ID,
+  findFontIdByFamily,
+  getCanvasFont,
+} from "@/constants/canvasFonts";
 import { CANVAS_THEME, TEXT_THEME } from "@/constants/theme";
 import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 import type { CleanRender } from "@/utils/textureBridge";
@@ -29,18 +34,23 @@ const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
 export const TEXT_MAX_LENGTH = 100; // karakter per teks
 const TEXT_DEFAULT = "Teks Anda"; // teks contoh (PRD bagian 7)
 const TEXT_SIZE_RATIO = 0.15; // ukuran huruf awal = 15% tinggi kanvas
-// Sementara (Langkah 25): Poppins 600 yang sudah dimuat situs lewat
-// next/font. Diganti Poppins lokal di Langkah 26.
-const TEXT_FONT_VARIABLE = "--font-poppins";
-const TEXT_FONT_WEIGHT = 600;
 
-// Nama keluarga font dari variabel CSS next/font (dipasang di <html>),
-// misalnya "'Poppins', 'Poppins Fallback'". Fabric menerima daftar ini apa adanya.
-function readTextFontFamily() {
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue(TEXT_FONT_VARIABLE)
-    .trim();
-  return value || "sans-serif";
+// Tunggu file font untuk gaya teks ini selesai dimuat (Langkah 26).
+// Fabric mengukur lebar huruf saat teks dibuat atau diubah; jika font
+// belum ada, ukurannya memakai font cadangan dan teks tampil salah di
+// kanvas, 3D, dan file ekspor. Gagal memuat tidak menghentikan aksi.
+async function loadFont(text: {
+  fontFamily: string;
+  fontWeight: string | number;
+  fontStyle: string;
+}) {
+  try {
+    await document.fonts.load(
+      `${text.fontStyle} ${text.fontWeight} 100px ${text.fontFamily}`,
+    );
+  } catch {
+    // Teks tetap digambar dengan font yang tersedia
+  }
 }
 
 // Jumlah foto dan teks di kanvas (ringkasan desain di drawer)
@@ -417,6 +427,7 @@ export function useFabric({
 
   const [selectedKind, setSelectedKind] = useState<SelectedKind>(null);
   const [selectedText, setSelectedText] = useState(""); // isi teks terpilih
+  const [selectedFontId, setSelectedFontId] = useState<string | null>(null); // font teks terpilih
   const [canUndo, setCanUndo] = useState(false);
   const [counts, setCounts] = useState<ObjectCounts>({ photos: 0, texts: 0 });
   const hasSelection = selectedKind !== null;
@@ -482,6 +493,9 @@ export function useFabric({
       const active = canvas.getActiveObject();
       setSelectedKind(kindOf(active));
       setSelectedText(active instanceof IText ? active.text : "");
+      setSelectedFontId(
+        active instanceof IText ? (findFontIdByFamily(active.fontFamily) ?? null) : null,
+      );
     };
     canvas.on("selection:created", updateSelection);
     canvas.on("selection:updated", updateSelection);
@@ -701,19 +715,14 @@ export function useFabric({
     const canvas = canvasRef.current;
     if (!canvas) return;
     exitTextEditing();
-    const fontFamily = readTextFontFamily();
-    const fontSize = Math.round(height * TEXT_SIZE_RATIO);
-    try {
-      await document.fonts.load(`${TEXT_FONT_WEIGHT} ${fontSize}px ${fontFamily}`);
-    } catch {
-      // Gagal memuat: teks tetap ditambahkan dengan font yang tersedia
-    }
+    // Font bawaan teks baru: Poppins lokal (DESIGN.md bagian 2)
+    const fontFamily = getCanvasFont(DEFAULT_FONT_ID).family;
+    await loadFont({ fontFamily, fontWeight: "normal", fontStyle: "normal" });
     if (canvasRef.current !== canvas) return; // kanvas sudah dibuang
 
     const text = new IText(TEXT_DEFAULT, {
       fontFamily,
-      fontWeight: TEXT_FONT_WEIGHT,
-      fontSize,
+      fontSize: Math.round(height * TEXT_SIZE_RATIO),
       fill: TEXT_THEME.defaultFill,
       textAlign: "center",
     });
@@ -771,6 +780,31 @@ export function useFabric({
     }
     if (obj.text !== original) saveHistory();
   }, [saveHistory]);
+
+  // Ganti font teks terpilih (Langkah 26). Font dimuat dulu, baru dipasang,
+  // dengan titik tengah tetap. Satu langkah undo; font sama = tanpa efek.
+  const setFont = useCallback(
+    async (fontId: string) => {
+      const canvas = canvasRef.current;
+      const obj = canvas?.getActiveObject();
+      if (!canvas || !(obj instanceof IText)) return;
+      exitTextEditing();
+      const { family } = getCanvasFont(fontId);
+      if (obj.fontFamily === family) return;
+
+      await loadFont({ fontFamily: family, fontWeight: obj.fontWeight, fontStyle: obj.fontStyle });
+      if (canvasRef.current !== canvas || !canvas.getObjects().includes(obj)) return;
+
+      const center = obj.getCenterPoint();
+      obj.set({ fontFamily: family }); // ukuran dihitung ulang oleh Fabric
+      obj.setPositionByOrigin(center, "center", "center");
+      obj.setCoords();
+      canvas.requestRenderAll();
+      if (canvas.getActiveObject() === obj) setSelectedFontId(fontId);
+      saveHistory();
+    },
+    [saveHistory, exitTextEditing],
+  );
 
   const remove = useCallback(() => {
     const canvas = canvasRef.current;
@@ -995,6 +1029,14 @@ export function useFabric({
       await canvas.loadFromJSON(history[history.length - 1], (_, obj) => {
         styleObject(obj as FabricObject);
       });
+      // Font semua teks dipastikan siap sebelum digambar (biasanya sudah
+      // dimuat karena pernah dipakai, jadi tidak terasa)
+      await Promise.all(
+        canvas
+          .getObjects()
+          .filter((obj): obj is IText => obj instanceof IText)
+          .map((text) => loadFont(text)),
+      );
     } finally {
       isRestoringRef.current = false;
     }
@@ -1002,6 +1044,7 @@ export function useFabric({
     canvas.requestRenderAll();
     setSelectedKind(null);
     setSelectedText("");
+    setSelectedFontId(null);
     setCanUndo(history.length > 1);
     setCounts(countObjects(canvas));
   }, [saveHistory, exitTextEditing]);
@@ -1034,6 +1077,7 @@ export function useFabric({
     beginTextEdit,
     commitTextEdit,
     exitTextEditing,
+    setFont,
     remove,
     removeImagesBySrc,
     bringToFront,
@@ -1051,6 +1095,7 @@ export function useFabric({
     hasSelection,
     selectedKind,
     selectedText,
+    selectedFontId,
     canUndo,
     counts,
   };
