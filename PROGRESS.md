@@ -18,11 +18,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-29 | Langkah 25-28 selesai (diuji di URL preview Vercel); Langkah 29 (teks melengkung) dikerjakan sebelum merge (branch `feat/teks`) |
+| Studio bagian 2. Teks dan font | 25-29 | Selesai (branch `feat/teks`, semua langkah diuji di URL preview Vercel; belum di-merge) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna push `feat/teks` dan menguji Langkah 29 (teks melengkung) di URL preview Vercel di laptop dan HP; sesudah itu pengguna merge `feat/teks` ke `main`. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push commit catatan ini lalu merge `feat/teks` ke `main`. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -646,7 +646,7 @@ Catatan:
 - [x] Slider nonaktif dengan keterangan untuk teks lebih dari satu baris; Enter tidak membuat baris baru selama teks melengkung; isi teks melengkung bisa diubah lewat panel
 - [x] Garis tepi, warna, font, Tebal/Miring berlaku pada teks melengkung; tampil di 3D dan kedua file; sambungan tepi tumbler tetap (dicek pengguna)
 - [x] Panel sesuai DESIGN.md 5.8 di 1280 px dan 360 px (dicek pengguna)
-- [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+- [x] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
 
 Keputusan pengguna (2026-12-03): teks melengkung ditambahkan di branch `feat/teks` sebelum merge; kontrol slider; lengkung nonaktif untuk teks beberapa baris (isi tidak digabung diam-diam).
 
@@ -657,7 +657,7 @@ Catatan:
 - Teks melengkung `editable: false` (juga dipasang di `styleObject`, jadi benar setelah undo dan Duplikat): kursor Fabric dihitung untuk teks lurus, jadi isinya diubah lewat kolom panel. Enter di kolom panel diblokir selama melengkung; baris baru dari tempel diganti spasi. Slider nonaktif dengan keterangan untuk teks lebih dari satu baris.
 - `useFabric`: `previewCurve` (slider diseret, tanpa undo) dan `commitCurve` (event `change` asli = slider dilepas atau satu tekan panah; satu langkah undo jika nilai berubah). `TextProps` ditambah `curve` dan `multiline`.
 - `TextPanel`: `CurveRow` (label "Lengkung" + nilai `tabular-nums`, `<input type="range">` -100..100 `accent-primary` setinggi 44 px diapit ikon ∪/∩ `muted`; sesi juga ditutup saat panel hilang).
-- Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; uji geometri busur dengan fungsi path Fabric di Node 18/18 lolos (panjang busur = panjang teks, kiri ke kanan, puncak/dasar benar untuk lengkung 5, 30, 100, -5, -30, -100); di `next start` 3 halaman editor HTTP 200. Pengguna mengecek teks melengkung di `npm run dev` (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel (menunggu push).
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; uji geometri busur dengan fungsi path Fabric di Node 18/18 lolos (panjang busur = panjang teks, kiri ke kanan, puncak/dasar benar untuk lengkung 5, 30, 100, -5, -30, -100); di `next start` 3 halaman editor HTTP 200. Pengguna mengecek teks melengkung di `npm run dev` (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu, lalu push dan menguji di URL preview Vercel di laptop dan HP: aman.
 
 ## Masalah terbuka
 
