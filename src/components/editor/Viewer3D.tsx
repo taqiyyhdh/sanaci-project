@@ -19,7 +19,9 @@ import {
 } from "three";
 import { getThetaStartDeg } from "@/constants/printLayout";
 import type {
+  BambooCap,
   BottleShape,
+  LoopCap,
   MugShape,
   ProductShape,
   TumblerShape,
@@ -97,7 +99,7 @@ function getBottomY(height: number, shape: ProductShape): number {
 // tutup botol
 function getTopY(height: number, shape: ProductShape): number {
   if (shape.kind === "mug") return height / 2 + shape.rimRound;
-  if (shape.kind === "bottle") return getBottleLevels(height, shape).tabTop;
+  if (shape.kind === "bottle") return getBottleLevels(height, shape).top;
   return height / 2 + shape.ringHeight + shape.lidHeight + LID_TOP_OFFSET;
 }
 
@@ -423,34 +425,51 @@ function getBottleLevels(height: number, shape: BottleShape) {
   const bodyTop = printTop + shape.bodyAbove; // awal bahu
   const neckBottom = bodyTop + shape.shoulderHeight;
   const neckTop = neckBottom + shape.neckHeight;
-  const capTop = neckTop + shape.cap.height;
-  return {
-    bottom: bodyBottom - shape.baseRound,
-    bodyBottom,
-    bodyTop,
-    neckBottom,
-    neckTop,
-    capTop,
-    tabTop: capTop + shape.cap.tabHeight,
-  };
+  const { cap } = shape;
+  const common = { bottom: bodyBottom - shape.baseRound, bodyBottom, bodyTop, neckBottom, neckTop };
+  if (cap.style === "loop") {
+    // Tutup ulir hitam langsung di atas leher, lidah di atasnya (Langkah 34)
+    const capTop = neckTop + cap.height;
+    return { ...common, collarTop: neckTop, sealTop: neckTop, capTop, bambooTop: capTop, top: capTop + cap.tabHeight };
+  }
+  // Kerah baja, seal, tutup baja, piringan bambu, lalu pegangan (Langkah 35)
+  const collarTop = neckTop + cap.collarHeight;
+  const sealTop = collarTop + cap.sealHeight;
+  const capTop = sealTop + cap.height;
+  const bambooTop = capTop + cap.bambooHeight;
+  return { ...common, collarTop, sealTop, capTop, bambooTop, top: bambooTop + cap.handle.rise + cap.handle.wire };
 }
 
 // Profil putar badan botol: dasar membulat, badan lurus (area cetak di
-// dalamnya), bahu mengerucut (lengkung sudut `shoulderRound` dari badan,
-// lalu kerucut lurus ke leher; revisi setelah cek pengguna, semula
-// seperempat elips yang tampak seperti kubah), leher tegak, lalu tertutup
-// di atas (tertutup tutup hitam).
+// dalamnya), bahu, leher tegak, lalu tertutup di atas (tertutup tutup).
+// Bahu `cone` (Langkah 34, aluminium): lengkung sudut `shoulderRound` dari
+// badan, lalu kerucut lurus ke leher. Bahu `dome` (Langkah 35, stainless):
+// seperempat elips membulat seperti kubah, tegak di badan, mendatar di leher.
 function createBottleProfile(radius: number, height: number, shape: BottleShape): Vector2[] {
   const level = getBottleLevels(height, shape);
-  const { baseRound, shoulderHeight, shoulderRound, neckRadius } = shape;
+  const { baseRound, shoulderHeight, neckRadius } = shape;
   const { points, add, addArc } = createProfileBuilder();
   add(0, level.bottom); // tengah dasar
   addArc(radius - baseRound, level.bottom + baseRound, baseRound, -Math.PI / 2, 0); // tepi dasar
   add(radius, level.bodyTop); // badan lurus
+
+  if (shape.shoulderStyle === "dome") {
+    for (let i = 1; i <= DOME_STEPS; i++) {
+      const t = (Math.PI / 2) * (i / DOME_STEPS);
+      add(
+        neckRadius + (radius - neckRadius) * Math.cos(t),
+        level.bodyTop + shoulderHeight * Math.sin(t),
+      );
+    }
+    add(neckRadius, level.neckTop); // leher
+    add(0, level.neckTop); // tutup atas (tertutup tutup)
+    return points;
+  }
+
   // Lengkung sudut bahu: busur berpusat di (radius - r, bodyTop), dari arah
   // +x (tegak, menyambung badan) sampai sudut `angle` tempat garis kerucut
   // ke pangkal leher menyinggung busur. Sudut itu dicari dengan bagi dua.
-  const r = shoulderRound;
+  const r = shape.shoulderRound ?? 0;
   const cx = radius - r;
   const cy = level.bodyTop;
   const neckX = neckRadius;
@@ -478,10 +497,64 @@ function createBottleProfile(radius: number, height: number, shape: BottleShape)
   return points;
 }
 
+// --- Tutup bambu (Langkah 35, tumbler stainless) ---
+
+const DOME_STEPS = 16; // titik di sepanjang bahu kubah
+const BAMBOO_EDGE_ROUND = 0.04; // pembulatan tepi atas piringan bambu
+const HANDLE_CORNER_STEPS = 10; // titik per sudut atas pegangan
+const HANDLE_LINE_STEPS = 6; // titik per sisi lurus pegangan
+// Pegangan berporos di tengah tinggi tutup baja; dari poros kawat naik
+// miring keluar sampai lebar penuh pada ketinggian ini (di atas poros)
+const HANDLE_FLARE_RISE = 0.15;
+
+// Profil putar piringan bambu di atas tutup baja: tepi atas membulat
+function createBambooProfile(cap: BambooCap, capTop: number): Vector2[] {
+  const { points, add, addArc } = createProfileBuilder();
+  const top = capTop + cap.bambooHeight;
+  const r = Math.min(BAMBOO_EDGE_ROUND, cap.bambooHeight);
+  add(0, capTop);
+  add(cap.radius, capTop);
+  addArc(cap.radius - r, top - r, r, 0, Math.PI / 2); // tepi atas membulat
+  add(0, top);
+  return points;
+}
+
+// Sumbu kawat pegangan: U terbalik bersudut bulat di bidang depan (z = 0).
+// Dari poros kiri di sisi tutup, naik miring keluar ke lebar penuh, tegak
+// ke sudut atas yang membulat, mendatar, lalu turun simetris ke poros kanan.
+function createBambooHandleCurve(cap: BambooCap, capTop: number, bambooTop: number) {
+  const { width, rise, wire, cornerRadius } = cap.handle;
+  const pivotX = cap.radius + wire; // kawat menempel di sisi tutup baja
+  const pivotY = capTop - cap.height / 2;
+  const sideX = width / 2 - wire; // sumbu sisi tegak
+  const topY = bambooTop + rise; // sumbu bagian atas
+  const flareY = pivotY + HANDLE_FLARE_RISE;
+  const c = Math.min(cornerRadius, sideX, topY - flareY);
+
+  const right: Vector3[] = [];
+  const line = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let i = 1; i <= HANDLE_LINE_STEPS; i++) {
+      const t = i / HANDLE_LINE_STEPS;
+      right.push(new Vector3(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0));
+    }
+  };
+  // Separuh kanan, dari tengah atas ke poros kanan
+  right.push(new Vector3(0, topY, 0));
+  line(0, topY, sideX - c, topY); // mendatar
+  for (let i = 1; i <= HANDLE_CORNER_STEPS; i++) {
+    const a = Math.PI / 2 - (Math.PI / 2) * (i / HANDLE_CORNER_STEPS);
+    right.push(new Vector3(sideX - c + c * Math.cos(a), topY - c + c * Math.sin(a), 0));
+  }
+  line(sideX, topY - c, sideX, flareY); // sisi tegak
+  line(sideX, flareY, pivotX, pivotY); // miring ke poros
+  const left = right.slice(1).reverse().map((p) => new Vector3(-p.x, p.y, 0));
+  return new CatmullRomCurve3([...left, ...right], false, "centripetal");
+}
+
 // Lidah pipih di atas tutup: persegi panjang bersudut bulat dengan lubang
 // besar dan lubang kecil, ditebalkan (ExtrudeGeometry) lalu dipusatkan.
 // Dasar lidah di y = 0 (diletakkan di atas silinder tutup).
-function createCapTabGeometry(cap: BottleShape["cap"]): ExtrudeGeometry {
+function createCapTabGeometry(cap: LoopCap): ExtrudeGeometry {
   const { tabWidth: w, tabHeight: h, tabThickness, holeRadius } = cap;
   const r = w * TAB_CORNER_RATIO;
   const left = -w / 2;
@@ -867,9 +940,24 @@ function TumblerModel({
   );
 }
 
-// Botol aluminium (Langkah 34): badan putih matte dari profil putar, tutup
-// silinder hitam, dan lidah hitam berlubang. Karabiner dan gantungan kunci
-// dihapus atas keputusan pengguna setelah cek pertama.
+// Bahan logam kerah, tutup, dan pegangan stainless (Langkah 35): baja
+// dipoles yang memantulkan panel studio sebagai garis terang tajam.
+// Revisi setelah cek pengguna (kurang mengilap): kekasaran 0,3 → 0,15,
+// logam 0,9 → 1, pantulan baja diperkuat 1,5x. Revisi kedua (pengguna:
+// pantulan tampak hitam): baja yang terlalu seperti cermin memantulkan ruang
+// kosong di luar 3 panel studio, yang hitam. Logam 1 → 0,75 dan kekasaran
+// 0,15 → 0,2, jadi bagian itu ikut memantulkan warna dasar baja (abu perak).
+// Hanya bahan baja; lingkungan scene tidak diubah agar produk lain tetap.
+const STEEL_METALNESS = 0.75;
+const STEEL_ROUGHNESS = 0.2;
+const STEEL_ENV_INTENSITY = 1.5;
+// Poros kecil pegangan di kiri-kanan tutup baja
+const HANDLE_PIVOT = { radius: 0.035, length: 0.05 } as const;
+
+// Botol (Langkah 34-35): badan putih matte dari profil putar, lalu tutup
+// sesuai gaya: `loop` (aluminium: silinder hitam + lidah hitam berlubang;
+// karabiner dihapus atas keputusan pengguna) atau `bamboo` (stainless:
+// kerah baja, seal abu, tutup baja, piringan bambu, pegangan kawat baja).
 function BottleModel({
   radius,
   height,
@@ -879,22 +967,10 @@ function BottleModel({
   height: number;
   shape: BottleShape;
 }) {
-  const { cap } = shape;
   const level = getBottleLevels(height, shape);
   const bodyProfile = useMemo(
     () => createBottleProfile(radius, height, shape),
     [radius, height, shape],
-  );
-  // Lidah dibuat sendiri (ExtrudeGeometry), jadi dibuang sendiri
-  const tabGeometry = useMemo(() => createCapTabGeometry(cap), [cap]);
-  useEffect(() => () => tabGeometry.dispose(), [tabGeometry]);
-
-  const darkMaterial = (
-    <meshStandardMaterial
-      color={SCENE_THEME.cap}
-      roughness={TUMBLER_DARK_ROUGHNESS}
-      envMapIntensity={MATTE_ENV_INTENSITY}
-    />
   );
 
   return (
@@ -907,17 +983,119 @@ function BottleModel({
           envMapIntensity={MATTE_ENV_INTENSITY}
         />
       </mesh>
+      {shape.cap.style === "loop" ? (
+        <LoopCapModel cap={shape.cap} neckTop={level.neckTop} capTop={level.capTop} />
+      ) : (
+        <BambooCapModel
+          cap={shape.cap}
+          neckRadius={shape.neckRadius}
+          level={level}
+        />
+      )}
+    </>
+  );
+}
 
-      {/* Tutup ulir: silinder hitam di atas leher */}
-      <mesh castShadow position={[0, level.neckTop + cap.height / 2, 0]}>
+// Tutup aluminium (Langkah 34): silinder hitam di atas leher dan lidah
+// hitam berlubang menghadap depan (+Z)
+function LoopCapModel({
+  cap,
+  neckTop,
+  capTop,
+}: {
+  cap: LoopCap;
+  neckTop: number;
+  capTop: number;
+}) {
+  // Lidah dibuat sendiri (ExtrudeGeometry), jadi dibuang sendiri
+  const tabGeometry = useMemo(() => createCapTabGeometry(cap), [cap]);
+  useEffect(() => () => tabGeometry.dispose(), [tabGeometry]);
+  const darkMaterial = (
+    <meshStandardMaterial
+      color={SCENE_THEME.cap}
+      roughness={TUMBLER_DARK_ROUGHNESS}
+      envMapIntensity={MATTE_ENV_INTENSITY}
+    />
+  );
+
+  return (
+    <>
+      <mesh castShadow position={[0, neckTop + cap.height / 2, 0]}>
         <cylinderGeometry args={[cap.radius, cap.radius, cap.height, SEGMENTS]} />
         {darkMaterial}
       </mesh>
-
-      {/* Lidah berlubang di atas tutup, menghadap depan (+Z) */}
-      <mesh castShadow geometry={tabGeometry} position={[0, level.capTop, 0]}>
+      <mesh castShadow geometry={tabGeometry} position={[0, capTop, 0]}>
         {darkMaterial}
       </mesh>
+    </>
+  );
+}
+
+// Tutup stainless (Langkah 35), dari bawah ke atas: kerah baja di leher,
+// seal karet abu, tutup baja lebih lebar, piringan bambu bertepi bulat, dan
+// pegangan kawat baja U terbalik berporos di sisi tutup
+function BambooCapModel({
+  cap,
+  neckRadius,
+  level,
+}: {
+  cap: BambooCap;
+  neckRadius: number;
+  level: ReturnType<typeof getBottleLevels>;
+}) {
+  const bambooProfile = useMemo(
+    () => createBambooProfile(cap, level.capTop),
+    [cap, level.capTop],
+  );
+  const handleCurve = useMemo(
+    () => createBambooHandleCurve(cap, level.capTop, level.bambooTop),
+    [cap, level.capTop, level.bambooTop],
+  );
+  const pivotY = level.capTop - cap.height / 2;
+  const pivotX = cap.radius + HANDLE_PIVOT.length / 2;
+  const steelMaterial = (
+    <meshStandardMaterial
+      color={SCENE_THEME.steel}
+      metalness={STEEL_METALNESS}
+      roughness={STEEL_ROUGHNESS}
+      envMapIntensity={STEEL_ENV_INTENSITY}
+    />
+  );
+
+  return (
+    <>
+      {/* Kerah baja di leher */}
+      <mesh castShadow position={[0, level.neckTop + cap.collarHeight / 2, 0]}>
+        <cylinderGeometry args={[neckRadius, neckRadius, cap.collarHeight, SEGMENTS]} />
+        {steelMaterial}
+      </mesh>
+      {/* Seal karet abu */}
+      <mesh castShadow position={[0, level.collarTop + cap.sealHeight / 2, 0]}>
+        <cylinderGeometry args={[cap.sealRadius, cap.sealRadius, cap.sealHeight, SEGMENTS]} />
+        <meshStandardMaterial color={SCENE_THEME.seal} roughness={0.7} envMapIntensity={MATTE_ENV_INTENSITY} />
+      </mesh>
+      {/* Tutup baja */}
+      <mesh castShadow position={[0, level.sealTop + cap.height / 2, 0]}>
+        <cylinderGeometry args={[cap.radius, cap.radius, cap.height, SEGMENTS]} />
+        {steelMaterial}
+      </mesh>
+      {/* Piringan bambu, tepi atas membulat */}
+      <mesh castShadow>
+        <latheGeometry args={[bambooProfile, SEGMENTS]} />
+        <meshStandardMaterial color={SCENE_THEME.bamboo} roughness={0.8} envMapIntensity={MATTE_ENV_INTENSITY} />
+      </mesh>
+      {/* Pegangan kawat baja */}
+      <mesh castShadow>
+        <tubeGeometry args={[handleCurve, 96, cap.handle.wire, 10, false]} />
+        {steelMaterial}
+      </mesh>
+      {/* Poros pegangan di kiri dan kanan tutup (silinder rebah sumbu x) */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} castShadow position={[side * pivotX, pivotY, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[HANDLE_PIVOT.radius, HANDLE_PIVOT.radius, HANDLE_PIVOT.length, 16]} />
+          {steelMaterial}
+        </mesh>
+      ))}
     </>
   );
 }

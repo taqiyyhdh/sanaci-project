@@ -57,6 +57,11 @@ export const SCENE_THEME = {
   lidTop: "#2B2B2B", // lingkaran gelap di atas tutup tumbler
   // Tutup ulir hitam botol aluminium (Langkah 34), plastik sama dengan cincin
   cap: "#1A1A1A",
+  // Tumbler stainless (Langkah 35): kerah, tutup, dan pegangan baja
+  // mengilap; seal karet abu; piringan bambu warna kayu polos
+  steel: "#CDD2D7", // revisi: lebih terang agar lebih perak (semula #B8BEC4)
+  seal: "#8E979C",
+  bamboo: "#D8B98A",
   // Bayangan di bidang (Langkah 22, DESIGN.md bagian 1); kepekatannya
   // diatur lewat opasitas di Viewer3D, bukan lewat warna
   shadow: "#000000",
