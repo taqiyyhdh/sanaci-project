@@ -12,6 +12,16 @@ export const CANVAS_THEME = {
   // Garis bantu tengah saat foto digeser (Langkah 21, DESIGN.md 5.7).
   // Sama dengan token accent-strong; beda dari garis seleksi hijau.
   guide: "#8A6A2F",
+  // Blok teks yang dipilih saat mengetik langsung di kanvas (Langkah 25):
+  // primary transparan. Kursor dan garis tepi mode ketik memakai selection.
+  textSelection: "rgba(44, 100, 67, 0.25)",
+} as const;
+
+// Teks pelanggan di kanvas (Fase Studio bagian 2, DESIGN.md bagian 1).
+// Warna teks ikut dicetak, jadi bebas dari palet situs. Palet lengkap
+// ditambah di Langkah 27.
+export const TEXT_THEME = {
+  defaultFill: "#1A1A1A", // teks baru: Hitam
 } as const;
 
 // Warna scene 3D (Viewer3D)

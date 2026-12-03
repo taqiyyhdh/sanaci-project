@@ -15,6 +15,8 @@ import WhatsAppButton from "@/components/editor/WhatsAppButton";
 import Loader from "@/components/ui/Loader";
 import type { Canvas2DApi } from "@/components/editor/Canvas2D";
 import type { Viewer3DApi } from "@/components/editor/Viewer3D";
+// Hanya tipe (dihapus saat kompilasi), jadi Fabric tidak ikut ke bundle halaman
+import type { ObjectCounts } from "@/hooks/useFabric";
 import { getPositionLabels } from "@/constants/printLayout";
 import type { Product } from "@/constants/products";
 import { createTextureBridge, THROTTLE_MS } from "@/utils/textureBridge";
@@ -44,7 +46,7 @@ const LOADING_TEXT = "Sedang memproses desain Anda...";
 const UPLOAD_FAILED_TEXT =
   "Gagal mengirim desain. Periksa koneksi Anda lalu coba lagi.";
 const EMPTY_CANVAS_ORDER_HINT =
-  "Tambahkan minimal 1 foto ke kanvas untuk memesan.";
+  "Tambahkan minimal 1 foto atau teks ke kanvas untuk memesan.";
 const SHIPPING_NOTE =
   "Belum termasuk ongkos kirim. Admin akan mengonfirmasi harga akhir di WhatsApp.";
 
@@ -66,7 +68,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   );
 
   const [order, setOrder] = useState<OrderValues>(INITIAL_ORDER);
-  const [objectCount, setObjectCount] = useState(0);
+  // Jumlah foto dan teks di kanvas (Langkah 25: teks saja sudah cukup untuk memesan)
+  const [counts, setCounts] = useState<ObjectCounts>({ photos: 0, texts: 0 });
   const [status, setStatus] = useState<SubmitStatus>("idle");
   // URL wa.me terakhir (untuk tombol cadangan "Buka WhatsApp")
   const [waUrl, setWaUrl] = useState<string | null>(null);
@@ -75,8 +78,9 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   // Mode ganti foto (Langkah 20): ketukan thumbnail mengganti foto terpilih
   const [isReplacing, setIsReplacing] = useState(false);
-  // Menu Posisi terbuka: kolom Preview 3D dikunci tingginya (desktop)
-  const [isPositionMenuOpen, setIsPositionMenuOpen] = useState(false);
+  // Menu Posisi atau panel Teks terbuka: kolom Preview 3D dikunci
+  // tingginya (desktop)
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
 
   const handleCanvasReady = useCallback((api: Canvas2DApi) => {
     canvasApiRef.current = api;
@@ -121,7 +125,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
 
   const orderErrors = validateOrder(order);
   const isFormValid = Object.keys(orderErrors).length === 0;
-  const hasDesign = objectCount > 0;
+  const hasDesign = counts.photos + counts.texts > 0;
   const isProcessing = status === "processing";
   const canSubmit = isFormValid && hasDesign && !isProcessing;
 
@@ -203,14 +207,14 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
   return (
     <>
       <EditorLayout
-        lockPreviewHeight={isPositionMenuOpen}
+        lockPreviewHeight={isPanelOpen}
         canvas={
           <Canvas2D
             width={product.canvasWidth}
             height={product.canvasHeight}
             printArcDeg={product.printArcDeg}
             onReady={handleCanvasReady}
-            onObjectCountChange={setObjectCount}
+            onCountsChange={setCounts}
             textureBridge={textureBridge}
             positionLabels={getPositionLabels({
               hasHandle: product.hasHandle,
@@ -218,7 +222,7 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
             })}
             isReplacing={isReplacing}
             onReplaceModeChange={setIsReplacing}
-            onPositionMenuChange={setIsPositionMenuOpen}
+            onPanelOpenChange={setIsPanelOpen}
           />
         }
         viewer={
@@ -310,7 +314,8 @@ export default function EditorWorkspace({ product }: EditorWorkspaceProps) {
         onClose={closeDrawer}
         locked={isProcessing}
         productName={product.name}
-        photoCount={objectCount}
+        photoCount={counts.photos}
+        textCount={counts.texts}
         thumbnailUrl={thumbnailUrl}
         canvasWidth={product.canvasWidth}
         canvasHeight={product.canvasHeight}

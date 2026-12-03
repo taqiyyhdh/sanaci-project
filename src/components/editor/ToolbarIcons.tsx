@@ -53,6 +53,18 @@ export function SendBackIcon() {
   );
 }
 
+// Huruf T dengan tanda plus kecil di kanan bawah (Tambah teks, Langkah 25)
+export function TextAddIcon() {
+  return (
+    <Icon>
+      <path d="M4 5h12" />
+      <path d="M10 5v14" />
+      <path d="M18 14v6" />
+      <path d="M15 17h6" />
+    </Icon>
+  );
+}
+
 // Dua kotak bertumpuk bergaris (salinan)
 export function DuplicateIcon() {
   return (

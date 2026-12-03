@@ -41,3 +41,11 @@ body {
   color: var(--color-foreground);
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Textarea tersembunyi Fabric saat mengetik teks langsung di kanvas
+   (Langkah 25). Fabric memberinya font-size 1px, dan iPhone memperbesar
+   halaman jika kolom yang difokus di bawah 16px. Tetap tak terlihat
+   (opacity 0 dari Fabric). !important mengalahkan gaya inline Fabric. */
+textarea[data-fabric="textarea"] {
+  font-size: 16px !important;
+}

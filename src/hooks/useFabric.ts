@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Canvas,
   FabricImage,
+  IText,
   Point,
   util,
   type FabricObject,
   type InteractiveFabricObject,
   type TMat2D,
 } from "fabric";
-import { CANVAS_THEME } from "@/constants/theme";
+import { CANVAS_THEME, TEXT_THEME } from "@/constants/theme";
 import { exportPrint as exportCanvasPrint } from "@/utils/canvasExport";
 import type { CleanRender } from "@/utils/textureBridge";
 
@@ -23,6 +24,44 @@ const FIT_RATIO = 0.6; // foto baru memenuhi ~60% kanvas
 const THUMBNAIL_WIDTH = 240; // px; 2x lebar tampil 120 px di ringkasan drawer
 const DUPLICATE_OFFSET = 0.03; // salinan digeser 3% lebar kanvas ke kanan-bawah
 const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
+
+// Teks (Langkah 25, PRD Fase Studio bagian 2)
+export const TEXT_MAX_LENGTH = 100; // karakter per teks
+const TEXT_DEFAULT = "Teks Anda"; // teks contoh (PRD bagian 7)
+const TEXT_SIZE_RATIO = 0.15; // ukuran huruf awal = 15% tinggi kanvas
+// Sementara (Langkah 25): Poppins 600 yang sudah dimuat situs lewat
+// next/font. Diganti Poppins lokal di Langkah 26.
+const TEXT_FONT_VARIABLE = "--font-poppins";
+const TEXT_FONT_WEIGHT = 600;
+
+// Nama keluarga font dari variabel CSS next/font (dipasang di <html>),
+// misalnya "'Poppins', 'Poppins Fallback'". Fabric menerima daftar ini apa adanya.
+function readTextFontFamily() {
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(TEXT_FONT_VARIABLE)
+    .trim();
+  return value || "sans-serif";
+}
+
+// Jumlah foto dan teks di kanvas (ringkasan desain di drawer)
+export type ObjectCounts = { photos: number; texts: number };
+
+function countObjects(canvas: Canvas): ObjectCounts {
+  const objects = canvas.getObjects();
+  return {
+    photos: objects.filter((obj) => obj instanceof FabricImage).length,
+    texts: objects.filter((obj) => obj instanceof IText).length,
+  };
+}
+
+// Jenis objek yang sedang terpilih: foto, teks, atau tidak ada
+export type SelectedKind = "image" | "text" | null;
+
+function kindOf(obj: FabricObject | undefined): SelectedKind {
+  if (obj instanceof IText) return "text";
+  if (obj instanceof FabricImage) return "image";
+  return null;
+}
 
 // Garis bantu tengah (Langkah 21, DESIGN.md 5.7). Ukuran dalam px LAYAR.
 const SNAP_DISTANCE = 8; // jarak tempel titik tengah foto ke garis tengah
@@ -210,6 +249,15 @@ function styleObject(obj: FabricObject) {
     lockSkewingY: true,
   });
   obj.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false });
+  // Teks bisa diketik langsung di kanvas (klik dua kali / ketuk teks
+  // terpilih). Warna mode ketik tidak tersimpan di JSON undo.
+  if (obj instanceof IText) {
+    obj.set({
+      cursorColor: CANVAS_THEME.selection,
+      editingBorderColor: CANVAS_THEME.selection,
+      selectionColor: CANVAS_THEME.textSelection,
+    });
+  }
 
   // Tiap objek punya salinan kontrolnya sendiri, jadi aman diubah di sini.
   // Aksi putar (dan snapping) bawaan Fabric tidak diubah.
@@ -361,9 +409,18 @@ export function useFabric({
   // Timer undo geseran yang masih menunggu (lihat nudge)
   const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [hasSelection, setHasSelection] = useState(false);
+  // Sesi mengetik di panel Teks: objek yang diubah dan isi sebelum diubah
+  const textEditRef = useRef<{ obj: IText; original: string } | null>(null);
+
+  // Mode ketik langsung di kanvas: isi dan titik tengah saat mulai mengetik
+  const inlineEditRef = useRef<{ obj: IText; original: string; center: Point } | null>(null);
+
+  const [selectedKind, setSelectedKind] = useState<SelectedKind>(null);
+  const [selectedText, setSelectedText] = useState(""); // isi teks terpilih
   const [canUndo, setCanUndo] = useState(false);
-  const [objectCount, setObjectCount] = useState(0);
+  const [counts, setCounts] = useState<ObjectCounts>({ photos: 0, texts: 0 });
+  const hasSelection = selectedKind !== null;
+  const objectCount = counts.photos + counts.texts;
 
   // Simpan keadaan kanvas setelah setiap perubahan
   const saveHistory = useCallback(() => {
@@ -380,7 +437,7 @@ export function useFabric({
     // keadaan awal + 20 perubahan
     if (history.length > MAX_UNDO + 1) history.shift();
     setCanUndo(history.length > 1);
-    setObjectCount(canvas.getObjects().length);
+    setCounts(countObjects(canvas));
   }, []);
 
   useEffect(() => {
@@ -406,7 +463,7 @@ export function useFabric({
     canvasRef.current = canvas;
     historyRef.current = [JSON.stringify(canvas.toObject())];
     setCanUndo(false);
-    setObjectCount(0);
+    setCounts({ photos: 0, texts: 0 });
 
     // Sesuaikan ukuran tampil dengan lebar wadah
     const resize = () => {
@@ -421,7 +478,11 @@ export function useFabric({
     observer.observe(wrapper);
     resize();
 
-    const updateSelection = () => setHasSelection(!!canvas.getActiveObject());
+    const updateSelection = () => {
+      const active = canvas.getActiveObject();
+      setSelectedKind(kindOf(active));
+      setSelectedText(active instanceof IText ? active.text : "");
+    };
     canvas.on("selection:created", updateSelection);
     canvas.on("selection:updated", updateSelection);
     canvas.on("selection:cleared", updateSelection);
@@ -453,6 +514,43 @@ export function useFabric({
         }, 0);
       },
     });
+    // Mengetik langsung di kanvas (Langkah 25). Fabric memakai textarea
+    // tersembunyi; saat selesai dan isi berubah, Fabric sendiri memanggil
+    // "object:modified", jadi satu sesi mengetik = satu langkah undo.
+    canvas.on("text:editing:entered", ({ target }) => {
+      inlineEditRef.current = {
+        obj: target,
+        original: target.text,
+        center: target.getCenterPoint(),
+      };
+      if (target.hiddenTextarea) target.hiddenTextarea.maxLength = TEXT_MAX_LENGTH;
+    });
+    canvas.on("text:changed", ({ target }) => {
+      const edit = inlineEditRef.current;
+      // Titik tengah tetap: teks tumbuh ke kiri dan kanan (sama seperti panel)
+      if (edit?.obj === target) {
+        target.setPositionByOrigin(edit.center, "center", "center");
+        target.setCoords();
+      }
+      if (canvas.getActiveObject() === target) setSelectedText(target.text);
+    });
+    canvas.on("text:editing:exited", ({ target }) => {
+      const edit = inlineEditRef.current;
+      inlineEditRef.current = null;
+      if (!edit || edit.obj !== target || target.text.trim() !== "") return;
+      // Isi kosong tidak disimpan: kembali ke isi awal, dan
+      // "object:modified" yang menyusul diabaikan agar tidak memakai slot undo
+      target.set({ text: edit.original });
+      target.setPositionByOrigin(edit.center, "center", "center");
+      target.setCoords();
+      canvas.requestRenderAll();
+      if (canvas.getActiveObject() === target) setSelectedText(edit.original);
+      ignoreModified = true;
+      setTimeout(() => {
+        ignoreModified = false;
+      }, 0);
+    });
+
     // Garis bantu tengah (Langkah 21). Saat foto digeser dan titik tengahnya
     // dekat garis tengah area cetak, foto menempel ke garis itu.
     // Gerakan dua jari tidak memicu "object:moving", jadi tidak menempel.
@@ -557,12 +655,20 @@ export function useFabric({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [objectCount]);
 
+  // Akhiri mode ketik di kanvas (jika sedang mengetik) agar ketikan
+  // tersimpan ke undo SEBELUM aksi lain dijalankan.
+  const exitTextEditing = useCallback(() => {
+    const obj = canvasRef.current?.getActiveObject();
+    if (obj instanceof IText && obj.isEditing) obj.exitEditing();
+  }, []);
+
   // cascadeIndex: urutan foto saat beberapa foto diunggah sekaligus.
   // Foto ke-n digeser n x DUPLICATE_OFFSET ke kanan-bawah agar tidak menumpuk.
   const addImage = useCallback(
     async (url: string, cascadeIndex = 0) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
+      exitTextEditing();
       const img = await FabricImage.fromURL(url);
       // Skala seragam agar foto muat di kanvas tanpa melar
       const scale = Math.min(
@@ -585,8 +691,86 @@ export function useFabric({
       canvas.requestRenderAll();
       saveHistory();
     },
-    [width, height, saveHistory],
+    [width, height, saveHistory, exitTextEditing],
   );
+
+  // Tambah teks (Langkah 25): "Teks Anda" di tengah area cetak, langsung
+  // terpilih. Font ditunggu dulu agar ukuran teks diukur dengan font asli,
+  // bukan font cadangan.
+  const addText = useCallback(async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    exitTextEditing();
+    const fontFamily = readTextFontFamily();
+    const fontSize = Math.round(height * TEXT_SIZE_RATIO);
+    try {
+      await document.fonts.load(`${TEXT_FONT_WEIGHT} ${fontSize}px ${fontFamily}`);
+    } catch {
+      // Gagal memuat: teks tetap ditambahkan dengan font yang tersedia
+    }
+    if (canvasRef.current !== canvas) return; // kanvas sudah dibuang
+
+    const text = new IText(TEXT_DEFAULT, {
+      fontFamily,
+      fontWeight: TEXT_FONT_WEIGHT,
+      fontSize,
+      fill: TEXT_THEME.defaultFill,
+      textAlign: "center",
+    });
+    styleObject(text);
+    text.setPositionByOrigin(new Point(width / 2, height / 2), "center", "center");
+    canvas.add(text);
+    text.setCoords();
+    canvas.setActiveObject(text);
+    canvas.requestRenderAll();
+    saveHistory();
+  }, [width, height, saveHistory, exitTextEditing]);
+
+  // Isi teks terpilih diubah dari panel. Langsung digambar (3D ikut
+  // berubah) tetapi BELUM masuk undo; undo disimpan di commitTextEdit.
+  // Titik tengah dipertahankan agar teks tumbuh ke kiri dan kanan.
+  const updateText = useCallback((value: string) => {
+    const canvas = canvasRef.current;
+    const obj = canvas?.getActiveObject();
+    if (!canvas || !(obj instanceof IText)) return;
+    const text = value.slice(0, TEXT_MAX_LENGTH);
+    const center = obj.getCenterPoint();
+    obj.set({ text }); // ukuran dihitung ulang oleh Fabric
+    obj.setPositionByOrigin(center, "center", "center");
+    obj.setCoords();
+    canvas.requestRenderAll();
+    setSelectedText(text);
+  }, []);
+
+  // Kolom isi teks mendapat fokus: akhiri mode ketik di kanvas (jika ada),
+  // lalu catat isi awal
+  const beginTextEdit = useCallback(() => {
+    exitTextEditing();
+    const obj = canvasRef.current?.getActiveObject();
+    textEditRef.current = obj instanceof IText ? { obj, original: obj.text } : null;
+  }, [exitTextEditing]);
+
+  // Kolom isi teks ditinggalkan: satu sesi mengetik = satu langkah undo.
+  // Isi kosong tidak disimpan; teks kembali ke isi awal.
+  const commitTextEdit = useCallback(() => {
+    const canvas = canvasRef.current;
+    const edit = textEditRef.current;
+    textEditRef.current = null;
+    if (!canvas || !edit) return;
+    const { obj, original } = edit;
+    if (!canvas.getObjects().includes(obj)) return; // sudah dihapus
+
+    if (obj.text.trim() === "") {
+      const center = obj.getCenterPoint();
+      obj.set({ text: original });
+      obj.setPositionByOrigin(center, "center", "center");
+      obj.setCoords();
+      canvas.requestRenderAll();
+      if (canvas.getActiveObject() === obj) setSelectedText(original);
+      return;
+    }
+    if (obj.text !== original) saveHistory();
+  }, [saveHistory]);
 
   const remove = useCallback(() => {
     const canvas = canvasRef.current;
@@ -796,6 +980,9 @@ export function useFabric({
   const undo = useCallback(async () => {
     const canvas = canvasRef.current;
     const history = historyRef.current;
+    // Sedang mengetik di kanvas: simpan ketikan dulu, supaya Undo hanya
+    // membatalkan ketikan itu
+    exitTextEditing();
     // Geseran yang belum tersimpan dicatat dulu, supaya Undo tepat setelah
     // menggeser membatalkan geseran itu
     if (nudgeTimerRef.current) saveHistory();
@@ -813,32 +1000,40 @@ export function useFabric({
     }
     canvas.discardActiveObject();
     canvas.requestRenderAll();
-    setHasSelection(false);
+    setSelectedKind(null);
+    setSelectedText("");
     setCanUndo(history.length > 1);
-    setObjectCount(canvas.getObjects().length);
-  }, [saveHistory]);
+    setCounts(countObjects(canvas));
+  }, [saveHistory, exitTextEditing]);
 
   // File cetak resolusi penuh (Langkah 10)
   const exportPrint = useCallback(async () => {
     const canvas = canvasRef.current;
     if (!canvas) throw new Error("Kanvas belum siap.");
+    exitTextEditing();
     return exportCanvasPrint(canvas);
-  }, []);
+  }, [exitTextEditing]);
 
   // Gambar kecil untuk ringkasan desain di drawer (Langkah 17).
   // Garis seleksi tidak ikut (toDataURL melewatinya). Kosong jika kanvas belum siap.
   const exportThumbnail = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas || canvas.getWidth() === 0) return "";
+    exitTextEditing();
     return canvas.toDataURL({
       format: "png",
       multiplier: THUMBNAIL_WIDTH / canvas.getWidth(),
     });
-  }, []);
+  }, [exitTextEditing]);
 
   return {
     wrapperRef,
     addImage,
+    addText,
+    updateText,
+    beginTextEdit,
+    commitTextEdit,
+    exitTextEditing,
     remove,
     removeImagesBySrc,
     bringToFront,
@@ -854,7 +1049,9 @@ export function useFabric({
     exportPrint,
     exportThumbnail,
     hasSelection,
+    selectedKind,
+    selectedText,
     canUndo,
-    objectCount,
+    counts,
   };
 }
