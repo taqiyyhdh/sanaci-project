@@ -19,11 +19,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
 | Studio bagian 2. Teks dan font | 25-30 | Selesai (di-merge ke `main` lewat PR #5 dan #6, `b2a6289`) |
-| Produk asli. Lima produk UMKM | 31-35 | Direncanakan (branch `feat/produk-asli`; PRD sudah ditambah) |
+| Produk asli. Lima produk UMKM | 31-35 | Langkah 31 selesai; Langkah 32-35 berikutnya (branch `feat/produk-asli`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna mengecek draf PRD Fase Produk Asli (harga perkiraan, tinggi cetak mug perkiraan, mug 360 derajat), menyiapkan foto tumbler persegi, lalu Langkah 31 di branch `feat/produk-asli`. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push `feat/produk-asli` (`git push -u origin feat/produk-asli` jika belum), lalu Langkah 32 (mug Impor dan Boger). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -689,16 +689,24 @@ Keputusan pengguna (2026-12-03):
 - deskripsi produk cukup satu baris ringkas di kartu katalog;
 - harga diperkirakan agen: tumbler aluminium Rp40.000, tumbler stainless Rp95.000, mug Jengki Rp30.000, mug Boger Rp35.000, mug Impor Rp38.000. **Perlu dikonfirmasi pemilik usaha sebelum berjualan.**
 
-Perkiraan agen lain: tinggi area cetak mug (Jengki 7 cm, Boger dan Impor 8,5 cm) karena dokumen hanya memuat tinggi gelas; DPI 300 untuk semua produk. Kanvas: tumbler aluminium 2709 x 1299, tumbler stainless 2597 x 2008, mug 2968 x 827 (Jengki) / 1004 (Boger, Impor). Foto tumbler dari pengguna berbentuk potret 1086 x 1448 (3:4), sehingga perlu versi persegi agar tidak terpotong di kartu katalog.
+Perkiraan agen lain: tinggi area cetak mug (Jengki 7 cm, Boger dan Impor 8,5 cm) karena dokumen hanya memuat tinggi gelas; DPI 300 untuk semua produk. Kanvas: tumbler aluminium 2709 x 1299, tumbler stainless 2597 x 2008, mug 2968 x 827 (Jengki) / 1004 (Boger, Impor). Foto tumbler dari pengguna berbentuk potret 1086 x 1448 (3:4); keputusan pengguna (2026-12-03): dipakai apa adanya, ditampilkan utuh di kartu persegi (`object-contain`, latar kartu di kiri-kanan).
 
 ### Langkah 31: Data dan katalog produk asli
-- [ ] Katalog hanya berisi lima produk asli (nama, ringkasan, harga, foto persegi tanpa tutup/gagang terpotong) (dicek pengguna)
-- [ ] Produk demo dan fotonya dihapus; `/editor/tumbler-sakura` menampilkan "Produk tidak ditemukan."
-- [ ] Kanvas kelima produk sesuai tabel PRD bagian 4 (dihitung, bukan ditulis tangan)
-- [ ] `foto-kotak.png` tetap persegi di 3D untuk kelima produk; mug bersambungan di gagang dan label posisi benar (dicek pengguna)
-- [ ] Gelas utuh terlihat di Preview 3D dan keempat sudut `preview-mockup.png` (dicek pengguna)
-- [ ] `cetakan-produksi.png` kanvas penuh di bawah 5 MB; pesan WhatsApp memuat nama dan harga produk asli
-- [ ] `tsc`, lint, build lolos
+- [x] Katalog hanya berisi lima produk asli (nama, ringkasan, harga, foto persegi tanpa tutup/gagang terpotong) (dicek pengguna)
+- [x] Produk demo dan fotonya dihapus; `/editor/tumbler-sakura` menampilkan "Produk tidak ditemukan."
+- [x] Kanvas kelima produk sesuai tabel PRD bagian 4 (dihitung, bukan ditulis tangan)
+- [x] `foto-kotak.png` tetap persegi di 3D untuk kelima produk; mug bersambungan di gagang dan label posisi benar (dicek pengguna)
+- [x] Gelas utuh terlihat di Preview 3D dan keempat sudut `preview-mockup.png` (dicek pengguna)
+- [x] `cetakan-produksi.png` kanvas penuh di bawah 5 MB; pesan WhatsApp memuat nama dan harga produk asli
+- [x] `tsc`, lint, build lolos
+
+Catatan:
+- Foto: lima file dari `bahan-produk/` disalin dan diberi nama `public/images/{id}.jpg` (JPEG); sebelum commit pengguna mengganti `mug-impor.jpg` (1024 x 1024, 456 KB) dan `tumbler-aluminium.jpg` (896 x 1200, 570 KB, tetap potret 3:4) langsung di `public/images/`, tiga lainnya tetap dari `bahan-produk/` (1254 x 1254 dan 1086 x 1448, 83-89 KB). Foto baru sempat tidak tampil di `npm run dev` karena cache optimasi `next/image` (`.next/dev/cache/images`, Next 16 menyimpan 4 jam: `minimumCacheTTL` 14400); cache dihapus agen, lalu pengolah gambar terbukti mengirim foto baru. Di Vercel tidak terjadi karena tiap deploy membuat cache baru; `tumbler-sakura.jpg` dan `mug-keramik.jpg` dihapus (`git rm`). `ProductCard`: `object-contain` (foto potret tumbler utuh, latar `soft` di kiri-kanan) dan keterangan cetak diganti `product.summary` (satu baris, `truncate`, `title` berisi teks lengkap, tetap tersembunyi di HP).
+- `products.ts`: field baru `summary`, `diameterCm`, `printHeightCm`, `dpi`; `defineProduct` menghitung `radius` = diameter/2 x 0,2, `height` = tinggi cetak x 0,2 (`SCENE_UNITS_PER_CM`), `canvasWidth` lewat fungsi baru `calcCanvasWidth` (busur cm / 2,54 x DPI), dan `canvasHeight` tetap lewat `calcCanvasHeight`. Bentuk 3D sementara: mug memakai `MUG_SHAPE_BASE` (nilai demo) dengan gagang lebih kecil (reach 0,6, height 0,95 Jengki / 1,15 Boger dan Impor, tubeRadius 0,09, centerY 0,05); tumbler memakai tutup lurus setinggi bagian atas botol (`lidHeight` 1,8 aluminium, 1,7 stainless).
+- Mug 360 derajat: `printLayout.ts` kini `getThetaStartDeg(hasHandle, printArcDeg)` = 90 + celah/2 untuk mug (135 untuk 270 derajat, 90 untuk 360), tumbler tetap 180; `HANDLE_CENTER_DEG = 90` (gagang 3D memang di +X). Label sisi gagang dilewati karena tepi kanvas sudah berlabel "Gagang". Sambungan tepi otomatis aktif (`wrapX = printArcDeg >= 360`).
+- Kamera: `getCameraFraming` di `Viewer3D` memakai titik tertinggi (`getTopY`: bibir mug / atas tutup tumbler) dan terendah gelas; titik pandang = tengah gelas, jarak = tinggi gelas x 1,7, minimal jarak semula (6), batas zoom ikut diskalakan. Hasil dipakai kamera awal, `OrbitControls` (`target`), dan `capturePreview` (opsi baru `target` di `canvasExport.ts`, satu-satunya perubahan di `src/utils/`; isi dan ukuran gambar tidak berubah).
+- Diuji agen: `tsc`, lint, build lolos; uji Node atas `products.ts` dan `printLayout.ts` asli 17/17 lolos (5 produk tanpa demo; kanvas 2709 x 1299, 2597 x 2008, 2968 x 827, 2968 x 1004, 2968 x 1004; rasio kanvas = rasio fisik; thetaStart mug 360 = 90, mug 270 tetap 135, tumbler 180; label mug 360 "Gagang, Belakang, Seberang gagang, Depan, Gagang", label mug 270 dan tumbler sama seperti sebelumnya). Di `next start`: katalog memuat lima nama, harga, dan ringkasan, tanpa nama demo dan tanpa "Cetak keliling"; lima halaman editor dan fotonya HTTP 200; `/editor/tumbler-sakura` menampilkan "Produk tidak ditemukan."; tidak ada hex di luar `theme.ts`.
+- Pengguna mengecek Langkah 31 di `npm run dev` (2026-12-03), termasuk foto baru setelah cache dihapus: aman; kriteria dicentang berdasarkan konfirmasi itu.
 
 ### Langkah 32: Mug Impor dan Boger
 - [ ] Impor bergagang C, Boger bergagang lengkung meruncing; menempel tanpa celah di sambungan area cetak

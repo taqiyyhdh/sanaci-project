@@ -13,7 +13,7 @@ import {
   Vector3,
   type DirectionalLight,
 } from "three";
-import { MUG_THETA_START_DEG, TUMBLER_THETA_START_DEG } from "@/constants/printLayout";
+import { getThetaStartDeg } from "@/constants/printLayout";
 import type { MugShape, ProductShape, TumblerShape } from "@/constants/products";
 import { SCENE_THEME } from "@/constants/theme";
 import { capturePreview } from "@/utils/canvasExport";
@@ -29,8 +29,9 @@ export type Viewer3DApi = {
 const DEG = Math.PI / 180;
 const SEGMENTS = 64; // kehalusan keliling silinder
 
-// Posisi kamera awal (PRD bagian 14). Jarak dan tingginya juga dipakai
-// untuk keempat sudut gambar preview yang dikirim ke admin.
+// Posisi kamera awal (PRD bagian 14) untuk gelas setinggi gelas demo.
+// Sejak Langkah 31 diskalakan menurut tinggi gelas (getCameraFraming);
+// hasilnya juga dipakai untuk keempat sudut gambar preview ke admin.
 const CAMERA_POSITION = [0, 1, 6] as const;
 
 // Intensitas cahaya. three.js (sejak r155) memakai satuan cahaya fisik:
@@ -47,10 +48,6 @@ const KEY_LIGHT_OFFSET = [-3, 5, 4] as const;
 // Area cetak sedikit lebih besar dari badan agar tidak bertumpuk (PRD bagian 4)
 const PRINT_RADIUS_SCALE = 1.002;
 
-// Awal busur area cetak (penjelasan sudut di src/constants/printLayout.ts,
-// dipakai juga oleh label posisi di bawah kanvas)
-const MUG_THETA_START = MUG_THETA_START_DEG * DEG;
-const TUMBLER_THETA_START = TUMBLER_THETA_START_DEG * DEG;
 
 // Seberapa kuat pantulan panel studio (Environment) pada gelas (bahan
 // matte). Pada 1, panel studio tampak sebagai bercak silau di semua sisi
@@ -79,6 +76,37 @@ const LID_TOP_OFFSET = 0.002;
 // jadi gelas sedikit lebih rendah dari dasar area cetak. Dipakai untuk meja.
 function getBottomY(height: number, shape: ProductShape): number {
   return -height / 2 - shape.baseRound;
+}
+
+// Titik tertinggi gelas: bibir mug atau atas tutup tumbler
+function getTopY(height: number, shape: ProductShape): number {
+  return shape.kind === "mug"
+    ? height / 2 + shape.rimRound
+    : height / 2 + shape.ringHeight + shape.lidHeight + LID_TOP_OFFSET;
+}
+
+// Kamera menyesuaikan tinggi gelas (Langkah 31). CAMERA_POSITION disetel
+// untuk gelas demo (tinggi ±3,6 satuan); gelas yang lebih tinggi (tumbler
+// stainless ±5,2) tidak muat. Jarak = tinggi gelas x FRAME_MARGIN, minimal
+// jarak semula, jadi mug tetap seperti sebelumnya. Kamera memandang tengah
+// gelas, bukan tengah area cetak, agar tutup dan dasar sama-sama terlihat.
+const FRAME_MARGIN = 1.7; // di fov 45, tinggi terlihat ±1,4 x tinggi gelas
+const BASE_MIN_DISTANCE = 4; // batas zoom OrbitControls untuk jarak semula
+const BASE_MAX_DISTANCE = 9;
+
+function getCameraFraming(height: number, shape: ProductShape) {
+  const bottom = getBottomY(height, shape);
+  const top = getTopY(height, shape);
+  const centerY = (top + bottom) / 2;
+  const [, baseY, baseDistance] = CAMERA_POSITION;
+  const scale = Math.max(1, ((top - bottom) * FRAME_MARGIN) / baseDistance);
+  return {
+    target: [0, centerY, 0] as const,
+    // Sudut pandang dari atas tetap sama (tinggi dan jarak diskalakan bersama)
+    position: [0, centerY + baseY * scale, baseDistance * scale] as const,
+    minDistance: BASE_MIN_DISTANCE * scale,
+    maxDistance: BASE_MAX_DISTANCE * scale,
+  };
 }
 
 // Penyusun profil putar (potongan setengah, x = jarak dari sumbu gelas)
@@ -570,9 +598,13 @@ function TumblerModel({
 // fungsi untuk mengambil screenshot 3D (Langkah 10)
 function PreviewCapture({
   productName,
+  cameraPosition,
+  target,
   onReady,
 }: {
   productName: string; // ditulis di strip bawah gambar preview
+  cameraPosition: readonly [number, number, number]; // posisi kamera awal
+  target: readonly [number, number, number]; // titik pandang (tengah gelas)
   onReady: (api: Viewer3DApi) => void;
 }) {
   const gl = useThree((state) => state.gl);
@@ -588,7 +620,8 @@ function PreviewCapture({
             gl,
             scene,
             camera,
-            cameraPosition: CAMERA_POSITION,
+            cameraPosition,
+            target,
             productName,
           });
         } finally {
@@ -596,7 +629,7 @@ function PreviewCapture({
         }
       },
     });
-  }, [onReady, gl, scene, camera, invalidate, productName]);
+  }, [onReady, gl, scene, camera, invalidate, productName, cameraPosition, target]);
 
   return null;
 }
@@ -624,8 +657,11 @@ export default function Viewer3D({
 }: Viewer3DProps) {
   const printRadius = radius * PRINT_RADIUS_SCALE;
   const printArc = printArcDeg * DEG;
-  const thetaStart = hasHandle ? MUG_THETA_START : TUMBLER_THETA_START;
+  // Awal busur area cetak (penjelasan sudut di src/constants/printLayout.ts,
+  // dipakai juga oleh label posisi di bawah kanvas)
+  const thetaStart = getThetaStartDeg(hasHandle, printArcDeg) * DEG;
   const bottomY = getBottomY(height, shape); // meja dan bayangan di sini
+  const framing = useMemo(() => getCameraFraming(height, shape), [height, shape]);
 
   return (
     // Latar wadah = latar gambar preview 4 sudut (line-strong), cukup gelap
@@ -638,7 +674,7 @@ export default function Viewer3D({
         // Lewat style, bukan className: R3F memasang position: relative
         // sebagai inline style pada pembungkusnya, yang mengalahkan kelas CSS
         style={{ position: "absolute", inset: 0 }}
-        camera={{ position: [...CAMERA_POSITION], fov: 45 }} // PRD bagian 14
+        camera={{ position: [...framing.position], fov: 45 }} // PRD bagian 14, disesuaikan tinggi gelas
         dpr={[1, 2]}
         frameloop="demand" // gambar ulang hanya saat ada perubahan (hemat baterai)
         gl={{ preserveDrawingBuffer: true }} // agar screenshot (Langkah 10) tidak hitam
@@ -698,15 +734,21 @@ export default function Viewer3D({
 
         <OrbitControls
           enablePan={false}
-          minDistance={4}
-          maxDistance={9}
+          target={[...framing.target]}
+          minDistance={framing.minDistance}
+          maxDistance={framing.maxDistance}
           minPolarAngle={Math.PI / 6} // tidak terlalu dari atas
           // Paling rendah sejajar tengah gelas, jadi kamera tidak pernah
           // turun ke bawah bidang bayangan (semula Math.PI / 2 + 0.3)
           maxPolarAngle={Math.PI / 2}
         />
 
-        <PreviewCapture productName={productName} onReady={onReady} />
+        <PreviewCapture
+          productName={productName}
+          cameraPosition={framing.position}
+          target={framing.target}
+          onReady={onReady}
+        />
       </Canvas>
     </div>
   );

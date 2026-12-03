@@ -35,17 +35,30 @@ export type Product = {
   readonly id: string;
   readonly name: string;
   readonly price: number; // rupiah
-  readonly radius: number; // satuan scene 3D
+  // Ringkasan satu baris di kartu katalog, misalnya "500 ml · Aluminium"
+  // (Langkah 31, PRD bagian 4 dan 7)
+  readonly summary: string;
+  // Ukuran fisik dari keterangan produk (Langkah 31). Sumber semua ukuran
+  // di bawahnya: radius, height, dan canvasWidth dihitung dari sini.
+  readonly diameterCm: number; // diameter badan di area cetak
+  readonly printHeightCm: number; // tinggi area cetak
+  readonly dpi: number; // resolusi file cetak
+  readonly radius: number; // satuan scene 3D (= diameterCm / 2 x SCENE_UNITS_PER_CM)
   // Tinggi AREA CETAK (dinding lurus). Bibir, pembulatan bawah, dan tutup
   // ada di luar area cetak dan tidak ikut rumus kanvas (lihat `shape`).
-  readonly height: number; // satuan scene 3D
+  readonly height: number; // satuan scene 3D (= printHeightCm x SCENE_UNITS_PER_CM)
   readonly hasHandle: boolean;
   readonly printArcDeg: number; // sudut area cetak, derajat
-  readonly canvasWidth: number; // px
+  readonly canvasWidth: number; // px = panjang busur cetak x DPI
   readonly canvasHeight: number; // px, dihitung dengan calcCanvasHeight
-  // Bentuk di luar area cetak (wajib sejak Langkah 24)
+  // Bentuk di luar area cetak (wajib sejak Langkah 24), dalam satuan scene
   readonly shape: ProductShape;
 };
+
+// Skala 3D: 1 cm = 0,2 satuan scene (mug Ø8 cm = radius 0,8, sama dengan
+// skala mug demo yang kamera dan cahayanya sudah disetel)
+export const SCENE_UNITS_PER_CM = 0.2;
+const CM_PER_INCH = 2.54;
 
 /**
  * Tinggi kanvas 2D agar rasionya sama dengan area cetak di permukaan gelas:
@@ -64,71 +77,139 @@ export function calcCanvasHeight(
 }
 
 /**
- * Melengkapi data produk dengan canvasHeight yang dihitung dari ukurannya
- * sendiri. Jadi cukup ganti radius/height/printArcDeg, tinggi kanvas ikut.
- * `const T` menjaga nilai literal (misalnya id 'tumbler-sakura').
+ * Lebar kanvas = panjang busur area cetak (π x diameter x sudut / 360)
+ * dalam inci x DPI, dibulatkan (PRD bagian 4).
  */
-function defineProduct<const T extends Omit<Product, 'canvasHeight'>>(
-  product: T,
-): T & { readonly canvasHeight: number } {
+export function calcCanvasWidth(diameterCm: number, printArcDeg: number, dpi: number): number {
+  const arcCm = (Math.PI * diameterCm * printArcDeg) / 360;
+  return Math.round((arcCm / CM_PER_INCH) * dpi);
+}
+
+type ProductInput = Omit<Product, 'radius' | 'height' | 'canvasWidth' | 'canvasHeight'>;
+
+/**
+ * Melengkapi data produk dari ukuran cm-nya sendiri: radius dan height
+ * scene 3D, canvasWidth, lalu canvasHeight lewat rumus kanvas. Jadi cukup
+ * ganti ukuran cm atau DPI, kanvas dan 3D ikut.
+ * `const T` menjaga nilai literal (misalnya id 'mug-jengki').
+ */
+function defineProduct<const T extends ProductInput>(product: T) {
+  const radius = (product.diameterCm / 2) * SCENE_UNITS_PER_CM;
+  const height = product.printHeightCm * SCENE_UNITS_PER_CM;
+  const canvasWidth = calcCanvasWidth(product.diameterCm, product.printArcDeg, product.dpi);
   return {
     ...product,
-    canvasHeight: calcCanvasHeight(
-      product.canvasWidth,
-      product.height,
-      product.radius,
-      product.printArcDeg,
-    ),
+    radius,
+    height,
+    canvasWidth,
+    canvasHeight: calcCanvasHeight(canvasWidth, height, radius, product.printArcDeg),
   };
 }
 
+// Bentuk 3D sementara (Langkah 31): mug gagang D dan tumbler badan lurus +
+// tutup dari Fase 3D bagian 1, dengan ukuran asli. Bentuk mirip foto
+// katalog menyusul di Langkah 32-35. Nilai dalam satuan scene.
+const MUG_SHAPE_BASE = {
+  kind: 'mug',
+  wallThickness: 0.06,
+  baseThickness: 0.12,
+  rimRound: 0.03,
+  baseRound: 0.05,
+  roughness: 0.85,
+} as const;
+
+// Lima produk asli UMKM (PRD bagian 4, Fase Produk Asli). Sumber data:
+// bahan-produk/keterangan-produk.md dari pengguna (tidak di-commit).
+// HARGA = perkiraan agen atas permintaan pengguna; konfirmasi pemilik usaha
+// sebelum berjualan. Tinggi area cetak mug = perkiraan agen (dokumen hanya
+// memuat tinggi gelas); konfirmasi ke percetakan.
 export const PRODUCT_LIST = {
-  'tumbler-sakura': defineProduct({
-    id: 'tumbler-sakura',
-    name: 'Tumbler Sakura 500ml',
-    price: 85000, // contoh; isi harga asli UMKM
-    // Produk demo: proporsi dari foto katalog tumbler-sakura.jpg (badan
-    // tinggi : diameter ≈ 2,8 : 1, tutup ±1/6 tinggi badan). Semula radius 1
-    // (kanvas 2200 x 1050).
-    radius: 0.55,
-    height: 3, // tinggi area cetak = badan di bawah cincin
+  'tumbler-aluminium': defineProduct({
+    id: 'tumbler-aluminium',
+    name: 'Tumbler Aluminium Sublimasi',
+    price: 40000, // perkiraan
+    summary: '500 ml · Aluminium',
+    diameterCm: 7.3,
+    printHeightCm: 11, // tinggi gelas 20,5 cm dengan tutup
+    dpi: 300,
     hasHandle: false,
-    printArcDeg: 360, // dicetak keliling penuh
-    canvasWidth: 2200, // canvasHeight hasil hitung = 1910
-    // Nilai awal dari foto; setel di sini sampai mirip (Langkah 24)
+    printArcDeg: 360, // keliling penuh, sambungan di belakang
     shape: {
       kind: 'tumbler',
-      lidHeight: 0.5,
+      // Bagian di atas area cetak (bahu, leher, tutup) sementara berupa
+      // tutup lurus: (20,5 - 11 - ±0,5 dasar) cm x 0,2 ≈ 1,8
+      lidHeight: 1.8,
       lidRound: 0.04,
       lidTopRatio: 0.85,
       ringHeight: 0.05,
       baseRound: 0.04,
-      roughness: 0.85, // matte, sama dengan mug
+      roughness: 0.85,
     },
   }),
-  'mug-keramik': defineProduct({
-    id: 'mug-keramik',
-    name: 'Mug Keramik Standar',
-    price: 45000, // contoh; isi harga asli UMKM
-    // Produk demo: proporsi dari foto katalog mug-keramik.jpg
-    // (tinggi total : diameter ≈ 1,3 : 1, termasuk bibir dan pembulatan
-    // bawah: 2,08 / 1,6). Semula radius 1.2 (2000 x 707), lalu 0.75 (1132).
-    radius: 0.8,
-    height: 2,
-    hasHandle: true, // gagang huruf C (shape.handle)
-    printArcDeg: 270, // celah 90 derajat untuk gagang
-    canvasWidth: 2000, // canvasHeight hasil hitung = 1061
-    // Nilai awal dari foto; setel di sini sampai mirip (Langkah 23)
+  'tumbler-stainless': defineProduct({
+    id: 'tumbler-stainless',
+    name: 'Tumbler Stainless Steel Premium',
+    price: 95000, // perkiraan
+    summary: '500 ml · Stainless, tahan suhu ±12 jam',
+    diameterCm: 7,
+    printHeightCm: 17, // tinggi gelas 26 cm dengan tutup, tanpa pegangan
+    dpi: 300,
+    hasHandle: false,
+    printArcDeg: 360,
     shape: {
-      kind: 'mug',
-      wallThickness: 0.06,
-      baseThickness: 0.12,
-      rimRound: 0.03,
-      baseRound: 0.05,
-      roughness: 0.85, // benar-benar matte; 0.6 masih tampak silau
-      // Gagang huruf D; diperbesar setelah cek pengguna (semula reach 0.68,
-      // height 1.1, tubeRadius 0.08: tampak terlalu kecil dan tidak seimbang)
-      handle: { reach: 0.75, height: 1.25, tubeRadius: 0.1, centerY: 0.15 },
+      kind: 'tumbler',
+      // (26 - 17 - ±0,5 dasar) cm x 0,2 ≈ 1,7
+      lidHeight: 1.7,
+      lidRound: 0.04,
+      lidTopRatio: 0.85,
+      ringHeight: 0.05,
+      baseRound: 0.04,
+      roughness: 0.85,
+    },
+  }),
+  'mug-jengki': defineProduct({
+    id: 'mug-jengki',
+    name: 'Mug Keramik Jengki',
+    price: 30000, // perkiraan
+    summary: '±325 ml · Keramik',
+    diameterCm: 8,
+    printHeightCm: 7, // perkiraan: tinggi gelas 8,5 cm dikurangi kaki dan bibir
+    dpi: 300,
+    hasHandle: true,
+    printArcDeg: 360, // full wrap, sambungan di gagang (keputusan pengguna)
+    shape: {
+      ...MUG_SHAPE_BASE,
+      handle: { reach: 0.6, height: 0.95, tubeRadius: 0.09, centerY: 0.05 },
+    },
+  }),
+  'mug-boger': defineProduct({
+    id: 'mug-boger',
+    name: 'Mug Keramik Boger',
+    price: 35000, // perkiraan
+    summary: '±350 ml · Keramik',
+    diameterCm: 8,
+    printHeightCm: 8.5, // perkiraan: tinggi gelas 9,5 cm dikurangi bibir dan dasar
+    dpi: 300,
+    hasHandle: true,
+    printArcDeg: 360,
+    shape: {
+      ...MUG_SHAPE_BASE,
+      handle: { reach: 0.6, height: 1.15, tubeRadius: 0.09, centerY: 0.05 },
+    },
+  }),
+  'mug-impor': defineProduct({
+    id: 'mug-impor',
+    name: 'Mug Sublimasi Impor',
+    price: 38000, // perkiraan
+    summary: '11 oz · Keramik impor',
+    diameterCm: 8,
+    printHeightCm: 8.5, // perkiraan: templat mug 11 oz umum 20 x 8,5 cm
+    dpi: 300,
+    hasHandle: true,
+    printArcDeg: 360,
+    shape: {
+      ...MUG_SHAPE_BASE,
+      handle: { reach: 0.6, height: 1.15, tubeRadius: 0.09, centerY: 0.05 },
     },
   }),
 } satisfies Record<string, Product>;

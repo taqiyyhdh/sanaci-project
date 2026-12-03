@@ -70,6 +70,8 @@ type CaptureOptions = {
   camera: Camera;
   // Posisi kamera awal [x, y, z]; jarak dan tingginya dipakai untuk keempat sudut
   cameraPosition: readonly [number, number, number];
+  // Titik pandang kamera = tengah gelas (Langkah 31: gelas setinggi apa pun utuh)
+  target: readonly [number, number, number];
   productName: string; // ditulis di strip bawah
 };
 
@@ -138,7 +140,7 @@ function drawFooter(
 
 // Render keempat sudut lalu susun di satu kanvas 2D, ditambah strip bawah
 function renderGrid(
-  { gl, scene, camera, cameraPosition, productName }: CaptureOptions,
+  { gl, scene, camera, cameraPosition, target, productName }: CaptureOptions,
   cellSize: number,
 ): HTMLCanvasElement {
   const rows = Math.ceil(PREVIEW_VIEWS.length / GRID_COLUMNS);
@@ -163,7 +165,7 @@ function renderGrid(
   PREVIEW_VIEWS.forEach((view, index) => {
     const angle = (view.angleDeg * Math.PI) / 180;
     camera.position.set(distance * Math.sin(angle), y, distance * Math.cos(angle));
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(target[0], target[1], target[2]);
     camera.updateMatrixWorld();
     gl.render(scene, camera);
 
