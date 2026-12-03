@@ -8,12 +8,17 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from "react";
 import type { PositionLabel } from "@/constants/printLayout";
-import { NUDGE_SHIFT_MULTIPLIER, useFabric } from "@/hooks/useFabric";
+import {
+  NUDGE_SHIFT_MULTIPLIER,
+  useFabric,
+  type ObjectCounts,
+} from "@/hooks/useFabric";
 import type { TextureBridge } from "@/utils/textureBridge";
 import PositionMenu from "./PositionMenu";
+import ToolButton from "./ToolButton";
+import TextPanel from "./TextPanel";
 import {
   BringFrontIcon,
   DeleteIcon,
@@ -24,6 +29,8 @@ import {
   PositionIcon,
   ReplaceIcon,
   SendBackIcon,
+  ImageAddIcon,
+  TextAddIcon,
   UndoIcon,
 } from "./ToolbarIcons";
 
@@ -44,8 +51,8 @@ type Canvas2DProps = {
   height: number; // canvasHeight produk
   printArcDeg: number; // sudut area cetak, untuk keterangan di bawah kanvas
   onReady: (api: Canvas2DApi) => void;
-  // Jumlah foto di kanvas berubah (untuk mengaktifkan tombol kirim)
-  onObjectCountChange: (count: number) => void;
+  // Jumlah foto dan teks di kanvas berubah (tombol pesan dan ringkasan drawer)
+  onCountsChange: (counts: ObjectCounts) => void;
   textureBridge: TextureBridge; // penyalur gambar kanvas ke 3D
   // Label posisi di bawah kanvas, dihitung di EditorWorkspace dengan
   // getPositionLabels (printLayout.ts dimuat di bundle halaman, bukan
@@ -55,66 +62,36 @@ type Canvas2DProps = {
   // galeri juga memakainya.
   isReplacing: boolean;
   onReplaceModeChange: (active: boolean) => void;
-  // Menu Posisi terbuka/tertutup: induk mengunci tinggi kolom Preview 3D
-  // di desktop selama menu terbuka (EditorLayout)
-  onPositionMenuChange: (open: boolean) => void;
+  // Menu Posisi atau panel Teks terbuka/tertutup: induk mengunci tinggi
+  // kolom Preview 3D di desktop selama salah satunya terbuka (EditorLayout)
+  onPanelOpenChange: (open: boolean) => void;
+  // Tombol "Tambah foto" di kanvas kosong: buka pemilih file galeri (Langkah 30)
+  onRequestUpload: () => void;
 };
 
-// Tombol ikon toolbar (DESIGN.md bagian 5.4). Nama tombol ada di aria-label
-// (dibacakan pembaca layar) dan tampil sebagai keterangan saat hover atau
-// fokus keyboard, hanya di layar >= 1024 px. "Hapus" bergaya galat.
-type ToolButtonProps = {
-  label: string; // teks PRD bagian 7
-  onClick: () => void;
-  disabled: boolean;
-  danger?: boolean;
-  // Tombol pembuka menu (Posisi): aria-expanded + gaya aktif saat terbuka
-  expanded?: boolean;
-  controls?: string; // id menu yang dibuka
-  // Tombol mode (Ganti foto): aria-pressed + gaya aktif saat mode menyala
-  pressed?: boolean;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
-  children: ReactNode; // ikon
-};
-
-function ToolButton({
+// Tombol pintas di kanvas kosong (Langkah 30, DESIGN.md 5.2). Latar hijau
+// muda polos tanpa garis tepi (keputusan pengguna: garis putus-putus terlihat
+// ramai di atas bingkai kanvas). HP: ikon dan label sebaris setinggi 44 px
+// (kanvas mug di 360 px hanya ±115 px tinggi), teks 13 px dan label tidak
+// boleh patah baris agar dua tombol muat di lebar ±296 px; desktop: ikon di
+// atas label.
+function EmptyCanvasButton({
   label,
   onClick,
-  disabled,
-  danger,
-  expanded,
-  controls,
-  pressed,
-  buttonRef,
   children,
-}: ToolButtonProps) {
-  const isActive = expanded === true || pressed === true;
-  const color = danger
-    ? "border-error-soft bg-surface text-error enabled:hover:border-error"
-    : isActive
-      ? "border-primary bg-soft text-primary" // aktif (DESIGN.md 5.4)
-      : "border-line bg-surface text-foreground enabled:hover:border-primary";
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode; // ikon
+}) {
   return (
     <button
-      ref={buttonRef}
       type="button"
-      aria-label={label}
-      aria-expanded={expanded}
-      aria-controls={expanded ? controls : undefined}
-      aria-haspopup={expanded === undefined ? undefined : "menu"}
-      aria-pressed={pressed}
       onClick={onClick}
-      disabled={disabled}
-      className={`group relative flex h-11 items-center justify-center rounded-lg border disabled:cursor-not-allowed lg:w-11 ${color}`}
+      className="pointer-events-auto flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-soft px-2.5 text-[13px] font-semibold whitespace-nowrap text-primary hover:bg-soft-strong lg:h-[72px] lg:w-32 lg:flex-col lg:gap-1 lg:px-3 lg:text-sm"
     >
-      {/* opacity hanya pada ikon, supaya keterangan tetap jelas saat tombol nonaktif */}
-      <span className="group-disabled:opacity-50">{children}</span>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-full left-1/2 z-10 mt-1.5 hidden -translate-x-1/2 rounded-md bg-brand px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:block"
-      >
-        {label}
-      </span>
+      {children}
+      {label}
     </button>
   );
 }
@@ -166,16 +143,33 @@ export default function Canvas2D({
   height,
   printArcDeg,
   onReady,
-  onObjectCountChange,
+  onCountsChange,
   textureBridge,
   positionLabels,
   isReplacing,
   onReplaceModeChange,
-  onPositionMenuChange,
+  onPanelOpenChange,
+  onRequestUpload,
 }: Canvas2DProps) {
   const {
     wrapperRef,
     addImage,
+    addText,
+    updateText,
+    beginTextEdit,
+    commitTextEdit,
+    exitTextEditing,
+    setFont,
+    setTextColor,
+    previewTextColor,
+    commitTextColor,
+    toggleOutline,
+    setOutlineWidth,
+    toggleBold,
+    toggleItalic,
+    setTextAlign,
+    previewCurve,
+    commitCurve,
     remove,
     removeImagesBySrc,
     bringToFront,
@@ -191,8 +185,10 @@ export default function Canvas2D({
     exportPrint,
     exportThumbnail,
     hasSelection,
+    selectedKind,
+    textProps,
     canUndo,
-    objectCount,
+    counts,
   } = useFabric({
     width,
     height,
@@ -216,7 +212,7 @@ export default function Canvas2D({
 
   // Tombol panah keyboard menggeser foto terpilih (desktop). Shift = 5
   // langkah. Diabaikan saat mengetik di form, di dalam menu (panah dipakai
-  // untuk pindah fokus), dan di dalam drawer pesanan.
+  // untuk pindah fokus), di daftar font, dan di dalam drawer pesanan.
   useEffect(() => {
     if (!hasSelection) return;
     const ARROWS: Record<string, [number, number]> = {
@@ -231,7 +227,7 @@ export default function Canvas2D({
       const target = event.target as HTMLElement | null;
       if (
         target?.closest(
-          'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]',
+          'input, textarea, select, [contenteditable="true"], [role="menu"], [role="listbox"], [role="dialog"]',
         )
       ) {
         return;
@@ -244,11 +240,16 @@ export default function Canvas2D({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [hasSelection, nudge]);
 
+  // Cermin, Isi area cetak, dan Ganti foto hanya untuk foto (Langkah 25)
+  const isImageSelected = selectedKind === "image";
+  const isTextSelected = selectedKind === "text";
+
   // Mode ganti foto berakhir saat foto tidak lagi terpilih (klik area
-  // kosong, hapus, undo) dan saat Esc ditekan (DESIGN.md 5.6).
+  // kosong, hapus, undo, atau teks yang dipilih) dan saat Esc ditekan
+  // (DESIGN.md 5.6).
   useEffect(() => {
-    if (isReplacing && !hasSelection) onReplaceModeChange(false);
-  }, [isReplacing, hasSelection, onReplaceModeChange]);
+    if (isReplacing && !isImageSelected) onReplaceModeChange(false);
+  }, [isReplacing, isImageSelected, onReplaceModeChange]);
 
   useEffect(() => {
     if (!isReplacing) return;
@@ -272,18 +273,19 @@ export default function Canvas2D({
   }, [onReady, addImage, removeImagesBySrc, exportPrint, exportThumbnail, replaceSelected]);
 
   useEffect(() => {
-    onObjectCountChange(objectCount);
-  }, [onObjectCountChange, objectCount]);
+    onCountsChange(counts);
+  }, [onCountsChange, counts]);
 
-  // Termasuk saat menu tertutup sendiri karena seleksi hilang.
+  // Termasuk saat menu/panel tertutup sendiri karena seleksi hilang.
   // useLayoutEffect (bukan useEffect): induk harus mengunci tinggi kolom
   // Preview 3D SEBELUM browser menghitung tata letak dengan menu terbuka,
   // supaya tinggi yang dikunci adalah tinggi sebelum menu muncul.
+  const isPanelOpen = isPositionMenuOpen || isTextSelected;
   useLayoutEffect(() => {
-    onPositionMenuChange(isPositionMenuOpen);
-  }, [onPositionMenuChange, isPositionMenuOpen]);
+    onPanelOpenChange(isPanelOpen);
+  }, [onPanelOpenChange, isPanelOpen]);
 
-  const isEmpty = objectCount === 0;
+  const isEmpty = counts.photos + counts.texts === 0;
 
   return (
     // Kartu "Desain" (DESIGN.md bagian 5.2 dan 5.3)
@@ -294,11 +296,16 @@ export default function Canvas2D({
           Desain
         </h2>
 
-        {/* Toolbar ikon: HP grid 5 kolom (dua baris), desktop satu baris */}
+        {/* Toolbar ikon (11 tombol): HP grid 6 kolom (dua baris), desktop
+            satu baris dengan jarak 6 px agar muat di kanan judul (DESIGN.md 5.4) */}
         <div
           role="toolbar"
           aria-label="Alat kanvas"
-          className="grid w-full grid-cols-5 gap-2 lg:flex lg:w-auto"
+          className="grid w-full grid-cols-6 gap-1 lg:flex lg:w-auto lg:gap-1.5"
+          // Menekan tombol saat sedang mengetik di kanvas: ketikan disimpan
+          // ke undo dulu, baru aksi tombol berjalan
+          onPointerDownCapture={exitTextEditing}
+          onFocusCapture={exitTextEditing}
         >
           <ToolButton label="Undo" onClick={() => void undo()} disabled={!canUndo}>
             <UndoIcon />
@@ -309,13 +316,17 @@ export default function Canvas2D({
           <ToolButton label="Kirim ke belakang" onClick={sendToBack} disabled={!hasSelection}>
             <SendBackIcon />
           </ToolButton>
+          {/* Tambah teks: selalu aktif, tidak butuh seleksi (Langkah 25) */}
+          <ToolButton label="Tambah teks" onClick={() => void addText()} disabled={false}>
+            <TextAddIcon />
+          </ToolButton>
           <ToolButton label="Duplikat" onClick={() => void duplicate()} disabled={!hasSelection}>
             <DuplicateIcon />
           </ToolButton>
-          <ToolButton label="Cermin" onClick={flipHorizontal} disabled={!hasSelection}>
+          <ToolButton label="Cermin" onClick={flipHorizontal} disabled={!isImageSelected}>
             <FlipIcon />
           </ToolButton>
-          <ToolButton label="Isi area cetak" onClick={fillPrintArea} disabled={!hasSelection}>
+          <ToolButton label="Isi area cetak" onClick={fillPrintArea} disabled={!isImageSelected}>
             <FillIcon />
           </ToolButton>
           <ToolButton label="Pas di area cetak" onClick={fitPrintArea} disabled={!hasSelection}>
@@ -336,7 +347,7 @@ export default function Canvas2D({
           <ToolButton
             label="Ganti foto"
             onClick={() => onReplaceModeChange(!isReplacing)}
-            disabled={!hasSelection}
+            disabled={!isImageSelected}
             pressed={isReplacing}
           >
             <ReplaceIcon />
@@ -357,13 +368,20 @@ export default function Canvas2D({
         />
 
         {/* Petunjuk kanvas kosong; pointer-events-none agar tidak menghalangi kanvas */}
+        {/* Kanvas kosong (DESIGN.md 5.2, Langkah 30): judul dan dua tombol
+            pintas. Pembungkus pointer-events-none agar area lain tembus ke
+            kanvas; hanya tombol yang bisa diklik. */}
         {isEmpty && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-2 text-center lg:gap-3 lg:px-4">
             <p className="font-semibold text-primary">Kanvas masih kosong</p>
-            {/* Foto yang diunggah langsung masuk kanvas, jadi cukup satu langkah */}
-            <p className="text-sm text-muted">
-              Unggah foto di bawah untuk mulai mendesain.
-            </p>
+            <div className="flex gap-2 lg:gap-3">
+              <EmptyCanvasButton label="Tambah foto" onClick={onRequestUpload}>
+                <ImageAddIcon />
+              </EmptyCanvasButton>
+              <EmptyCanvasButton label="Tambah teks" onClick={() => void addText()}>
+                <TextAddIcon />
+              </EmptyCanvasButton>
+            </div>
           </div>
         )}
       </div>
@@ -380,6 +398,27 @@ export default function Canvas2D({
           onNudge={nudge}
           onClose={closePositionMenu}
           buttonRef={positionButtonRef}
+        />
+      )}
+
+      {/* Panel Teks: hanya saat teks terpilih, dalam alur halaman (DESIGN.md 5.8) */}
+      {isTextSelected && textProps && (
+        <TextPanel
+          textProps={textProps}
+          onChange={updateText}
+          onFocus={beginTextEdit}
+          onCommit={commitTextEdit}
+          onFontChange={(fontId) => void setFont(fontId)}
+          onColorChange={setTextColor}
+          onColorPreview={previewTextColor}
+          onColorCommit={commitTextColor}
+          onToggleOutline={toggleOutline}
+          onOutlineWidthChange={setOutlineWidth}
+          onToggleBold={() => void toggleBold()}
+          onToggleItalic={() => void toggleItalic()}
+          onAlignChange={setTextAlign}
+          onCurvePreview={previewCurve}
+          onCurveCommit={commitCurve}
         />
       )}
 

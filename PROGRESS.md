@@ -17,11 +17,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | 3. Awan dan WhatsApp | 9-12 | Selesai |
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
-| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (branch `feat/model-3d`, belum di-merge) |
+| 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
+| Studio bagian 2. Teks dan font | 25-30 | Langkah 25-29 selesai (diuji di URL preview Vercel); Langkah 30 (tombol pintas di kanvas kosong) dikerjakan sebelum merge (branch `feat/teks`) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: push lalu merge `feat/model-3d` ke `main` oleh pengguna. Sesudah merge: teks + font (Fase Studio bagian 2, perlu ditambahkan ke PRD dulu), lalu produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push `feat/teks` dan menguji Langkah 30 (tombol pintas di kanvas kosong) di URL preview Vercel di laptop dan HP; sesudah itu pengguna merge `feat/teks` ke `main` dan lanjut ke fase produk asli. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -565,6 +566,116 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; uji Node dengan three.js asli 43/43 lulus (semua uji mug tetap lulus; tambahan tumbler: kanvas 1910; titik terendah -1,54 = `getBottomY`; puncak badan = tepi atas area cetak; dinding lurus = area cetak y ±1,5; cincin tepat di atas badan dan sedikit lebih kecil; tutup tepat di atas cincin, selebar badan, puncak 2,05; lingkaran gelap sedikit di atas tutup dan di bagian datarnya; semua permukaan badan dan tutup menghadap keluar; tumbler utuh di bingkai kamera awal); `next start`: katalog dan kedua editor HTTP 200.
 
 ---
+
+## Fase Studio bagian 2: Teks dan font
+
+Acuan: PRD bagian 8 (Langkah 25-30 dan DoD) dan `design/DESIGN.md` bagian 1 (`TEXT_THEME`), 2 (font kanvas), 5.4, dan 5.8. Branch: `feat/teks` (dibuat dari `main` setelah PR #4).
+
+Keputusan pengguna (2026-12-03): fitur teks lengkap (isi, pilihan font, warna, tebal/miring/rata, garis tepi huruf); 10 font; palet tetap ditambah warna bebas (`<input type="color">`); pesanan cukup berisi minimal 1 foto atau teks. Usulan agen di draf (disetujui bersama draf): isi teks diubah lewat panel, bukan diketik langsung di kanvas (lebih andal di HP); maksimal 100 karakter; Cermin, Isi area cetak, dan Ganti foto nonaktif untuk teks; toolbar 11 tombol (desktop jarak 6 px, HP 6 kolom); panel Teks tidak melayang dan memakai ulang kunci tinggi kolom kanan.
+
+### Langkah 25: Tambah dan ubah teks
+- [x] "Tambah teks" menaruh "Teks Anda" di tengah area cetak dan langsung memilihnya
+- [x] Isi diketik langsung di kanvas atau lewat panel Teks (beberapa baris, maksimal 100 karakter, tidak bisa kosong); satu sesi mengetik satu langkah undo
+- [x] Teks tidak melar; tampil tajam di 3D, `preview-mockup.png`, dan `cetakan-produksi.png` (dicek pengguna)
+- [x] Sambungan tepi tumbler dan garis bantu tengah berlaku untuk teks (dicek pengguna)
+- [x] Urutan, Duplikat, Hapus, Pas di area cetak, Posisi, dan dua jari bekerja pada teks; Cermin, Isi area cetak, dan Ganti foto nonaktif saat teks terpilih
+- [x] "Pesan sekarang" dan "Kirim ke WA" aktif dengan teks saja; ringkasan desain dan alasan tombol nonaktif memakai teks baru PRD bagian 7
+- [x] Panel Teks sesuai DESIGN.md 5.8 di 1280 px dan 360 px (dicek pengguna)
+- [x] Fungsi foto lama tetap berjalan; `tsc`, lint, build lolos
+
+Catatan:
+- Hasil cek pengguna (2026-12-03): branch di-push, lalu dicek di HP lewat URL preview Vercel: semua sesuai. Kriteria di atas dicentang berdasarkan konfirmasi itu.
+- Teks = Fabric `IText`, bukan `Textbox` (disetujui pengguna di rencana): lebar mengikuti baris terpanjang dan tidak membungkus otomatis (DESIGN 5.8). PRD bagian 8 diperbaiki.
+- Revisi sebelum commit (keputusan pengguna 2026-12-03): teks bisa diketik langsung di kanvas (mode ketik bawaan `IText`: klik dua kali / ketuk teks terpilih), dan kolom panel tetap ada sebagai cadangan, keduanya sinkron. `useFabric`: event `text:editing:entered` (catat isi awal dan titik tengah, `hiddenTextarea.maxLength = 100`), `text:changed` (titik tengah tetap, `selectedText` ikut), `text:editing:exited` (isi kosong dikembalikan dan `object:modified` berikutnya diabaikan). Undo memakai `object:modified` yang dikirim Fabric sendiri saat keluar mode ketik. `exitTextEditing()` dipanggil di awal undo, addImage, addText, ekspor, fokus kolom panel, dan lewat `onPointerDownCapture`/`onFocusCapture` toolbar, supaya ketikan tersimpan sebelum aksi lain. Warna mode ketik di `styleObject` (`CANVAS_THEME.selection` dan `textSelection` baru). `globals.css`: `textarea[data-fabric="textarea"] { font-size: 16px !important }`, karena Fabric memberi textarea tersembunyinya 1px dan sudah memfokuskannya sebelum event `entered`, sehingga iPhone bisa memperbesar halaman. PRD Langkah 25 + DoD dan DESIGN 1 + 5.8 diperbarui.
+- File baru `TextPanel.tsx` (disetujui di DESIGN 7): judul "Teks", label "Isi teks", penghitung "{n}/100", `textarea` 2 baris 16 px dengan `maxLength` 100. Baris font, warna, gaya, dan garis tepi menyusul di Langkah 26-28.
+- `useFabric.ts`: `addText`, `updateText`, `beginTextEdit`, `commitTextEdit`; state `selectedKind` (`image`/`text`/`null`) dan `selectedText`; `objectCount` diganti `counts` (`photos`, `texts`, dihitung `countObjects`). Ketikan langsung digambar (3D ikut) dengan titik tengah tetap. Undo disimpan sekali saat kolom ditinggalkan (`blur`, atau saat panel hilang karena seleksi berpindah). Isi kosong setelah `trim` dikembalikan ke isi awal tanpa undo.
+- Font sementara: Poppins 600 situs, dibaca dari variabel CSS `--font-poppins` di `<html>`; `addText` menunggu `document.fonts.load`. Ukuran huruf awal 15% tinggi kanvas (tumbler 158 px, mug 106 px), warna `TEXT_THEME.defaultFill` `#1A1A1A`, rata tengah. Diganti Poppins lokal di Langkah 26.
+- Toolbar 11 tombol: "Tambah teks" urutan ke-4 (ikon T + plus), selalu aktif; HP `grid-cols-6 gap-1`, desktop `lg:gap-1.5`. Cermin, Isi area cetak, dan Ganti foto nonaktif jika yang terpilih bukan foto; mode ganti foto berakhir saat teks dipilih.
+- Kunci tinggi Preview 3D: prop `onPositionMenuChange` diganti `onPanelOpenChange` (true jika menu Posisi atau panel Teks terbuka). `EditorLayout.tsx` tidak diubah.
+- Teks syarat pesan diganti (EditorWorkspace, OrderForm), dan ringkasan drawer memakai `describeDesign` ("2 foto · 1 teks di desain"; bagian 0 tidak ditampilkan).
+- Diuji agen: `tsc`, lint, build lolos; hex hanya di `theme.ts`; `src/utils`, `Viewer3D.tsx`, `EditorLayout.tsx`, dan `handleSubmit` tidak berubah; di `next start` kedua halaman editor dan `/editor/xyz` HTTP 200, log bersih, HTML memuat teks alasan baru. Semua perilaku di kanvas, 3D, dan HP perlu dicek pengguna.
+
+### Langkah 26: Pilihan font
+- [x] Kedua belas font tersimpan lokal beserta lisensi OFL
+- [x] Daftar font menampilkan nama dalam font masing-masing (dicek pengguna)
+- [x] Mengganti font satu langkah undo dan undo memulihkan font
+- [x] Font benar di kanvas, 3D, `preview-mockup.png`, dan `cetakan-produksi.png`, termasuk saat font dipilih pertama kali (dicek pengguna)
+- [x] Tidak ada permintaan ke Google Fonts saat aplikasi berjalan
+
+Catatan:
+- File font diunduh agen dari CSS Google Fonts (subset latin, User-Agent browser) dan `fonts.gstatic.com`; lisensi dari repo `google/fonts` (`ofl/<nama>/OFL.txt`). Header `wOF2` dicek. Isi `src/app/fonts/`: Poppins Regular/Bold/Italic/BoldItalic (±8 KB masing-masing), Montserrat-Variable + Italic-Variable (±38-40 KB), Oswald-Variable (21 KB), BebasNeue-Regular (14 KB), PlayfairDisplay-Variable + Italic-Variable (±38 KB), Lobster (34 KB), Pacifico (32 KB), DancingScript-Variable (43 KB), GreatVibes (43 KB), Sacramento lama dipakai ulang; lisensi `OFL-{Nama}.txt` (9 file) + `OFL.txt` Sacramento.
+- Empat font variabel (satu file untuk tebal 400-700), jadi 14 file, bukan 20 seperti perkiraan tabel. DESIGN bagian 2 diberi catatan.
+- Tambahan sebelum commit (usulan agen, disetujui pengguna 2026-12-03): Fredoka (bulat, ramah; `Fredoka-Variable.woff2` 30 KB) dan Caveat (tulisan tangan spidol; `Caveat-Variable.woff2` 75 KB), keduanya variabel 400-700 tanpa miring, lisensi `OFL-Fredoka.txt` dan `OFL-Caveat.txt`. Jadi 12 font, 16 file baru (±470 KB total, hanya diunduh saat dipakai; membuka daftar font memuat versi biasa ke-12 font, ±400 KB, sekali lalu di-cache). Urutan daftar per gaya: Fredoka setelah Playfair Display, Caveat setelah Pacifico. PRD Langkah 26 + DoD, DESIGN bagian 2, 5.8, dan 7 diperbarui. Pengguna sudah mengecek 10 font awal lalu Fredoka dan Caveat: semua aman. Kriteria dicentang berdasarkan konfirmasi itu.
+- `src/constants/canvasFonts.ts` (baru): 10 `localFont` (`preload: false`, `display: "block"`, `adjustFontFallback: false`), `CANVAS_FONTS` (`id`, `label`, `family`, `hasBold`, `hasItalic`), `DEFAULT_FONT_ID`, `getCanvasFont`, `findFontIdByFamily`. Nama const berawalan `canvas`: build pertama menghasilkan keluarga CSS `poppins`/`sacramento` yang sama (nama CSS tidak peka huruf besar) dengan font situs; kini `canvasPoppins`, dst.
+- `useFabric`: font sementara Langkah 25 (Poppins 600 situs) dihapus; teks baru memakai `canvasPoppins` 400. `loadFont` (`document.fonts.load`) dipakai di `addText`, `setFont` (font dimuat dulu baru dipasang, titik tengah tetap, satu langkah undo, font sama = tanpa efek), dan undo (font semua teks ditunggu sebelum digambar). State `selectedFontId`.
+- `TextPanel`: `FontPicker` (tombol 48 px nama font dalam fontnya; daftar `role="listbox"` dalam alur halaman, 10 opsi 44 px nama 18 px, centang + `bg-soft`; fokus ke font aktif saat dibuka, panah atas/bawah, Esc kembali ke tombol, klik di luar menutup). `Canvas2D`: handler panah geser kini juga mengabaikan `[role="listbox"]`.
+- Diuji agen: `tsc`, lint, build lolos; CSS build berisi 15 `@font-face` `canvas*` dengan `font-display:block`; tidak ada `fonts.googleapis.com`/`gstatic` di `.next/static`; di `next start` 3 halaman editor HTTP 200 dan 15/15 file `.woff2` HTTP 200. Undo font dan tampilan font perlu dicek pengguna di browser.
+
+### Langkah 27: Warna dan gaya teks
+- [x] Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna satu langkah)
+- [x] Tebal, Miring, dan ketiga perataan bekerja; Tebal dan Miring nonaktif untuk font tanpa gaya itu
+- [x] Perataan terlihat pada teks beberapa baris; semua gaya ikut ke 3D dan kedua file (dicek pengguna)
+- [x] Kode hex palet hanya di `theme.ts`
+
+Catatan:
+- `TEXT_THEME.palette` di `theme.ts`: 10 `{ name, value }` sesuai DESIGN bagian 1; `defaultFill` = palet Hitam (`#1A1A1A`, tidak berubah).
+- `useFabric`: `selectedText` dan `selectedFontId` dilebur jadi `textProps` (`text`, `fontId`, `fill`, `bold`, `italic`, `align`), dibaca `readTextProps` saat seleksi, setelah aksi, mengetik, dan undo. Helper `applyTextChange` (set sifat dengan titik tengah tetap, render, perbarui panel) dipakai `updateText`, `commitTextEdit`, `setFont`, dan fungsi baru: `setTextFill` (palet, satu undo), `previewTextFill` + `commitTextFill` (Warna lain: pratinjau saat diseret, undo sekali saat event `change` asli), `toggleBold`/`toggleItalic` (file gaya dimuat dulu; nonaktif jika font tidak punya; `fontWeight: "bold"` / `fontStyle: "italic"`), `setTextAlign`. Pilihan sama dengan keadaan sekarang tidak memakai slot undo. Semua fungsi panel memanggil `exitTextEditing()` dulu.
+- `setFont` kini melepas Tebal/Miring jika font baru tidak punya file gaya itu, dalam langkah undo yang sama (DESIGN 5.8).
+- `TextPanel`: baris Warna (10 lingkaran 28 px di area 44 px, Putih bertepi `line-strong`, aktif `ring-2 ring-primary ring-offset-2` + `aria-pressed`, label "Warna {nama}"; "Warna lain" = `<input type="color">` transparan menutupi lingkaran bergaris dengan ikon plus, diberi cincin dan berisi warnanya jika warna aktif di luar palet; desktop satu baris, HP `grid-cols-6`) dan baris Gaya (`ToolButton` Tebal, Miring, jarak, Rata kiri/tengah/kanan, `aria-pressed`, keterangan desktop). Sesi "Warna lain" juga ditutup saat panel hilang (seleksi berpindah ketika pemilih masih terbuka).
+- File baru `ToolButton.tsx` (disetujui pengguna): dipindah dari `Canvas2D.tsx` apa adanya, ditambah prop `square`. Ikon baru di `ToolbarIcons.tsx`: `BoldIcon`, `ItalicIcon`, `TextAlignLeftIcon`/`CenterIcon`/`RightIcon` (nama `AlignLeftIcon`/`AlignRightIcon` sudah dipakai menu Posisi).
+- Diuji agen: `tsc`, lint, build lolos; tidak ada hex di luar `theme.ts` pada perubahan; di `next start` 3 halaman editor HTTP 200. Pengguna mengecek warna, gaya, undo, dan tampilan (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu.
+
+### Langkah 28: Garis tepi huruf
+- [x] Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo
+- [x] Garis di belakang isi huruf dan tetap proporsional saat teks diperbesar atau diperkecil (dicek pengguna)
+- [x] Garis tepi ikut ke 3D dan kedua file (dicek pengguna)
+- [x] Seluruh fitur teks diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Catatan:
+- Garis tepi memakai properti bawaan `IText` (semuanya tersimpan di JSON undo): `stroke` (warna), `strokeWidth` = `fontSize` x rasio, `paintFirst: "stroke"` (garis di belakang isi huruf, jadi yang terlihat kira-kira separuhnya), `strokeLineJoin: "round"` (sudut huruf runcing tidak berduri; bawaan Fabric `miter`). Mati = `stroke: null`, `strokeWidth: 1` (bawaan). Saat dinyalakan lagi selalu Putih + Sedang (warna/ketebalan terakhir tidak diingat).
+- Nilai `TEXT_THEME.outline` (`theme.ts`): `defaultColor` = palet Putih, `defaultWidth: "medium"`, `widthRatios` Tipis 0,03 / Sedang 0,06 / Tebal 0,1 (nilai awal DESIGN bagian 1; nilai akhir dicatat di sini jika disetel setelah cek pengguna). Ketebalan di panel dibaca dari rasio `strokeWidth / fontSize` terdekat, jadi tetap benar setelah undo dan duplikat. Ukuran teks diubah lewat skala objek (`fontSize` tetap) dan `strokeUniform` tidak dipakai, jadi garis proporsional.
+- `useFabric`: `TextProps.outline` (`on`, `color`, `width`); `setTextFill`/`previewTextFill`/`commitTextFill` diperluas menjadi `setTextColor`/`previewTextColor`/`commitTextColor` dengan parameter `"fill" | "stroke"` (sesi "Warna lain" kini mencatat sifat yang diubah); fungsi baru `toggleOutline` dan `setOutlineWidth`. Warna garis tepi diabaikan saat garis tepi mati. Semua satu langkah undo, titik tengah tetap (`applyTextChange`).
+- `TextPanel`: `ColorRow` dibuat umum (`label`/`labelledBy`, `value`, `onPick`, `onPreview`, `onCommit`) dan dipakai untuk Warna dan garis tepi. `OutlineRow`: label "Garis tepi" + sakelar `role="switch"` (area 44 px, jalur 36 x 20 px `bg-primary`/`bg-line-strong`, bulatan `bg-surface` bergeser, tanpa animasi saat `prefers-reduced-motion`); saat menyala tampil baris warna dan tombol "Tipis"/"Sedang"/"Tebal" (`aria-pressed`, 44 px, 13 px 500, aktif `border-primary bg-soft text-primary`; HP 3 kolom sama lebar). Sesi "Warna lain" garis tepi juga ditutup saat baris hilang.
+- Diuji agen: `tsc`, lint, build lolos; tidak ada hex di luar `theme.ts` pada perubahan; di `next start` 3 halaman editor HTTP 200. Pengguna mengecek garis tepi, undo, dan ekspor di `npm run dev` (2026-12-03): aman; nilai ketebalan awal dipakai apa adanya. Pengguna push lalu menguji seluruh fitur teks di URL preview Vercel di laptop dan HP: aman. Tampilan pemilih "Warna lain" berbeda per perangkat karena memakai pemilih bawaan sistem (`<input type="color">`); keputusan pengguna (2026-12-03): tetap memakai pemilih bawaan, tidak dibuat pemilih sendiri.
+
+### Langkah 29: Teks melengkung
+- [x] Slider "Lengkung" -100..100 melengkungkan teks satu baris ke atas (positif) dan ke bawah (negatif); 0 kembali lurus
+- [x] Huruf tegak mengikuti busur, tidak terbalik, berurutan kiri ke kanan (dicek pengguna)
+- [x] Satu geser slider satu langkah undo; undo memulihkan lengkung; Duplikat menyalin lengkung
+- [x] Titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah (dicek pengguna)
+- [x] Slider nonaktif dengan keterangan untuk teks lebih dari satu baris; Enter tidak membuat baris baru selama teks melengkung; isi teks melengkung bisa diubah lewat panel
+- [x] Garis tepi, warna, font, Tebal/Miring berlaku pada teks melengkung; tampil di 3D dan kedua file; sambungan tepi tumbler tetap (dicek pengguna)
+- [x] Panel sesuai DESIGN.md 5.8 di 1280 px dan 360 px (dicek pengguna)
+- [x] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Keputusan pengguna (2026-12-03): teks melengkung ditambahkan di branch `feat/teks` sebelum merge; kontrol slider; lengkung nonaktif untuk teks beberapa baris (isi tidak digabung diam-diam).
+
+Catatan:
+- Memakai teks-di-jalur bawaan Fabric (`path`, `pathSide: "left"`, `pathAlign: "center"`), tanpa paket baru. `buildCurvePath` membuat busur lingkaran sepanjang lebar teks lurus (`calcTextWidth()`): sudut = |curve|/100 x 180 derajat, jari-jari = panjang / sudut. Busur selalu berjalan kiri ke kanan (∩ lewat puncak, ∪ lewat dasar), jadi huruf tegak dan terbaca kiri ke kanan. Path diberi `visible: false` (Fabric menggambar path teks secara bawaan).
+- Bantalan kotak seleksi: Fabric memakai ukuran path sebagai ukuran objek, sehingga busur yang hampir datar membuat kotak setipis ±20 px (huruf 150 px). Setelah busur ditambah dua segmen `M x y L x y` sepanjang nol di sudut luar (0,6 x ukuran huruf); perintah `L` ikut dihitung batas path, `M` tidak. Hasil uji: lengkung 5 dari 999 x 20 menjadi 1179 x 200.
+- Nilai lengkung = sifat tambahan `curve` (`IText.customProperties = ["curve"]`), ikut ke JSON undo dan Duplikat; `path` dipulihkan Fabric otomatis saat `loadFromJSON`. `syncCurvePath` dipanggil di `applyTextChange`, jadi busur dihitung ulang setiap isi, font, gaya, warna, atau garis tepi berubah, dengan titik tengah tetap.
+- Teks melengkung `editable: false` (juga dipasang di `styleObject`, jadi benar setelah undo dan Duplikat): kursor Fabric dihitung untuk teks lurus, jadi isinya diubah lewat kolom panel. Enter di kolom panel diblokir selama melengkung; baris baru dari tempel diganti spasi. Slider nonaktif dengan keterangan untuk teks lebih dari satu baris.
+- `useFabric`: `previewCurve` (slider diseret, tanpa undo) dan `commitCurve` (event `change` asli = slider dilepas atau satu tekan panah; satu langkah undo jika nilai berubah). `TextProps` ditambah `curve` dan `multiline`.
+- `TextPanel`: `CurveRow` (label "Lengkung" + nilai `tabular-nums`, `<input type="range">` -100..100 `accent-primary` setinggi 44 px diapit ikon ∪/∩ `muted`; sesi juga ditutup saat panel hilang).
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; uji geometri busur dengan fungsi path Fabric di Node 18/18 lolos (panjang busur = panjang teks, kiri ke kanan, puncak/dasar benar untuk lengkung 5, 30, 100, -5, -30, -100); di `next start` 3 halaman editor HTTP 200. Pengguna mengecek teks melengkung di `npm run dev` (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu, lalu push dan menguji di URL preview Vercel di laptop dan HP: aman.
+
+### Langkah 30: Tombol pintas di kanvas kosong
+- [x] Saat kanvas kosong tampil "Kanvas masih kosong" dan tombol "Tambah foto" serta "Tambah teks" (desktop dan HP)
+- [x] "Tambah foto" membuka pemilih file galeri dengan validasi yang sama; foto langsung masuk kanvas; galeri penuh memunculkan pesan
+- [x] "Tambah teks" menambah teks seperti tombol toolbar
+- [x] Tombol hilang begitu ada objek dan muncul lagi saat kanvas kosong kembali; area di luar tombol tidak menghalangi kanvas (dicek pengguna)
+- [x] Tombol muat di kanvas mug dan tumbler di 360 px dan 1280 px, target sentuh minimal 44 px (dicek pengguna)
+- [x] `tsc`, lint, build lolos
+- [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Keputusan pengguna (2026-12-03): tombol hanya saat kanvas kosong (bukan selalu di pojok); dikerjakan di `feat/teks` sebelum merge (pilihan A), karena pengguna ingin segera lanjut ke fase produk asli.
+
+Catatan:
+- `Canvas2D`: kalimat "Unggah foto di bawah untuk mulai mendesain." diganti komponen `EmptyCanvasButton` ("Tambah foto" dengan ikon baru `ImageAddIcon`, "Tambah teks" dengan `TextAddIcon`). Gaya akhir (keputusan pengguna setelah cek pertama: tepi putus-putus terlihat ramai di atas bingkai kanvas yang juga putus-putus): latar `bg-soft` polos tanpa garis tepi, ikon dan teks `primary` 600, hover `bg-soft-strong`; HP ikon + label sebaris `min-h-11`, desktop ikon di atas label 128 x 72 px. Pembungkus tetap `pointer-events-none`, tombol `pointer-events-auto`. Muncul selama jumlah foto + teks = 0, jadi kembali setelah Undo/Hapus.
+- "Tambah foto" memanggil fungsi tombol unggah galeri yang sama: `ImageGallery` mendaftarkan `handleUploadClick` ke prop `uploadRequestRef` (effect tiap render, karena status galeri penuh ikut berubah; dibersihkan saat dilepas). `EditorWorkspace` memegang ref dan meneruskan `onRequestUpload` ke `Canvas2D`. Validasi, pesan galeri penuh, dan foto langsung masuk kanvas tidak diubah. Klik tombol langsung memanggil `input.click()` di event yang sama, jadi browser tetap mengizinkan pemilih file.
+- "Tambah teks" memanggil `addText` yang sama dengan toolbar.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; di `next start` 3 halaman editor HTTP 200 dan HTML tidak lagi memuat kalimat lama (kanvas kosong hanya dirender di browser). Pengguna mengecek tampilan dan perilaku tombol di `npm run dev` (2026-12-03), termasuk gaya akhir hijau muda: aman; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel (menunggu push).
+- Perbaikan setelah uji HP di URL preview Vercel: label "Tambah foto" dan "Tambah teks" patah jadi 2 baris di 360 px (dua tombol ±280 px, ruang ±264 px karena lapisan ber-padding 16 px). Kini HP: teks 13 px, `px-2.5`, `whitespace-nowrap`, lapisan `px-2` (±256 px dari ruang ±280 px); desktop tidak berubah. Teks label tetap sesuai PRD.
 
 ## Masalah terbuka
 

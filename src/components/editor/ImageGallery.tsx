@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import {
   ACCEPT_ATTR,
   MAX_PHOTOS,
@@ -29,6 +29,10 @@ type ImageGalleryProps = {
   onUpload?: (urls: string[]) => void;
   // Foto dihapus dari galeri: semua salinannya di kanvas ikut dihapus
   onRemove?: (url: string) => void;
+  // Langkah 30: galeri mendaftarkan fungsi tombol unggahnya di sini, supaya
+  // tombol "Tambah foto" di kanvas kosong membuka pemilih file yang sama
+  // (validasi dan pesan galeri penuh tetap di satu tempat)
+  uploadRequestRef?: RefObject<(() => void) | null>;
 };
 
 export default function ImageGallery({
@@ -37,6 +41,7 @@ export default function ImageGallery({
   onCancelReplace,
   onUpload,
   onRemove,
+  uploadRequestRef,
 }: ImageGalleryProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -61,6 +66,16 @@ export default function ImageGallery({
     }
     inputRef.current?.click();
   }
+
+  // Daftarkan fungsi tombol unggah terbaru (isFull ikut berubah) untuk
+  // tombol "Tambah foto" di kanvas kosong (Langkah 30)
+  useEffect(() => {
+    if (!uploadRequestRef) return;
+    uploadRequestRef.current = handleUploadClick;
+    return () => {
+      uploadRequestRef.current = null;
+    };
+  });
 
   function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);

@@ -27,7 +27,7 @@ export const ORDER_MESSAGES = {
   name: "Nama wajib diisi (2-50 karakter).",
   quantity: "Jumlah harus antara 1 dan 100.",
   note: "Catatan maksimal 300 karakter.",
-  design: "Tambahkan minimal satu foto ke desain.",
+  design: "Tambahkan minimal satu foto atau teks ke desain.",
 } as const;
 
 /** Periksa form; objek kosong berarti valid. */

@@ -12,6 +12,40 @@ export const CANVAS_THEME = {
   // Garis bantu tengah saat foto digeser (Langkah 21, DESIGN.md 5.7).
   // Sama dengan token accent-strong; beda dari garis seleksi hijau.
   guide: "#8A6A2F",
+  // Blok teks yang dipilih saat mengetik langsung di kanvas (Langkah 25):
+  // primary transparan. Kursor dan garis tepi mode ketik memakai selection.
+  textSelection: "rgba(44, 100, 67, 0.25)",
+} as const;
+
+// Teks pelanggan di kanvas (Fase Studio bagian 2, DESIGN.md bagian 1).
+// Warna teks ikut dicetak, jadi bebas dari palet situs.
+// Palet 10 warna (Langkah 27), urutan sesuai tampilan di panel Teks;
+// name dipakai untuk label aksesibilitas "Warna {name}".
+const TEXT_PALETTE = [
+  { name: "Hitam", value: "#1A1A1A" },
+  { name: "Putih", value: "#FFFFFF" },
+  { name: "Hijau tua", value: "#0A341B" },
+  { name: "Emas", value: "#C9A86A" },
+  { name: "Merah", value: "#C62828" },
+  { name: "Merah muda", value: "#D81B60" },
+  { name: "Oranye", value: "#EF6C00" },
+  { name: "Kuning", value: "#F9A825" },
+  { name: "Biru", value: "#1565C0" },
+  { name: "Ungu", value: "#6A1B9A" },
+] as const;
+
+export const TEXT_THEME = {
+  palette: TEXT_PALETTE,
+  defaultFill: TEXT_PALETTE[0].value, // teks baru: Hitam
+  // Garis tepi huruf (Langkah 28). Saat dinyalakan: Putih, ketebalan Sedang.
+  // Ketebalan = rasio x ukuran huruf (fontSize), jadi ikut membesar dan
+  // mengecil bersama teks. Garis digambar di belakang huruf, sehingga yang
+  // terlihat kira-kira separuhnya.
+  outline: {
+    defaultColor: TEXT_PALETTE[1].value,
+    defaultWidth: "medium",
+    widthRatios: { thin: 0.03, medium: 0.06, thick: 0.1 },
+  },
 } as const;
 
 // Warna scene 3D (Viewer3D)

@@ -84,6 +84,11 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
   - Garis pemisah krem `#F6F7EC` (`background`), tebal ±4 px di kotak 1024.
   - Strip bawah setinggi 8% sisi kotak, latar `brand`: "Sanaci Project" (`accent`, tebal) lalu " · {nama produk}" (`#D3E0C8`, `on-brand-muted`).
   - Ukuran 2048 x (2048 + 82) px (kotak 1024; turun ke 768 jika > 5 MB). Pengaturan render gelas (cahaya, tone mapping, kamera) tidak berubah. Tidak boleh ada sisa warna pink lama.
+- `TEXT_THEME` (teks di kanvas, Fase Studio bagian 2, PRD Langkah 25-29). Nilai awal; boleh disetel saat implementasi, nilai akhir dicatat di `PROGRESS.md`:
+  - Palet 10 warna (urutan tampil, nama untuk label aksesibilitas "Warna {nama warna}"): Hitam `#1A1A1A`, Putih `#FFFFFF`, Hijau tua `#0A341B`, Emas `#C9A86A`, Merah `#C62828`, Merah muda `#D81B60`, Oranye `#EF6C00`, Kuning `#F9A825`, Biru `#1565C0`, Ungu `#6A1B9A`. Warna teks dicetak, jadi palet ini bebas dari palet situs.
+  - Teks baru: Hitam. Garis tepi saat pertama dinyalakan: Putih, ketebalan Sedang.
+  - Mode ketik di kanvas (`CANVAS_THEME`, Langkah 25): kursor dan garis tepi mode ketik = `selection` (primary), blok teks terpilih = `textSelection` `rgba(44, 100, 67, 0.25)` (primary transparan). Hanya di lapisan atas kanvas, tidak ikut ke 3D dan ekspor.
+  - Ketebalan garis tepi relatif terhadap ukuran huruf: Tipis 3%, Sedang 6%, Tebal 10% dari `fontSize`. Karena `strokeUniform` tidak dipakai, garis ikut membesar dan mengecil bersama teks.
 - `HERO_ART_THEME` (ilustrasi hero katalog, `HeroArt.tsx`): hanya warna KHUSUS ilustrasi (krem badan gelas, emas tutup, langit foto, hijau bukit/daun, bayangan). Warna yang sama dengan token (`brand`, `primary`, `accent`, `surface`) dipanggil lewat variabel CSS (`style={{ fill: "var(--color-primary)" }}`), bukan hex.
 
 ---
@@ -99,6 +104,27 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
 Sacramento dimuat dengan `next/font/local` dari `src/app/fonts/Sacramento-Regular.woff2` (subset latin, lisensi OFL di `src/app/fonts/OFL.txt`), bukan `next/font/google`, karena unduhan Google Fonts saat `npm run dev` gagal di mesin lokal.
 
 Tambahkan berat Poppins 700 dan Inter 600 di `next/font/google` (sebelumnya hanya Poppins 600 dan Inter 400/500).
+
+**Font kanvas (Fase Studio bagian 2, PRD Langkah 26).** Font untuk teks pelanggan di kanvas, terpisah dari font situs di atas. Semua lisensi OFL, dimuat dengan `next/font/local` dari `src/app/fonts/` (subset latin `.woff2`, lisensi tiap keluarga ikut disimpan), hanya di halaman studio. Font yang tidak punya file gaya tertentu tidak boleh dibuat tebal atau miring palsu oleh browser: tombolnya nonaktif.
+
+| # | Font | Gaya | File | Tebal | Miring |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Poppins (bawaan teks baru) | sans | 400, 700, 400 italic, 700 italic | ya | ya |
+| 2 | Montserrat | sans | 400, 700, 400 italic, 700 italic | ya | ya |
+| 3 | Oswald | sans ramping | 400, 700 | ya | tidak |
+| 4 | Bebas Neue | judul kapital | 400 | tidak | tidak |
+| 5 | Playfair Display | serif | 400, 700, 400 italic, 700 italic | ya | ya |
+| 6 | Fredoka | bulat, ramah | 400-700 (variabel) | ya | tidak |
+| 7 | Lobster | dekoratif | 400 | tidak | tidak |
+| 8 | Pacifico | tulisan tangan | 400 | tidak | tidak |
+| 9 | Caveat | tulisan tangan spidol | 400-700 (variabel) | ya | tidak |
+| 10 | Dancing Script | tulisan tangan | 400, 700 | ya | tidak |
+| 11 | Great Vibes | kaligrafi | 400 | tidak | tidak |
+| 12 | Sacramento | kaligrafi | 400 (file yang sudah ada dipakai ulang) | tidak | tidak |
+
+Fredoka dan Caveat ditambahkan saat Langkah 26 (usulan agen, disetujui pengguna 2026-12-03), jadi 12 font. File nyata (Langkah 26): Montserrat, Oswald, Playfair Display, Fredoka, Caveat, dan Dancing Script dari Google Fonts berupa **font variabel**, jadi satu file per gaya tegak/miring mencakup tebal 400-700 (`Montserrat-Variable.woff2`, `Montserrat-Italic-Variable.woff2`, dst.). Poppins tetap empat file statis. Total 16 file baru + Sacramento (±470 KB, diunduh hanya saat dipakai), lisensi `OFL-{Nama}.txt`. Semua dimuat di `src/constants/canvasFonts.ts` dengan `preload: false` dan `display: "block"`; nama const berawalan `canvas` (`canvasPoppins`, dst.) karena next/font membuat nama keluarga CSS dari nama const, dan nama tanpa awalan bentrok dengan Poppins/Sacramento milik situs.
+
+Saat sebuah font dipakai, kanvas menunggu `document.fonts.load` untuk gaya itu sebelum menggambar ulang, sehingga kanvas, 3D, dan kedua file ekspor tidak memakai font cadangan.
 
 Label kecil berhuruf kapital (eyebrow): Inter 600, 11-13 px, `tracking-[0.12em]`, warna `accent` di latar brand atau `accent-strong` di latar terang.
 
@@ -179,12 +205,12 @@ Gambar: `studio-desktop.png`, `studio-hp.png`. Footer katalog tidak tampil di st
 - **Chip langkah** (statis: langkah 2 selalu aktif): tinggi 36 px, `rounded-full`. Selesai = `bg-soft text-primary` + "✓" (boleh SVG centang); aktif = `bg-primary text-white`; belum = `bg-surface border-line text-muted`.
 - **Kolom**: satu CSS grid `minmax(0,3fr) minmax(0,2fr)`, jarak 24 px (lihat PROGRESS Langkah 16). Kedua kolom **sama tinggi** dan dasarnya rata: kolom kanan membentang dua baris grid; isinya `h-full`, Preview 3D mengisi sisa tinggi dan kartu harga di dasar. Jika kolom kanan lebih tinggi, kartu Foto Anda yang meregang. Kolom kanan **tidak lagi sticky** (sejak perbaikan Fase UI poin 6). **Pengecualian:** selama menu Posisi terbuka, kolom kanan mempertahankan tingginya (dikunci di `EditorLayout` lewat atribut `data-locked` dan variabel `--preview-lock-height`, hanya desktop); kolom kiri memanjang dan dasar kedua kolom sementara tidak rata, lalu kembali rata saat menu ditutup. Tanpa kunci ini, kotak Preview 3D ikut memanjang dan tidak kembali mengecil karena kanvas 3D menahan tinggi kolom.
 - **Kartu Desain**: judul "Desain" kiri, toolbar kanan dengan urutan dan label persis: "Undo", "Bawa ke depan", "Kirim ke belakang", "Hapus" (44 px, `bg-surface border-line`, Hapus bergaya galat). Toolbar ada di `Canvas2D`; yang berubah hanya urutan, label, dan gaya, fungsinya tetap. **Sejak Langkah 18 toolbar menjadi ikon; lihat bagian 5.4.** Di bawahnya wadah kanvas: tepi 2 px putus-putus `line-strong`, `rounded-lg`, latar `background`, rasio sesuai produk (kanvas Fabric di dalamnya tetap putih). Keterangan di bawah (`muted`, 13 px): "Area cetak {printArcDeg} derajat, {canvasWidth} x {canvasHeight} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar."
-- **Kanvas kosong**: selama belum ada foto di kanvas, tampilkan di tengah wadah (di atas kanvas, `pointer-events-none`): "Kanvas masih kosong" (`primary`, 600) dan "Unggah foto di bawah untuk mulai mendesain." (`muted`, sama di desktop dan HP; sejak perbaikan setelah Fase Studio bagian 1 foto unggahan langsung masuk kanvas). Hilang begitu ada foto.
+- **Kanvas kosong**: selama kanvas kosong (tanpa foto maupun teks), tampilkan di tengah wadah, di atas kanvas: "Kanvas masih kosong" (`primary`, 600) lalu dua tombol pintas (Langkah 30, menggantikan kalimat "Unggah foto di bawah untuk mulai mendesain."): "Tambah foto" (ikon bingkai foto dengan plus) dan "Tambah teks" (ikon T+ toolbar). Gaya (keputusan pengguna setelah cek pertama: garis putus-putus terlihat ramai di atas bingkai kanvas): latar `soft` polos tanpa garis tepi, ikon dan teks `primary` Inter 600 14 px, `rounded-lg`, hover latar `soft-strong`. Desktop: ikon 20 px di atas label, tiap tombol ±128 x 72 px, jarak 12 px. HP: ikon dan label sebaris, tinggi 44 px, jarak 8 px (kanvas mug di 360 px hanya ±115 px tinggi), teks 13 px, padding samping 10 px, label tidak boleh patah baris (`whitespace-nowrap`), dan jarak tepi lapisan 8 px, agar dua tombol (±256 px) muat di lebar kanvas ±296 px (perbaikan setelah uji HP: label "Tambah foto" sempat patah 2 baris). Lapisan pembungkus tetap `pointer-events-none`; hanya tombol yang bisa diklik, jadi area lain tembus ke kanvas. Hilang begitu ada objek, muncul lagi saat kanvas kosong kembali.
 - **Sambungan tepi (tumbler)**: bagian foto yang keluar dari tepi kiri/kanan wadah kanvas tampil lagi di tepi seberang, tanpa garis seleksi (hanya gambar; untuk menggeser, pegang bagian utama). Setelah dilepas, bagian utama otomatis pindah ke sisi tempat titik tengah foto berada. Mug tidak memakai sambungan.
 - **Label posisi** (perbaikan setelah Fase Studio bagian 1; acuan pola: `design/referensi/image.png`, tidak di-commit): strip tepat di bawah wadah kanvas, di atas keterangan area cetak. Tiap label = segitiga ▲ (6 px, `muted`) tepat di posisinya lalu teks Inter 12 px `muted` (HP 11 px). Label di tepi kiri rata kiri, di tepi kanan rata kanan, sisanya rata tengah pada ▲. Padding samping 2 px agar sejajar dengan kanvas di dalam garis wadah. Tinggi strip 24 px desktop. Teks label di PRD bagian 7; posisinya dihitung `getPositionLabels` dari `thetaStart` dan sudut cetak, jadi selalu cocok dengan 3D. Label hanya HTML di luar kanvas: tidak ikut ke file cetak, 3D, atau preview. Penggaris (cm) dan zona aman bergaris dari referensi **ditunda ke fase produk** karena butuh ukuran asli dan spesifikasi percetakan.
 - **Kartu Foto Anda** (tepat di bawah kartu Desain): judul "Foto Anda" + "{n} dari 5" (`muted`) di kiri, tombol unggah di kanan (tepi 2 px putus-putus `primary`, latar `background`, teks `primary` 600, ikon plus; sejajar judul). Desktop: 5 slot selebar 80 px (`grid-cols-[repeat(5,80px)]`), jarak 12 px, agar kartu ringkas; HP: 5 kolom selebar kartu, jarak 8 px. Tiap slot: thumbnail persegi `rounded-lg object-cover` (berupa tombol: klik = tambah ke kanvas lagi, tanpa garis tepi khusus), lalu tepat di bawahnya tombol teks "Hapus" selebar slot, tinggi 44 px, teks 13 px `error`, tanpa latar, `aria-label="Hapus foto {n}"`. Foto yang diunggah langsung masuk kanvas (beberapa foto berjenjang, foto terakhir terpilih); Hapus di bawah thumbnail juga menghapus semua salinan foto itu dari kanvas (aturan di PRD bagian 7). Tombol Hapus sengaja dipisah di bawah thumbnail, bukan ikon × di atas foto, supaya di HP tidak salah ketuk. Slot kosong: kotak persegi bertepi putus-putus `line`, tanpa tombol Hapus. Di bawah grid satu paragraf: "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya lagi ke kanvas. Foto disimpan sementara selama 7 hari untuk keperluan pesanan." Pesan galat galeri tampil di atas grid dengan warna `error`.
 - **Kartu Preview 3D**: judul "Preview 3D", kotak `bg-line-strong rounded-lg` berisi `Viewer3D`, keterangan "Seret untuk memutar 360 derajat." Kartu mengisi sisa tinggi kolom kanan; kotak 3D ikut meregang (minimal 280 px, tidak lagi persegi di desktop) dan gelas tetap di tengah karena kamera menghadap pusat. Di HP kotak tetap persegi.
-- **Kartu harga** (di dasar kolom kanan, rata dengan dasar kartu Foto Anda): "Harga per pcs" (`muted`) dan harga (Poppins 600, `accent-strong`) sebaris; tombol `primary` "Pesan sekarang →" (52 px, selebar kartu) yang membuka drawer. Saat kanvas kosong: tombol nonaktif (`bg-line text-muted`, `cursor-not-allowed`) dan di bawahnya teks "Tambahkan minimal 1 foto ke kanvas untuk memesan." (`muted`, 13 px).
+- **Kartu harga** (di dasar kolom kanan, rata dengan dasar kartu Foto Anda): "Harga per pcs" (`muted`) dan harga (Poppins 600, `accent-strong`) sebaris; tombol `primary` "Pesan sekarang →" (52 px, selebar kartu) yang membuka drawer. Saat kanvas kosong: tombol nonaktif (`bg-line text-muted`, `cursor-not-allowed`) dan di bawahnya teks "Tambahkan minimal 1 foto atau teks ke kanvas untuk memesan." (`muted`, 13 px; sejak Fase Studio bagian 2, kanvas dianggap kosong jika tidak ada foto maupun teks).
 
 ### 5.2a Posisi sementara di Langkah 16
 
@@ -195,13 +221,13 @@ Sampai Langkah 17 selesai, form pesanan dan tombol "Kirim ke WA" ditaruh di bawa
 Urutan dari atas: header → tab "Desain" / "Preview 3D" → panel tab → kartu Foto Anda → bar bawah.
 
 - **Tab**: wadah `bg-surface border-line rounded-xl p-1`, 2 tombol 44 px; aktif `bg-primary text-white`. Panel yang tidak aktif disembunyikan dengan CSS, **tidak di-unmount** (aturan Langkah 4 tetap berlaku).
-- **Panel Desain**: toolbar 4 tombol sama lebar ("Undo", "Depan", "Belakang", "Hapus"; sejak Langkah 18 dua baris ikon, lihat bagian 5.4), wadah kanvas, keterangan versi pendek "Area cetak {printArcDeg} derajat. Seret foto untuk menggeser." Kanvas kosong sama seperti desktop, teks cukup "Unggah foto di bawah untuk mulai mendesain." Label posisi di bawah kanvas dibuat dua baris (tinggi strip 40 px): label ke-2 dan ke-4 turun satu baris dengan garis penghubung 1 px `line-strong` setinggi 14 px dari ▲ ke teks, agar label yang berdekatan (mug: "Gagang" 0% dan "Belakang" 17%) tidak bertumpuk.
+- **Panel Desain**: toolbar 4 tombol sama lebar ("Undo", "Depan", "Belakang", "Hapus"; sejak Langkah 18 dua baris ikon, lihat bagian 5.4), wadah kanvas, keterangan versi pendek "Area cetak {printArcDeg} derajat. Seret foto untuk menggeser." Kanvas kosong sama seperti desktop (judul + dua tombol pintas versi HP, lihat 5.2). Label posisi di bawah kanvas dibuat dua baris (tinggi strip 40 px): label ke-2 dan ke-4 turun satu baris dengan garis penghubung 1 px `line-strong` setinggi 14 px dari ▲ ke teks, agar label yang berdekatan (mug: "Gagang" 0% dan "Belakang" 17%) tidak bertumpuk.
 - **Panel Preview 3D**: kotak persegi `bg-line-strong`, keterangan "Geser untuk memutar 360 derajat."
 - **Kartu Foto Anda**: tombol unggah selebar kartu, grid 5 kolom jarak 8 px (thumbnail + tombol Hapus seperti desktop), lalu satu paragraf "PNG, JPG, atau WEBP, maksimal 3 MB per foto. Foto disimpan sementara selama 7 hari untuk keperluan pesanan."
 - **Bar bawah** (`fixed bottom-0`, `bg-brand`, garis atas 2 px `accent`, padding 12 px 16 px): kiri "Harga per pcs" (`accent`, 12 px) dan harga (Poppins 600, putih); kanan tombol emas "Pesan sekarang" (`bg-accent text-brand`, 52 px, `flex-1`). Saat kanvas kosong: tombol nonaktif `bg-brand-raised text-on-brand-muted`, tanpa teks tambahan di bar (petunjuk kanvas kosong sudah menjelaskan langkahnya). Isi halaman diberi padding bawah agar tidak tertutup bar.
 - **Perubahan dari aturan lama**: tombol "Kirim ke WA" **tidak lagi** menempel di bawah layar HP. Yang menempel adalah "Pesan sekarang"; "Kirim ke WA" ada di dalam bottom sheet.
 
-### 5.4 Toolbar ikon (Fase Studio, Langkah 18-20)
+### 5.4 Toolbar ikon (Fase Studio, Langkah 18-20 dan 25)
 
 Acuan pola: screenshot toolbar web lain di `design/referensi/` (tidak di-commit). Yang ditiru hanya pola (satu baris ikon, keterangan saat hover); warna, bentuk, dan ukuran mengikuti file ini.
 
@@ -212,26 +238,27 @@ Urutan tombol (keterangan = `aria-label` = teks PRD bagian 7):
 | 1 | Undo | panah melengkung ke kiri | tidak (nonaktif jika tidak ada riwayat) | 18 |
 | 2 | Bawa ke depan | dua kotak bertumpuk, kotak depan terisi | ya | 18 |
 | 3 | Kirim ke belakang | dua kotak bertumpuk, kotak belakang terisi | ya | 18 |
-| 4 | Duplikat | dua kotak bertumpuk bergaris | ya | 18 |
-| 5 | Cermin | dua segitiga berhadapan dengan garis tengah putus-putus | ya | 18 |
-| 6 | Isi area cetak | empat sudut mengarah ke luar | ya | 19 |
-| 7 | Pas di area cetak | empat sudut mengarah ke dalam | ya | 19 |
-| 8 | Posisi | tanda silang berpanah empat arah | ya | 19 |
-| 9 | Ganti foto | dua panah berlawanan (⇄) | ya | 20 |
-| 10 | Hapus | tempat sampah | ya | 18 |
+| 4 | Tambah teks | huruf T dengan tanda plus kecil di kanan bawah | tidak (selalu aktif) | 25 |
+| 5 | Duplikat | dua kotak bertumpuk bergaris | ya | 18 |
+| 6 | Cermin | dua segitiga berhadapan dengan garis tengah putus-putus | ya, foto saja (nonaktif untuk teks) | 18 |
+| 7 | Isi area cetak | empat sudut mengarah ke luar | ya, foto saja (nonaktif untuk teks) | 19 |
+| 8 | Pas di area cetak | empat sudut mengarah ke dalam | ya | 19 |
+| 9 | Posisi | tanda silang berpanah empat arah | ya | 19 |
+| 10 | Ganti foto | dua panah berlawanan (⇄) | ya, foto saja (nonaktif untuk teks) | 20 |
+| 11 | Hapus | tempat sampah | ya | 18 |
 
 ```
 Desktop (satu baris, kanan judul "Desain"):
-Desain                     [↶][▣][▢][⧉][◁▷][⤢][⤡][✥][⇄][Hps]
+Desain                  [↶][▣][▢][T+][⧉][◁▷][⤢][⤡][✥][⇄][Hps]
 
-HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
-[ ↶ ][ ▣ ][ ▢ ][ ⧉ ][◁▷]
+HP 360 px (sejak Langkah 25: dua baris, 6 kolom sama lebar, selebar kartu):
+[ ↶ ][ ▣ ][ ▢ ][ T+ ][ ⧉ ][◁▷]
 [ ⤢ ][ ⤡ ][ ✥ ][ ⇄ ][Hps]
 
-(Simbol di sketsa hanya penanda posisi; bentuk ikon asli di tabel atas. "Hps" = ikon tempat sampah.)
+(Simbol di sketsa hanya penanda posisi; bentuk ikon asli di tabel atas. "Hps" = ikon tempat sampah. Baris kedua HP berisi 5 tombol rata kiri; kolom ke-6 kosong.)
 ```
 
-- **Tombol**: 44 x 44 px di desktop (HP: lebar mengikuti kolom, tinggi 44 px), `rounded-lg`, `bg-surface border border-line text-foreground`, hover `border-primary`. Nonaktif: `opacity-50 cursor-not-allowed`. Hapus: `text-error border-error-soft`, hover `border-error`. Jarak antar tombol 8 px (desktop dan HP).
+- **Tombol**: 44 x 44 px di desktop (HP: lebar mengikuti kolom, tinggi 44 px), `rounded-lg`, `bg-surface border border-line text-foreground`, hover `border-primary`. Nonaktif: `opacity-50 cursor-not-allowed`. Hapus: `text-error border-error-soft`, hover `border-error`. Jarak antar tombol 8 px (desktop dan HP). **Sejak Langkah 25** (11 tombol): desktop jarak 6 px agar tetap satu baris di kanan judul (11 x 44 + 10 x 6 = 544 px); HP 6 kolom dengan jarak 4 px (lebar tombol ±46 px di 360 px, tetap minimal 44 px).
 - **Tombol aktif** (Posisi saat menu terbuka, Ganti foto saat mode pilih pengganti): `bg-soft border-primary text-primary`, `aria-pressed="true"` (Ganti foto) atau `aria-expanded="true"` (Posisi).
 - **Ikon**: SVG inline bergaris 20 x 20 px, `stroke="currentColor"`, tebal garis 1,75, ujung bulat, tanpa isi kecuali bagian yang disebut "terisi" (isi `currentColor`). Semua ikon di satu file `ToolbarIcons.tsx`; tanpa library ikon.
 - **Keterangan (tooltip)**, hanya ≥ 1024 px: muncul tepat di bawah tombol (jarak 6 px), rata tengah, saat hover dan saat fokus keyboard (`focus-visible`); `bg-brand text-white`, Inter 500 12 px, `rounded-md`, padding 4 px 8 px, satu baris (`whitespace-nowrap`), `pointer-events-none`, di atas kanvas (`z-10`). Tanpa jeda dan tanpa animasi selain `opacity`. Keterangan tombol nonaktif tetap muncul saat hover. Di HP keterangan tidak ada; label dibacakan lewat `aria-label`.
@@ -282,6 +309,46 @@ HP 360 px (dua baris, 5 kolom sama lebar, selebar kartu):
 - Digambar di lapisan atas Fabric (`contextTop`), bukan sebagai objek, sehingga tidak masuk JSON undo, tekstur 3D, gambar preview, atau file cetak. Dihapus saat `mouse:up`.
 - Catatan: di mug, garis tengah vertikal = sisi seberang gagang; di tumbler = bagian depan.
 
+### 5.8 Panel teks (Fase Studio bagian 2, Langkah 25-29)
+
+```
+   (toolbar: [T+] Tambah teks)
+   [ kanvas ]
+   [ label posisi ]
+   [ menu Posisi, jika terbuka ]
+   ┌ Teks ────────────────────────────────────────┐
+   │ Isi teks                               9/100 │  ← 25
+   │ [ Teks Anda                                ] │
+   │ [                                          ] │
+   │ Font                                          │  ← 26
+   │ [ Poppins                                ▾ ] │
+   │ Warna                                         │  ← 27
+   │ (●)(●)(●)(●)(●)(●)(●)(●)(●)(●)[+]            │
+   │ [ B ][ I ]   [≡kiri][≡tengah][≡kanan]         │
+   │ Lengkung                                   0 │  ← 29
+   │ ∪ ──────────────●────────────── ∩             │
+   │ Garis tepi                          [ ○━━ ]  │  ← 28
+   │ (●)(●)(●)(●)(●)(●)(●)(●)(●)(●)[+]            │  (hanya saat menyala)
+   │ [ Tipis ][ Sedang ][ Tebal ]                  │
+   └───────────────────────────────────────────────┘
+   [ keterangan area cetak ]
+
+   HP 360 px: baris warna jadi grid 6 kolom (2 baris: 6 + 5 kotak).
+```
+
+- **Kapan tampil**: hanya saat objek terpilih adalah teks; hilang saat seleksi hilang atau foto yang dipilih. Panel **tidak melayang**: tampil dalam alur halaman di dalam kartu Desain, di bawah label posisi (dan di bawah menu Posisi jika menu terbuka), di atas keterangan area cetak, selebar kartu. Sama di desktop dan HP (di HP berada di panel tab Desain).
+- **Tinggi kolom desktop**: panel membuat kolom kiri memanjang. Seperti menu Posisi (bagian 5.2), selama panel tampil kolom kanan mempertahankan tingginya (kunci `data-locked` / `--preview-lock-height` di `EditorLayout` dipakai ulang), lalu dasar kolom kembali rata saat panel hilang.
+- **Kartu**: `bg-surface border border-line rounded-xl p-3` (tanpa bayangan, karena tidak melayang), jarak antarbaris 12 px. Judul "Teks" (Inter 600 14 px, `foreground`). Label baris ("Isi teks", "Font", "Warna", "Garis tepi"): Inter 500 13 px `foreground`.
+- **Mengetik langsung di kanvas** (Langkah 25, keputusan pengguna): klik dua kali pada teks (laptop) atau ketuk teks yang sudah terpilih (HP) memunculkan kursor dan keyboard. Selesai dengan Esc atau klik/ketuk di luar teks. Isi kolom panel ikut berubah saat mengetik. Textarea tersembunyi Fabric diberi font 16 px lewat `globals.css` agar iPhone tidak memperbesar halaman.
+- **Isi teks** (Langkah 25, cadangan untuk mengetik di kanvas): `textarea` 2 baris, teks 16 px (mencegah zoom otomatis di iPhone), `rounded-lg border border-line`, fokus `border-primary`, `resize-none`, `maxLength={100}`. Penghitung "{n}/100" (12 px `muted`) rata kanan sejajar label. Setiap ketikan langsung tampil di kanvas dan 3D; undo disimpan sekali saat kolom ditinggalkan (`blur`). Jika ditinggalkan kosong, isi kembali ke sebelumnya.
+- **Font** (Langkah 26): tombol pembuka daftar setinggi 48 px, `rounded-lg border border-line`, nama font aktif dalam font itu sendiri, ikon panah bawah di kanan. Daftar tampil tepat di bawah tombol dalam alur halaman (tidak melayang), `role="listbox"`, 12 baris 44 px, nama tiap font 18 px dalam fontnya, font aktif bertanda centang dan `bg-soft`. Tertutup setelah memilih, lewat Esc, atau klik di luar. Panah atas/bawah memindah pilihan.
+- **Warna** (Langkah 27): kotak warna bulat 28 px di dalam area sentuh 44 px, urutan sesuai `TEXT_THEME`. Putih diberi tepi 1 px `line-strong` agar terlihat. Warna aktif: `ring-2 ring-primary ring-offset-2`. Tombol terakhir "Warna lain": ikon plus di dalam lingkaran bergaris, membuka `<input type="color">` bawaan browser. Jika warna aktif bukan dari palet, tombol "Warna lain" yang diberi cincin dan isinya berwarna itu. Desktop satu baris (11 x 44 + 10 x 4 px), HP grid 6 kolom.
+- **Gaya** (Langkah 27): satu baris tombol ikon 44 px bergaya toolbar (5.4): Tebal (huruf B), Miring (huruf I miring), lalu jarak 12 px, Rata kiri, Rata tengah, Rata kanan (tiga ikon garis). Tombol aktif bergaya "tombol aktif" 5.4 dengan `aria-pressed`. Keterangan (tooltip) desktop sama seperti toolbar. Tebal/Miring nonaktif (`opacity-50`) untuk font yang tidak punya gaya itu (bagian 2); jika font diganti ke font tanpa gaya itu, gaya tersebut dilepas.
+- **Lengkung** (Langkah 29): label "Lengkung" (Inter 500 13 px `foreground`) dengan nilai {n} (Inter 500 13 px `muted`, angka tabular) rata kanan sejajar label. Di bawahnya `<input type="range">` -100..100 langkah 1, selebar panel, area sentuh tinggi 44 px, warna jalur dan pegangan `accent-primary` (warna bawaan browser lain tidak dipakai). Di kiri dan kanan slider ikon kecil `muted` ∪ dan ∩ (`aria-hidden`) sebagai petunjuk arah. Teks lebih dari satu baris: slider nonaktif (`opacity-50`) dan di bawahnya keterangan "Lengkung hanya untuk teks satu baris." (12 px `muted`). Satu kali geser (sampai dilepas) satu langkah undo; panah keyboard tetap menggeser per langkah.
+- **Garis tepi** (Langkah 28): sakelar `role="switch"` di kanan label (44 px area sentuh; nyala `bg-primary`, mati `bg-line-strong`, bulatan putih). Saat menyala, di bawahnya tampil baris warna (sama seperti Warna) dan tiga tombol segmen "Tipis", "Sedang", "Tebal" (44 px, Inter 500 13 px, aktif `bg-soft border-primary text-primary`).
+- **Undo**: setiap pilihan font, warna, gaya, sakelar, dan ketebalan satu langkah. Menyeret di pemilih warna bebas digabung menjadi satu langkah (disimpan saat pemilih ditutup / `change`, bukan setiap `input`).
+- Teks di kanvas memakai pegangan sudut dan putar yang sama dengan foto (bagian 1); pegangan tengah sisi tetap disembunyikan, jadi teks tidak bisa melar. Lebar kotak teks mengikuti baris terpanjang (tidak membungkus otomatis); baris baru hanya dari Enter.
+
 ---
 
 ## 6. Form pemesanan: drawer (desktop) dan bottom sheet (HP)
@@ -303,7 +370,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 
 1. **Kepala** (tidak ikut menggulir, garis bawah `line`): eyebrow "LANGKAH 3" (`accent-strong`), judul "Form pemesanan" (Poppins 600), tombol × 44 px `aria-label="Tutup"`.
 2. **Badan** (bisa digulir sendiri):
-   - **Ringkasan desain**: kotak `bg-background rounded-xl p-3` berisi thumbnail kecil desain (gambar dari kanvas, rasio produk, lebar 120 px desktop / 96 px HP), nama produk (600), "{n} foto di desain" (`muted`), dan tombol teks "Ubah desain" (`primary`, garis bawah) yang menutup drawer.
+   - **Ringkasan desain**: kotak `bg-background rounded-xl p-3` berisi thumbnail kecil desain (gambar dari kanvas, rasio produk, lebar 120 px desktop / 96 px HP), nama produk (600), "{n} foto · {m} teks di desain" (`muted`; bagian yang bernilai 0 tidak ditampilkan, PRD bagian 7), dan tombol teks "Ubah desain" (`primary`, garis bawah) yang menutup drawer.
    - Field `OrderForm`: Nama, Jumlah, Catatan (opsional). Label 14 px 500, input 48 px. Pesan galat per field tetap seperti sekarang (setelah field disentuh).
    - **Jumlah** memakai stepper: tombol − (`aria-label="Kurangi jumlah"`), input angka 72 px rata tengah yang tetap bisa diketik, tombol + (`aria-label="Tambah jumlah"`). Tombol membatasi 1-100. Nilai awal tetap 1 (PRD bagian 9). Jika isian kosong atau tidak valid, menekan + atau − mengisi 1 lebih dulu, lalu menambah atau mengurangi dalam batas 1-100.
    - HP: catatan "Belum termasuk ongkos kirim. Admin akan mengonfirmasi harga akhir di WhatsApp." di akhir badan.
@@ -314,7 +381,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 
 ### 6.3 Perilaku
 
-- **Membuka**: tombol "Pesan sekarang" (desktop di kartu harga, HP di bar bawah). Tombol ini nonaktif selama kanvas kosong.
+- **Membuka**: tombol "Pesan sekarang" (desktop di kartu harga, HP di bar bawah). Tombol ini nonaktif selama kanvas kosong (tanpa foto dan tanpa teks).
 - **Menutup**: tombol ×, klik/ketuk lapisan gelap, tombol Esc, atau "Ubah desain". Selama proses kirim (loading), drawer tidak bisa ditutup.
 - **Isian tidak hilang**: nama, jumlah, dan catatan tetap ada saat drawer ditutup lalu dibuka lagi (state form dipegang komponen induk, atau drawer tidak di-unmount).
 - **Kanvas dan 3D tetap hidup**: `Canvas2D` dan `Viewer3D` tidak boleh di-unmount saat drawer terbuka. Ekspor dan screenshot 3D berjalan seperti sekarang walau tertutup drawer.
@@ -371,6 +438,22 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `src/constants/theme.ts` | ada | Langkah 21: `CANVAS_THEME.guide` |
 | `src/constants/printLayout.ts` | baru | Perbaikan setelah bagian 1: `thetaStart` mug/tumbler (dipindah dari `Viewer3D.tsx`, nilai sama) dan `getPositionLabels` untuk label posisi. Diimpor `EditorWorkspace` (bundle halaman) agar kanvas tidak bergantung pada bundle three.js |
 
+**Fase Studio bagian 2 (Langkah 25-30):**
+
+| Komponen | Status | Perubahan |
+| --- | --- | --- |
+| `src/components/editor/TextPanel.tsx` | baru | Panel Teks (bagian 5.8): isi, daftar font, warna, gaya, garis tepi |
+| `src/components/editor/ImageGallery.tsx` | ada | Langkah 30: prop `uploadRequestRef`, tempat galeri mendaftarkan fungsi tombol unggahnya agar tombol "Tambah foto" di kanvas kosong membuka pemilih file yang sama; validasi tidak diubah |
+| `src/components/editor/ToolButton.tsx` | baru | Langkah 27 (disetujui pengguna): `ToolButton` dipindah dari `Canvas2D.tsx` tanpa mengubah perilaku, supaya baris Gaya di panel Teks memakai tombol dan keterangan yang sama dengan toolbar. Prop baru `square` = lebar 44 px di semua layar |
+| `src/constants/canvasFonts.ts` | baru | Langkah 26: memuat 12 font kanvas lewat `next/font/local` dan daftar gaya yang tersedia per font (bagian 2) |
+| `src/app/fonts/*.woff2` dan file lisensi OFL | baru | Langkah 26: file font kanvas (Sacramento dipakai ulang) |
+| `src/components/editor/ToolbarIcons.tsx` | ada | Ikon Tambah teks, Tebal, Miring, tiga perataan |
+| `src/components/editor/Canvas2D.tsx` | ada | Tombol Tambah teks, menampilkan `TextPanel`, aturan nonaktif Cermin/Isi/Ganti foto untuk teks |
+| `src/hooks/useFabric.ts` | ada | Fungsi baru: tambah teks dan ubah properti teks terpilih (isi, font, warna, gaya, garis tepi); jumlah foto dan teks dipisah untuk ringkasan. Fungsi lama dan `styleObject` dipakai ulang |
+| `src/components/editor/EditorWorkspace.tsx`, `OrderDrawer.tsx` | ada | Teks alasan nonaktif dan ringkasan desain baru (PRD bagian 7) |
+| `src/components/editor/EditorLayout.tsx` | ada | Kunci tinggi kolom kanan juga berlaku saat panel Teks tampil |
+| `src/constants/theme.ts` | ada | `TEXT_THEME` (bagian 1) |
+
 File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tetap harus ditanyakan dulu.
 
 ---
@@ -378,8 +461,8 @@ File baru di atas sudah disetujui pengguna lewat dokumen ini. File baru lain tet
 ## 8. Yang tidak boleh berubah
 
 - Rasio kanvas, ukuran ekspor file cetak, latar putih file cetak, dan isi file cetak (`cetakan-produksi.png`). Pengecualian yang disengaja (perbaikan setelah Fase Studio bagian 1): di tumbler, bagian foto yang tersambung di tepi seberang ikut tercetak (PRD bagian 4). Gambar preview (`preview-mockup.png`) tetap berisi gelas dari 4 sudut tetap yang berlabel; hanya tampilannya yang bertema (bagian 1) dan ditambah strip nama produk.
-- Validasi galeri dan form, teks galat, dan format pesan WhatsApp (PRD bagian 7 dan 9).
+- Validasi galeri dan form, teks galat, dan format pesan WhatsApp (PRD bagian 7 dan 9). Pengecualian yang disengaja (Fase Studio bagian 2): syarat desain menjadi minimal 1 foto atau teks, dengan teks alasan dan ringkasan baru di PRD bagian 7.
 - Alur upload (`/api/upload-url` + `uploadToSignedUrl`) dan semua logika di `src/utils/`.
 - Tab "Desain" / "Preview 3D" di HP dan aturan tidak meng-unmount panel.
 - Target sentuh minimal 44 px, hanya tema terang, tanpa hex di komponen.
-- Fase Studio: alat baru hanya mengubah objek di kanvas. Kontrol, menu, dan garis bantu tidak pernah ikut ke tekstur 3D, gambar preview, atau file cetak; batas 5 foto dan validasi galeri tetap.
+- Fase Studio (bagian 1 dan 2): alat baru hanya mengubah objek di kanvas. Kontrol, menu, dan garis bantu tidak pernah ikut ke tekstur 3D, gambar preview, atau file cetak; batas 5 foto dan validasi galeri tetap.

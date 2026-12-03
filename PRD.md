@@ -42,6 +42,7 @@ MVP dianggap berhasil jika pelanggan bisa memilih produk, menata foto, melihat p
 - Form pesanan singkat: nama, jumlah, catatan.
 - Ekspor dua gambar (`cetakan-produksi.png` dan `preview-mockup.png`), upload ke Supabase Storage, lalu buka WhatsApp dengan pesan otomatis.
 - Fase UI (setelah MVP, v6.3): tampilan baru dengan identitas Sanaci Project dan form pesanan dalam drawer, tanpa fitur baru di luar yang tercantum di bagian 7 dan 8.
+- Fase Studio bagian 2 (setelah Fase 3D bagian 1): teks di kanvas dengan pilihan font, warna, gaya, garis tepi huruf, dan teks melengkung (Langkah 25-29), ditambah tombol pintas tambah foto dan teks di kanvas kosong (Langkah 30).
 
 **Di luar cakupan (roadmap)**
 
@@ -330,13 +331,13 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Keterangan galeri | PNG, JPG, atau WEBP, maksimal 3 MB per foto. Klik foto untuk menambahkannya lagi ke kanvas. (HP tanpa kalimat kedua) Diikuti catatan privasi dalam paragraf yang sama. |
 | Keterangan kanvas | Area cetak {sudut} derajat, {lebar} x {tinggi} px. Seret foto untuk menggeser, tarik sudutnya untuk memperbesar. Tombol panah keyboard menggeser sedikit. (HP: Area cetak {sudut} derajat. Seret foto untuk menggeser.) |
 | Label posisi kanvas (di bawah kanvas, kiri ke kanan) | Mug: Gagang · Belakang · Seberang gagang · Depan · Gagang. Tumbler: Belakang · Kiri · Depan · Kanan · Belakang. Nama sisi sama dengan label gambar preview 4 sudut; posisi dihitung dari geometri 3D (`src/constants/printLayout.ts`). Label aksesibilitas daftar: Letak di gelas |
-| Kanvas kosong | Kanvas masih kosong · Unggah foto di bawah untuk mulai mendesain. (sama di desktop dan HP) |
+| Kanvas kosong | Kanvas masih kosong, lalu dua tombol: Tambah foto · Tambah teks (sama di desktop dan HP; sejak Langkah 30 menggantikan kalimat "Unggah foto di bawah untuk mulai mendesain.") |
 | Keterangan Preview 3D | Seret untuk memutar 360 derajat. (HP: Geser untuk memutar 360 derajat.) |
 | Label harga | Harga per pcs |
 | Tombol buka form | Pesan sekarang |
-| Alasan "Pesan sekarang" nonaktif (desktop) | Tambahkan minimal 1 foto ke kanvas untuk memesan. |
+| Alasan "Pesan sekarang" nonaktif (desktop) | Tambahkan minimal 1 foto atau teks ke kanvas untuk memesan. |
 | Kepala drawer | LANGKAH 3 · Form pemesanan |
-| Ringkasan desain | {n} foto di desain · Ubah desain |
+| Ringkasan desain | {n} foto · {m} teks di desain · Ubah desain (bagian yang bernilai 0 tidak ditampilkan, misalnya "2 foto di desain" atau "1 teks di desain") |
 | Baris rincian harga (desktop) | {harga} x {jumlah} |
 | Tombol kirim | Kirim ke WA |
 | Strip bawah gambar preview 4 sudut | Sanaci Project · {nama produk} |
@@ -345,7 +346,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Galeri penuh | Maksimal 5 foto. Hapus salah satu untuk menambah foto lain. |
 | File terlalu besar | Ukuran foto maksimal 3 MB. |
 | Format salah | Format foto harus PNG, JPG, atau WEBP. |
-| Kanvas kosong (alasan "Kirim ke WA" nonaktif) | Tambahkan minimal satu foto ke desain. |
+| Kanvas kosong (alasan "Kirim ke WA" nonaktif) | Tambahkan minimal satu foto atau teks ke desain. |
 | Form belum valid (alasan tombol nonaktif) | Lengkapi form pesanan terlebih dahulu. |
 | Upload gagal | Gagal mengirim desain. Periksa koneksi Anda lalu coba lagi. (tombol: Coba lagi) |
 | Kirim berhasil | Desain berhasil dikirim. Jika WhatsApp tidak terbuka, tekan tombol di bawah. (tautan: Buka WhatsApp) |
@@ -356,8 +357,11 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Keterangan dan label aksesibilitas tombol toolbar (Fase Studio) | Undo · Bawa ke depan · Kirim ke belakang · Duplikat · Cermin · Isi area cetak · Pas di area cetak · Posisi · Ganti foto · Hapus |
 | Menu Posisi | Judul bagian: Ratakan · Geser. Ratakan: Rata kiri · Tengah horizontal · Rata kanan · Rata atas · Tengah vertikal · Rata bawah. Geser (tombol ikon, label aksesibilitas): Geser ke kiri · Geser ke atas · Geser ke bawah · Geser ke kanan. Petunjuk (desktop): Bisa juga dengan tombol panah keyboard. Tahan Shift untuk geser lebih jauh. |
 | Mode ganti foto (di kartu Foto Anda) | Pilih foto pengganti di bawah. (tombol: Batal) |
+| Tombol toolbar teks (Fase Studio bagian 2) | Tambah teks (keterangan dan label aksesibilitas) |
+| Teks contoh saat teks baru ditambahkan | Teks Anda |
+| Panel teks (Fase Studio bagian 2) | Judul: Teks. Label: Isi teks · Font · Warna · Garis tepi. Penghitung isi: {n}/100. Tombol warna bebas: Warna lain. Gaya (keterangan dan label aksesibilitas): Tebal · Miring · Rata kiri · Rata tengah · Rata kanan. Ketebalan garis tepi: Tipis · Sedang · Tebal. Label aksesibilitas kotak palet: Warna {nama warna}. Lengkung (Langkah 29): label Lengkung, nilai {n} di sebelah label; keterangan saat teks lebih dari satu baris: Lengkung hanya untuk teks satu baris. |
 
-## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, dan Fase 3D)
+## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, Fase 3D, dan Fase Studio bagian 2)
 
 Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan. Fase UI (Langkah 13-17) mengganti tampilan tanpa mengubah logika MVP.
 
@@ -394,7 +398,7 @@ Dikerjakan di branch `feat/ui-baru`, satu langkah satu commit. Acuan: `design/DE
 
 **Fase Studio bagian 1: pelengkap editor**
 
-Dikerjakan di branch `feat/studio`, satu langkah satu commit. Acuan tampilan: `design/DESIGN.md` bagian 5.4-5.7. Fitur ini menambah alat di kanvas 2D; validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tidak berubah. Setiap aksi baru tercatat di undo (batas 20 perubahan tetap). Foto tidak pernah diskalakan tidak seragam (tidak melar). Tidak ada paket baru. Teks dan font (bagian 2 fase ini) direncanakan setelah Fase 3D bagian 1 (Langkah 22-24).
+Dikerjakan di branch `feat/studio`, satu langkah satu commit. Acuan tampilan: `design/DESIGN.md` bagian 5.4-5.7. Fitur ini menambah alat di kanvas 2D; validasi, ekspor, upload, pesan WhatsApp, dan geometri 3D tidak berubah. Setiap aksi baru tercatat di undo (batas 20 perubahan tetap). Foto tidak pernah diskalakan tidak seragam (tidak melar). Tidak ada paket baru. Teks dan font dikerjakan di Fase Studio bagian 2 (Langkah 25-28), setelah Fase 3D bagian 1 (Langkah 22-24).
 
 18. **Toolbar ikon.** Ganti tombol teks toolbar dengan tombol ikon (SVG buatan sendiri) yang punya keterangan saat hover dan fokus di desktop, serta `aria-label`. Tambah "Duplikat" (salin objek terpilih, sedikit bergeser) dan "Cermin" (balik kiri-kanan).
 19. **Isi, pas, dan posisi.** "Isi area cetak" membuat foto terpilih menutupi seluruh area cetak; "Pas di area cetak" membuat foto terpilih masuk utuh. Keduanya meletakkan foto di tengah dan mengembalikan putaran ke 0 derajat. "Posisi" membuka menu berisi enam perataan terhadap area cetak.
@@ -410,6 +414,17 @@ Dikerjakan di branch `feat/model-3d`, satu langkah satu commit, sebelum teks + f
 22. **Meja dan bayangan.** Gelas tampak berdiri natural di atas meja krem pasir polos seperti studio foto produk (keputusan pengguna setelah versi pertama tanpa meja terasa kurang). Tepi meja memudar ke latar wadah. Bayangan jatuh dari lampu utama ditambah bayangan kontak `ContactShadows` di titik sentuh, yang dihitung sekali karena gelas tidak bergerak. Lampu utama ikut putaran kiri-kanan kamera (efek meja putar, keputusan pengguna): saat diputar terasa gelas yang berputar di bawah lampu studio, bayangan di layar selalu ke kanan-belakang seperti foto katalog, dan keempat sudut gambar preview konsisten. Intensitas lampu tidak diubah. Tanpa `scene.background`. Kamera dibatasi agar tidak turun ke bawah meja. Meja dan bayangan ikut tampil di gambar preview 4 sudut.
 23. **Mug seperti foto.** Radius dan tinggi demo baru (bagian 4), bentuk dari profil putar: atas terbuka dengan dinding dalam putih, bibir dan tepi bawah membulat, gagang huruf C tebal di tengah celah area cetak, bahan matte.
 24. **Tumbler seperti foto.** Radius dan tinggi demo baru (bagian 4), badan ramping, cincin hitam tipis, tutup putih dengan lingkaran gelap di atasnya, bahan matte. Area cetak hanya badan (tidak termasuk tutup dan cincin).
+
+**Fase Studio bagian 2: teks dan font**
+
+Dikerjakan di branch `feat/teks`, satu langkah satu commit. Acuan tampilan: `design/DESIGN.md` bagian 2, 5.4, dan 5.8. Teks adalah objek Fabric `IText` (lebar mengikuti baris terpanjang, tidak membungkus otomatis, dan bisa diketik langsung di kanvas) di kanvas yang sama dengan foto, jadi ikut ke tekstur 3D, gambar preview 4 sudut, file cetak, sambungan tepi tumbler, garis bantu tengah, dan undo (batas 20 perubahan tetap). Teks tidak pernah diskalakan tidak seragam (tidak melar). Validasi foto, upload, format pesan WhatsApp, dan geometri 3D tidak berubah. Font kanvas disimpan lokal (`next/font/local` di `src/app/fonts/`, beserta file lisensi OFL), tanpa paket baru dan tanpa memuat dari Google Fonts saat aplikasi berjalan. Keputusan pengguna (2026-12-03): fitur teks lengkap (font, warna, gaya, garis tepi), 10 font (ditambah Fredoka dan Caveat atas usulan agen, disetujui pengguna, jadi 12 font), palet tetap ditambah warna bebas, dan pesanan cukup berisi minimal 1 foto atau teks.
+
+25. **Tambah dan ubah teks.** Tombol "Tambah teks" menaruh teks contoh "Teks Anda" di tengah area cetak, dalam font bawaan (Poppins) dan warna gelap, lalu langsung memilihnya. Isi teks diketik langsung di kanvas (klik dua kali di laptop, ketuk teks yang sudah terpilih di HP; selesai dengan Esc atau klik/ketuk di luar teks) atau lewat kolom di panel Teks sebagai cadangan (keputusan pengguna 2026-12-03). Keduanya selalu sinkron, boleh beberapa baris, maksimal 100 karakter. Satu sesi mengetik (sampai mode ketik diakhiri atau kolom ditinggalkan) dihitung satu langkah undo; menekan tombol toolbar saat mengetik menyimpan ketikan dulu. Isi kosong tidak disimpan: jika pengetikan diakhiri dalam keadaan kosong, isi kembali ke sebelumnya. Kursor dan blok seleksi saat mengetik tidak ikut ke 3D, gambar preview, dan file cetak. Ukuran teks diubah lewat pegangan sudut. Alat lama yang berlaku untuk teks: urutan, Duplikat, Hapus, Pas di area cetak, Posisi, dan gerakan dua jari. Cermin, Isi area cetak, dan Ganti foto nonaktif saat teks terpilih. Syarat memesan menjadi minimal 1 foto atau teks di kanvas (bagian 7 dan 9).
+26. **Pilihan font.** Dua belas font: Poppins, Montserrat, Oswald, Bebas Neue, Playfair Display, Fredoka, Lobster, Pacifico, Caveat, Dancing Script, Great Vibes, Sacramento. Nama tiap font di daftar ditampilkan dalam font itu sendiri. Kanvas menunggu font selesai dimuat (`document.fonts.load`) sebelum menggambar teks, supaya kanvas, 3D, gambar preview, dan file cetak tidak memakai font cadangan.
+27. **Warna dan gaya teks.** Palet 10 warna tetap (nilainya di `src/constants/theme.ts`) ditambah pemilih warna bawaan browser (`<input type="color">`, tombol "Warna lain"). Gaya: Tebal, Miring, Rata kiri, Rata tengah, Rata kanan. Tebal dan Miring nonaktif untuk font yang tidak punya file gaya itu, supaya browser tidak membuat tebal atau miring palsu.
+28. **Garis tepi huruf.** Garis tepi bisa dinyalakan dan dimatikan, warnanya dipilih dengan cara yang sama seperti warna teks (palet dan "Warna lain"), dengan tiga ketebalan (Tipis, Sedang, Tebal) yang ikut membesar dan mengecil bersama teks. Garis digambar di belakang isi huruf (`paintFirst: 'stroke'`) agar huruf tidak menipis.
+29. **Teks melengkung.** Slider "Lengkung" dari -100 sampai 100 (0 = lurus): nilai positif melengkung ke atas (∩), negatif ke bawah (∪), dan 100 = setengah lingkaran. Huruf ditaruh di sepanjang busur lingkaran (`path` Fabric) yang panjangnya sama dengan panjang teks; nilai lengkung disimpan sebagai sifat `curve` objek teks sehingga ikut ke undo dan Duplikat. Satu kali geser slider = satu langkah undo. Lengkung hanya untuk teks satu baris: jika teks punya lebih dari satu baris, slider nonaktif dengan keterangan "Lengkung hanya untuk teks satu baris.", dan selama teks melengkung Enter tidak membuat baris baru. Teks melengkung diubah isinya lewat kolom panel Teks (mengetik langsung di kanvas hanya untuk teks lurus). Titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah (busur dihitung ulang). Keputusan pengguna (2026-12-03): ditambahkan di branch `feat/teks` sebelum merge; kontrol slider; nonaktif untuk teks beberapa baris.
+30. **Tombol pintas di kanvas kosong.** Selama kanvas kosong (tanpa foto maupun teks), di tengah kanvas tampil "Kanvas masih kosong" dan dua tombol: "Tambah foto" membuka pemilih file galeri yang sama dengan tombol "+ Unggah foto" (validasi 5 foto, 3 MB, dan format tidak berubah; foto yang lolos langsung masuk kanvas; galeri penuh menampilkan pesan galeri penuh di kartu Foto Anda), dan "Tambah teks" sama dengan tombol toolbar "Tambah teks". Tombol hilang begitu ada objek di kanvas dan muncul lagi jika kanvas kosong kembali (misalnya setelah Undo atau Hapus). Area di luar tombol tetap tembus ke kanvas. Keputusan pengguna (2026-12-03): tombol hanya saat kanvas kosong (bukan selalu di pojok); dikerjakan di branch `feat/teks` sebelum merge.
 
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
@@ -439,6 +454,12 @@ Dikerjakan di branch `feat/model-3d`, satu langkah satu commit, sebelum teks + f
 | 22 | Kedua gelas tampak berdiri natural di atas meja krem pasir, tidak melayang; gelas putih jelas kontras dengan meja; tepi meja memudar ke latar tanpa garis kaku; ada bayangan jatuh dari lampu dan bayangan kontak di titik sentuh; saat diputar bayangan di layar tetap ke kanan-belakang (lampu ikut kamera), termasuk di keempat sudut gambar preview; gelas tetap putih; tidak ada `scene.background`; kamera tidak bisa turun ke bawah meja; tidak ada kedip atau garis-garis di meja saat diputar; meja dan bayangan tampil di `preview-mockup.png` dan latar kotak di sekitarnya tetap `line-strong`; scene tetap `frameloop="demand"` (tidak menggambar terus-menerus); putaran 3D tetap lancar di HP asli; `tsc`, lint, build lolos |
 | 23 | Mug memakai radius dan tinggi demo baru dan `canvasHeight` sesuai rumus bagian 4; bagian atas terbuka, dinding dalam putih terlihat dari atas, bibir dan tepi bawah membulat; gagang huruf C menempel ke dinding tanpa celah, di tengah celah area cetak; bahan matte; `foto-kotak.png` tetap persegi di 3D; label posisi kanvas tetap benar; `preview-mockup.png` dan `cetakan-produksi.png` benar; semua ukuran bentuk ada di data produk; tumbler tidak berubah; kemiripan dengan `mug-keramik.jpg` dicek pengguna |
 | 24 | Tumbler memakai radius dan tinggi demo baru dan `canvasHeight` sesuai rumus bagian 4; ada cincin hitam tipis dan tutup putih dengan lingkaran gelap di atasnya; area cetak hanya badan; bahan matte; `foto-kotak.png` tetap persegi di 3D; sambungan tepi 360 derajat dan label posisi tetap benar; `preview-mockup.png` (tutup terlihat utuh) dan `cetakan-produksi.png` benar; semua ukuran bentuk ada di data produk; mug tidak berubah; kemiripan dengan `tumbler-sakura.jpg` dicek pengguna |
+| 25 | "Tambah teks" menaruh "Teks Anda" di tengah area cetak dan langsung memilihnya; isi bisa diketik langsung di kanvas (klik dua kali / ketuk teks terpilih) dan lewat kolom panel Teks, keduanya sinkron (beberapa baris, maksimal 100 karakter, tidak bisa kosong); satu sesi mengetik satu langkah undo, juga saat tombol toolbar ditekan di tengah mengetik; kursor dan blok seleksi tidak ikut ke 3D dan kedua file; halaman tidak membesar sendiri di iPhone saat mengetik; teks tidak melar; teks tampil tajam di 3D, `preview-mockup.png`, dan `cetakan-produksi.png`; sambungan tepi tumbler dan garis bantu tengah berlaku untuk teks; urutan, Duplikat, Hapus, Pas di area cetak, Posisi, dan dua jari bekerja pada teks; Cermin, Isi area cetak, dan Ganti foto nonaktif saat teks terpilih; "Pesan sekarang" dan "Kirim ke WA" aktif dengan teks saja; ringkasan desain dan alasan tombol nonaktif memakai teks baru bagian 7; panel Teks sesuai `DESIGN.md` 5.8 di 1280 px dan 360 px; fungsi foto lama tetap berjalan; `tsc`, lint, build lolos |
+| 26 | Kedua belas font tersimpan lokal beserta lisensi OFL; daftar font menampilkan nama dalam font masing-masing; mengganti font satu langkah undo dan undo memulihkan font; font benar di kanvas, 3D, `preview-mockup.png`, dan `cetakan-produksi.png`, termasuk saat sebuah font dipilih pertama kali (tidak ada font cadangan); tidak ada permintaan ke Google Fonts saat aplikasi berjalan |
+| 27 | Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna dihitung satu langkah); Tebal, Miring, dan ketiga perataan bekerja; Tebal dan Miring nonaktif untuk font tanpa gaya itu; perataan terlihat pada teks beberapa baris; semua gaya ikut ke 3D dan kedua file; kode hex palet hanya di `theme.ts` |
+| 28 | Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo; garis di belakang isi huruf; ketebalan tetap proporsional saat teks diperbesar atau diperkecil; garis tepi ikut ke 3D dan kedua file; seluruh fitur teks diuji di URL preview Vercel di laptop dan HP asli |
+| 29 | Slider "Lengkung" -100 sampai 100 melengkungkan teks satu baris ke atas (nilai positif) dan ke bawah (negatif), 0 kembali lurus; huruf tegak mengikuti busur, tidak terbalik, berurutan dari kiri ke kanan; satu geser slider satu langkah undo, dan undo memulihkan lengkung; Duplikat menyalin lengkung; titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah; slider nonaktif dengan keterangan untuk teks lebih dari satu baris, dan Enter tidak membuat baris baru selama teks melengkung; isi teks melengkung bisa diubah lewat panel; garis tepi, warna, font, Tebal/Miring berlaku pada teks melengkung; tampil di 3D, `preview-mockup.png`, dan `cetakan-produksi.png`; sambungan tepi tumbler tetap berlaku; panel sesuai `DESIGN.md` 5.8 di 1280 px dan 360 px; diuji di URL preview Vercel di laptop dan HP asli |
+| 30 | Saat kanvas kosong tampil "Kanvas masih kosong" dan tombol "Tambah foto" serta "Tambah teks" (desktop dan HP); "Tambah foto" membuka pemilih file galeri dengan validasi yang sama dan foto langsung masuk kanvas; galeri penuh memunculkan pesan galeri penuh; "Tambah teks" menambah teks seperti tombol toolbar; tombol hilang begitu ada objek dan muncul lagi saat kanvas kosong kembali; area di luar tombol tidak menghalangi kanvas; tombol muat di kanvas mug dan tumbler di 360 px dan 1280 px dengan target sentuh minimal 44 px; `tsc`, lint, build lolos; diuji di URL preview Vercel di laptop dan HP asli |
 
 ## 9. Alur Pengguna End-to-End
 
@@ -447,7 +468,7 @@ Pelanggan tidak perlu mendaftar; seluruh alur berjalan dari katalog sampai Whats
 1. Pelanggan membuka beranda dan memilih salah satu varian gelas, lalu menekan "Desain Sekarang".
 2. Next.js membuka halaman editor dinamis, misalnya `/editor/tumbler-sakura`. Ukuran kanvas dan bentuk 3D diatur otomatis dari konfigurasi produk.
 3. Pelanggan menekan "+ Unggah foto" dan memilih 1 sampai 5 foto. Sistem memeriksa ukuran dan format di perangkat. Foto yang lolos tampil sebagai thumbnail; belum ada yang dikirim ke server.
-4. Pelanggan mengetuk thumbnail, foto masuk ke tengah kanvas 2D, lalu digeser, diperbesar, diputar, atau diurutkan.
+4. Pelanggan mengetuk thumbnail, foto masuk ke tengah kanvas 2D, lalu digeser, diperbesar, diputar, atau diurutkan. Sejak Fase Studio bagian 2, pelanggan juga bisa menambah teks lewat "Tambah teks".
 5. Setiap perubahan di kanvas langsung terlihat pada gelas 3D, yang bisa diputar 360 derajat.
 6. Pelanggan menekan "Pesan sekarang". Form pemesanan terbuka di drawer (desktop) atau bottom sheet (HP), lalu pelanggan mengisi nama, jumlah, dan catatan (opsional).
 7. Pelanggan menekan "Kirim ke WA" di dalam drawer. Layar dikunci dengan pesan "Sedang memproses desain Anda...".
@@ -461,7 +482,7 @@ Pelanggan tidak perlu mendaftar; seluruh alur berjalan dari katalog sampai Whats
 | Nama | Wajib, 2-50 karakter; spasi di awal dan akhir dibuang | Nama wajib diisi (2-50 karakter). |
 | Jumlah | Bilangan bulat 1-100, default 1 | Jumlah harus antara 1 dan 100. |
 | Catatan | Opsional, maksimal 300 karakter | Catatan maksimal 300 karakter. |
-| Desain | Minimal satu foto di kanvas | Tambahkan minimal satu foto ke desain. |
+| Desain | Minimal satu foto atau teks di kanvas | Tambahkan minimal satu foto atau teks ke desain. |
 
 Pesan galat tampil di bawah field setelah field disentuh. Tombol "Kirim ke WA" nonaktif selama form tidak valid atau kanvas kosong, dengan keterangan singkat alasannya di bawah tombol. Sejak v6.3, tombol "Pesan sekarang" (pembuka drawer) juga nonaktif selama kanvas kosong. Isian form tidak hilang saat drawer ditutup. Validasi cukup di browser karena data form tidak dikirim ke server, hanya ke WhatsApp.
 

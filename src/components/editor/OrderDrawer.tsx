@@ -21,6 +21,7 @@ type OrderDrawerProps = {
   locked: boolean; // true selama proses kirim: drawer tidak bisa ditutup
   productName: string;
   photoCount: number;
+  textCount: number;
   thumbnailUrl: string; // data URL dari exportThumbnail(); kosong jika belum ada
   canvasWidth: number; // untuk rasio thumbnail
   canvasHeight: number;
@@ -29,6 +30,15 @@ type OrderDrawerProps = {
 };
 
 const THUMBNAIL_WIDTH = 240;
+
+// Ringkasan isi desain (PRD bagian 7): "{n} foto · {m} teks di desain".
+// Bagian yang bernilai 0 tidak ditampilkan.
+function describeDesign(photoCount: number, textCount: number) {
+  const parts: string[] = [];
+  if (photoCount > 0) parts.push(`${photoCount} foto`);
+  if (textCount > 0) parts.push(`${textCount} teks`);
+  return `${parts.join(" · ")} di desain`;
+}
 
 // true di browser, false saat render di server (portal butuh document.body)
 const subscribeNoop = () => () => {};
@@ -46,6 +56,7 @@ export default function OrderDrawer({
   locked,
   productName,
   photoCount,
+  textCount,
   thumbnailUrl,
   canvasWidth,
   canvasHeight,
@@ -189,7 +200,7 @@ export default function OrderDrawer({
             )}
             <div className="min-w-0">
               <p className="font-semibold">{productName}</p>
-              <p className="text-sm text-muted">{photoCount} foto di desain</p>
+              <p className="text-sm text-muted">{describeDesign(photoCount, textCount)}</p>
               <button
                 type="button"
                 onClick={requestClose}
