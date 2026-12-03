@@ -9,18 +9,13 @@ type ProductCardProps = {
   eager?: boolean;
 };
 
-// Keterangan area cetak dari data produk, tanpa menambah field baru
-function printDescription(product: Product): string {
-  return product.hasHandle
-    ? `Cetak ${product.printArcDeg} derajat, bebas gagang`
-    : `Cetak keliling ${product.printArcDeg} derajat`;
-}
-
 // Kartu produk katalog (DESIGN.md bagian 4.3)
 export default function ProductCard({ product, eager = false }: ProductCardProps) {
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
-      {/* Foto katalog: public/images/{id}.jpg */}
+      {/* Foto katalog: public/images/{id}.jpg. object-contain: foto potret
+          (tumbler 3:4) tampil utuh dengan latar kartu di kiri-kanan, foto
+          persegi tetap penuh (keputusan pengguna, Langkah 31) */}
       <div className="relative aspect-square bg-soft">
         <Image
           src={`/images/${product.id}.jpg`}
@@ -28,15 +23,15 @@ export default function ProductCard({ product, eager = false }: ProductCardProps
           fill
           loading={eager ? "eager" : "lazy"}
           sizes="(min-width: 768px) 280px, 50vw"
-          className="object-cover"
+          className="object-contain"
         />
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3 md:p-4">
         <h3 className="font-heading text-[13px] font-semibold md:text-base">{product.name}</h3>
-        {/* Keterangan disembunyikan di HP */}
-        <p className="hidden text-xs text-muted md:block">
-          {printDescription(product)}
+        {/* Ringkasan produk (Langkah 31), satu baris; disembunyikan di HP */}
+        <p className="hidden truncate text-xs text-muted md:block" title={product.summary}>
+          {product.summary}
         </p>
         <p className="text-[13px] font-semibold text-accent-strong md:text-base">
           {formatRupiah(product.price)}
