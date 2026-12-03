@@ -43,16 +43,17 @@ export default function Home() {
                 STUDIO MOCKUP 3D
               </p>
               <h1 className="mt-2">
-                <span className="block font-heading text-[26px] leading-tight font-bold text-white md:text-[52px]">
-                  Rancang gelas
+                {/* Judul baru (Langkah 36); semula "Rancang gelas" + "Anda sendiri" */}
+                <span className="block font-heading text-2xl leading-tight font-bold text-white md:text-[44px]">
+                  Custom gelas impian Anda bareng
                 </span>{" "}
-                {/* Font script hanya untuk dua kata ini */}
+                {/* Font script untuk nama toko, sama dengan header */}
                 <span className="block font-script text-[48px] leading-[1.05] font-normal text-accent md:text-[96px]">
-                  Anda sendiri
+                  Sanaci Project
                 </span>
               </h1>
               <p className="mt-3 text-sm text-on-brand-muted md:mt-4 md:text-lg">
-                Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu
+                Pilih produk, tata foto dan teks, lihat hasilnya dalam 3D, lalu
                 kirim pesanan ke WhatsApp admin.
               </p>
               {/* Tombol emas hanya di layar >= 768 px */}

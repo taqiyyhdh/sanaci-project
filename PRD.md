@@ -334,10 +334,11 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 
 | Konteks | Teks |
 | --- | --- |
-| Header katalog (kanan, layar lebar) | Pesanan dikonfirmasi admin lewat WhatsApp |
+| Header katalog (kanan, layar lebar) | Pesanan dikonfirmasi admin lewat WhatsApp, lalu tombol Chat admin (sejak Langkah 36; HP: tombol ikon saja, label aksesibilitas Chat admin lewat WhatsApp). Tombol membuka WhatsApp admin dengan pesan awal: Halo Admin Sanaci Project, saya ingin bertanya. |
+| Nama toko di header (katalog dan studio desktop) | Sanaci Project (sejak Langkah 36 dengan font script, bukan SANACI PROJECT kapital) |
 | Eyebrow hero | STUDIO MOCKUP 3D |
-| Judul beranda | Rancang gelas Anda sendiri |
-| Kalimat beranda | Pilih produk, tata hingga 5 foto, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin. |
+| Judul beranda | Custom gelas impian Anda bareng Sanaci Project (sejak Langkah 36; "Sanaci Project" dengan font script. Semula: Rancang gelas Anda sendiri) |
+| Kalimat beranda | Pilih produk, tata foto dan teks, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin. (sejak Langkah 36; semula "tata hingga 5 foto": batas 5 foto sudah tampil di studio, dan fitur teks perlu disebut) |
 | Tombol hero (desktop) | Lihat produk |
 | Tiga langkah | 01 Pilih produk · 02 Tata foto · 03 Kirim ke WhatsApp (HP: langkah ketiga "Kirim ke WA") |
 | Judul daftar produk | Pilih produk |
@@ -385,7 +386,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Teks contoh saat teks baru ditambahkan | Teks Anda |
 | Panel teks (Fase Studio bagian 2) | Judul: Teks. Label: Isi teks · Font · Warna · Garis tepi. Penghitung isi: {n}/100. Tombol warna bebas: Warna lain. Gaya (keterangan dan label aksesibilitas): Tebal · Miring · Rata kiri · Rata tengah · Rata kanan. Ketebalan garis tepi: Tipis · Sedang · Tebal. Label aksesibilitas kotak palet: Warna {nama warna}. Lengkung (Langkah 29): label Lengkung, nilai {n} di sebelah label; keterangan saat teks lebih dari satu baris: Lengkung hanya untuk teks satu baris. |
 
-## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, Fase 3D, Fase Studio bagian 2, dan Fase Produk Asli)
+## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, Fase 3D, Fase Studio bagian 2, Fase Produk Asli, dan Fase UI bagian 2)
 
 Pengerjaan berjalan dalam tiga fase berurutan; setiap fase menghasilkan sesuatu yang bisa didemokan. Setelah langkah 12, MVP siap dipakai berjualan. Fase UI (Langkah 13-17) mengganti tampilan tanpa mengubah logika MVP.
 
@@ -462,6 +463,12 @@ Dikerjakan di branch `feat/produk-asli`, satu langkah satu commit, setelah Fase 
 
 Bentuk 3D Langkah 32-35 tetap dibangun dari data produk (`shape`) dan profil putar, seperti Fase 3D bagian 1; area cetak hanya badan lurus. Detail bentuk (jenis gagang, kaki, bahu, leher, tutup) ditambah ke tipe `shape` per langkah.
 
+**Fase UI bagian 2: header dan hero**
+
+Dikerjakan di branch `feat/header-hero` setelah Fase Produk Asli di-merge (PR #7). Ide pengguna (2026-12-03): nama toko di header memakai font script yang sama dengan hero, judul hero diganti, dan header katalog diberi tombol ke WhatsApp admin. Keputusan pengguna: sapaan tetap "Anda" (bukan "impianmu"); font script di header katalog dan header studio desktop, ditulis "Sanaci Project"; tombol WA desktop = kalimat + tombol "Chat admin", HP = tombol ikon. Tidak ada paket baru; ikon WhatsApp berupa SVG inline sederhana (bukan logo resmi, tanpa library ikon). Alur pesanan dan pesan WhatsApp pesanan (bagian 9) tidak berubah.
+
+36. **Header script, hero baru, dan tombol WhatsApp admin.** Nama toko di header katalog dan header studio desktop menjadi "Sanaci Project" dengan `font-script` putih (judul hero tetap emas). Judul hero menjadi "Custom gelas impian Anda bareng" (Poppins) lalu "Sanaci Project" (`font-script`, ukuran sama dengan "Anda sendiri" sebelumnya). Header katalog: di desktop kalimat "Pesanan dikonfirmasi admin lewat WhatsApp" lalu tombol "Chat admin"; di HP tombol ikon 44 px. Tombol membuka `wa.me` admin (`getAdminNumber` dan `buildWhatsAppUrl` dari `whatsappGenerator.ts`) dengan pesan awal bagian 7, di tab baru; jika nomor admin belum diatur, tombol tidak tampil.
+
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
 | Langkah | Selesai jika |
@@ -501,6 +508,7 @@ Bentuk 3D Langkah 32-35 tetap dibangun dari data produk (`shape`) dan profil put
 | 33 | Mug Jengki punya kaki melebar di bawah area cetak dan gagang kotak membulat yang menempel tanpa celah; area cetak tidak termasuk kaki; meja dan bayangan tetap benar; kemiripan dengan `mug-jengki.jpg` dicek pengguna |
 | 34 | Tumbler aluminium punya bahu dan leher di atas area cetak dan tutup hitam berlidah berlubang (tanpa karabiner, keputusan pengguna); area cetak hanya badan lurus; sambungan tepi 360 derajat tetap benar; tutup terlihat utuh di `preview-mockup.png`; kemiripan dengan `tumbler-aluminium.jpg` dicek pengguna |
 | 35 | Tumbler stainless punya bahu bulat, leher baja, tutup baja + bambu, dan pegangan baja; area cetak hanya badan lurus; bagian baja tampak mengilap dan bambu bertekstur warna kayu polos (tanpa gambar tekstur baru); gelas dan pegangan terlihat utuh di `preview-mockup.png`; kemiripan dengan `tumbler-stainless.jpg` dicek pengguna; seluruh Fase Produk Asli diuji di URL preview Vercel di laptop dan HP asli |
+| 36 | Header katalog dan header studio desktop menampilkan "Sanaci Project" dengan `font-script`, tinggi header tetap 72 / 64 px; judul hero "Custom gelas impian Anda bareng Sanaci Project" dengan "Sanaci Project" `font-script`, rapi di 1280 px dan 360 px; tombol "Chat admin" (desktop) dan tombol ikon (HP) di header katalog membuka WhatsApp admin dengan pesan awal di tab baru, target sentuh minimal 44 px, punya label aksesibilitas; tombol tidak tampil jika nomor admin kosong; tidak ada warna hex di komponen; `tsc`, lint, build lolos; diuji di URL preview Vercel di laptop dan HP asli |
 
 ## 9. Alur Pengguna End-to-End
 

@@ -17,7 +17,8 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-// Font script (DESIGN.md bagian 2): Sacramento 400, HANYA untuk "Anda sendiri" di hero.
+// Font script (DESIGN.md bagian 2): Sacramento 400, untuk nama toko "Sanaci Project"
+// di judul hero dan header (sejak Langkah 36; semula hanya "Anda sendiri" di hero).
 // Disimpan di proyek (subset latin dari Google Fonts, lisensi OFL di fonts/OFL.txt)
 // karena unduhan dari Google Fonts saat `npm run dev` sering gagal di mesin lokal.
 const sacramento = localFont({
