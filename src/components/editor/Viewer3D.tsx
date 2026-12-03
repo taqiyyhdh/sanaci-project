@@ -76,6 +76,10 @@ const LID_TOP_OFFSET = 0.002;
 // Titik terendah gelas: pembulatan tepi bawah ada di BAWAH area cetak,
 // jadi gelas sedikit lebih rendah dari dasar area cetak. Dipakai untuk meja.
 function getBottomY(height: number, shape: ProductShape): number {
+  // Mug berkaki (Langkah 33): tepi bawah badan membulat, lalu kaki di bawahnya
+  if (shape.kind === "mug" && shape.foot) {
+    return -height / 2 - shape.foot.stepRound - shape.foot.height;
+  }
   return -height / 2 - shape.baseRound;
 }
 
@@ -177,16 +181,33 @@ function createMugProfile(
   height: number,
   shape: MugShape,
 ): { points: Vector2[]; innerStart: number } {
-  const { wallThickness, baseThickness, rimRound, baseRound } = shape;
+  const { wallThickness, baseThickness, rimRound, baseRound, foot } = shape;
   const top = height / 2;
   const printBottom = -height / 2;
-  const bottom = printBottom - baseRound; // titik terendah
+  // Titik terendah: dasar kaki (mug berkaki) atau tepi bawah badan
+  const bottom = foot ? printBottom - foot.stepRound - foot.height : printBottom - baseRound;
   const innerRadius = radius - wallThickness;
-  const innerFloor = bottom + baseThickness;
+  // Lantai dalam. Mug berkaki: tidak lebih rendah dari batas bawah area
+  // cetak, karena di bawahnya badan menyempit jadi kaki (lebih sempit dari
+  // rongga); kaki menjadi bagian padat di bawah rongga, seperti mug asli.
+  const innerFloor = foot
+    ? Math.max(bottom + baseThickness, printBottom)
+    : bottom + baseThickness;
   const { points, add, addArc } = createProfileBuilder();
 
   add(0, bottom); // tengah dasar luar
-  addArc(radius - baseRound, printBottom, baseRound, -Math.PI / 2, 0); // tepi bawah
+  if (foot) {
+    // Mug berkaki (Langkah 33, Jengki): tepi dasar kaki membulat, dinding
+    // kaki tegak sedikit lebih sempit dari badan, langkan kecil keluar, lalu
+    // tepi bawah badan membulat naik ke dinding area cetak
+    const footRadius = radius - foot.inset;
+    const footTop = printBottom - foot.stepRound;
+    addArc(footRadius - baseRound, bottom + baseRound, baseRound, -Math.PI / 2, 0); // tepi dasar kaki
+    add(footRadius, footTop); // dinding kaki
+    addArc(radius - foot.stepRound, printBottom, foot.stepRound, -Math.PI / 2, 0); // tepi bawah badan
+  } else {
+    addArc(radius - baseRound, printBottom, baseRound, -Math.PI / 2, 0); // tepi bawah
+  }
   add(radius, top); // dinding luar lurus (area cetak)
   addArc(radius - rimRound, top, rimRound, 0, Math.PI / 2); // bibir, sisi luar
   addArc(innerRadius + rimRound, top, rimRound, Math.PI / 2, Math.PI); // bibir, sisi dalam
@@ -287,12 +308,22 @@ function createHandleCurve(radius: number, shape: MugShape): CatmullRomCurve3 {
     return new CatmullRomCurve3(points);
   }
 
-  const power = 2 / HANDLE_SQUARENESS[style];
+  // Bagian atas boleh lebih kotak dari bagian bawah (`topSquareness`,
+  // Langkah 33: sudut luar atas gagang Jengki hampir siku, bawahnya tetap
+  // melengkung). Di sudut tengah (0°) kedua pangkat bertemu tanpa patahan,
+  // karena cos dan sin di sana bernilai 1 dan 0 untuk keduanya.
+  const bottomPower = 2 / HANDLE_SQUARENESS[style];
+  const topPower = 2 / (shape.handle.topSquareness ?? HANDLE_SQUARENESS[style]);
   for (let i = 0; i <= HANDLE_STEPS; i++) {
     const angle = Math.PI / 2 - (Math.PI * i) / HANDLE_STEPS; // 90° → -90°
+    const power = angle > 0 ? topPower : bottomPower;
+    // Setengah bawah makin ke bawah makin dekat ke badan (`bottomNarrow`,
+    // Langkah 33: sisi luar gagang Jengki miring ke dalam, lubang menyempit
+    // ke bawah). 0 = D biasa; di titik terjauh (0°) faktornya 1, jadi mulus.
+    const narrow = angle < 0 ? 1 - (shape.handle.bottomNarrow ?? 0) * -Math.sin(angle) : 1;
     points.push(
       new Vector3(
-        radius + axisReach * signedPow(Math.cos(angle), power),
+        radius + axisReach * narrow * signedPow(Math.cos(angle), power),
         centerY + halfHeight * signedPow(Math.sin(angle), power),
         0,
       ),

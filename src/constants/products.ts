@@ -7,8 +7,15 @@ export type MugShape = {
   readonly wallThickness: number; // tebal dinding; bagian atas terbuka
   readonly baseThickness: number; // tebal dasar (lantai bagian dalam)
   readonly rimRound: number; // jari-jari pembulatan bibir atas
-  readonly baseRound: number; // jari-jari pembulatan tepi bawah
+  readonly baseRound: number; // jari-jari pembulatan tepi bawah (dasar kaki jika ada kaki)
   readonly roughness: number; // 0 = mengilap, 1 = matte
+  // Kaki di bawah area cetak, gaya mug "stacking" (Langkah 33, Mug Jengki).
+  // Tanpa kaki (Impor, Boger): tepi bawah badan langsung membulat ke dasar.
+  readonly foot?: {
+    readonly height: number; // tinggi dinding kaki
+    readonly inset: number; // kaki lebih sempit dari badan sebesar ini (jari-jari)
+    readonly stepRound: number; // pembulatan tepi bawah badan di atas kaki
+  };
   readonly handle: {
     // Bentuk lengkung gagang (Langkah 32):
     // - 'd': huruf D, sisi luar hampir tegak, sudut membulat (Jengki, sampai Langkah 33)
@@ -20,6 +27,13 @@ export type MugShape = {
     readonly height: number; // tinggi gagang: jarak sumbu pangkal atas ke pangkal bawah
     readonly tubeRadius: number; // jari-jari penampang gagang (pangkal atas untuk 'heart')
     readonly tipRadius?: number; // 'heart': jari-jari penampang di ujung runcing bawah
+    // 'd'/'c': kekotakan setengah atas gagang jika beda dari bawahnya
+    // (Langkah 33, Jengki: sudut luar atas hampir siku). Makin besar makin siku.
+    readonly topSquareness?: number;
+    // 'd'/'c': 0..1, setengah bawah gagang makin ke bawah makin dekat ke
+    // badan (Langkah 33, Jengki: sisi luar miring ke dalam, lubang menyempit
+    // ke bawah). 0 atau kosong = tidak menyempit.
+    readonly bottomNarrow?: number;
     readonly centerY: number; // tengah gagang dari tengah area cetak
   };
 };
@@ -186,8 +200,25 @@ export const PRODUCT_LIST = {
     printArcDeg: 360, // full wrap, sambungan di gagang (keputusan pengguna)
     shape: {
       ...MUG_SHAPE_BASE,
-      // Sementara gagang D demo; bentuk mirip foto di Langkah 33
-      handle: { style: 'd', reach: 0.6, height: 0.95, tubeRadius: 0.09, centerY: 0.05 },
+      // Langkah 33, dari mug-jengki.jpg (badan 8 cm = 597 px, 1 cm = 0,2):
+      // kaki Ø7,3 cm setinggi ±0,9 cm di bawah tepi bawah badan yang
+      // membulat; tinggi total ±8,3 cm (dokumen ±8,5 cm).
+      foot: { height: 0.18, inset: 0.07, stepRound: 0.05 },
+      // Gagang kotak tebal (±1 cm): lengan atas mendatar ±1,6 cm di bawah
+      // bibir (pangkal y 0,41), sisi luar tegak, kembali ke badan ±6,6 cm di
+      // bawah bibir (y -0,59). Revisi setelah cek pengguna: sudut luar atas
+      // hampir siku (topSquareness 6), bawah tetap melengkung (3); bukan D
+      // sempurna: makin ke bawah makin dekat ke badan (bottomNarrow 0,4);
+      // lubang lebih kecil (menjorok ±3,35 → ±2,9 cm). Tinggi tetap.
+      handle: {
+        style: 'd',
+        reach: 0.58,
+        height: 1.0,
+        tubeRadius: 0.105,
+        centerY: -0.09,
+        topSquareness: 6,
+        bottomNarrow: 0.4,
+      },
     },
   }),
   'mug-boger': defineProduct({
