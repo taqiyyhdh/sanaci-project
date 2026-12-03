@@ -19,11 +19,12 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
 | Studio bagian 2. Teks dan font | 25-30 | Selesai (di-merge ke `main` lewat PR #5 dan #6, `b2a6289`) |
-| Produk asli. Lima produk UMKM | 31-35 | Langkah 31-35 selesai, kecuali uji akhir di URL preview Vercel (branch `feat/produk-asli`, belum di-push) |
+| Produk asli. Lima produk UMKM | 31-35 | Selesai, di-merge ke `main` lewat PR #7 (`de97a29`); hasil uji akhir di URL preview Vercel belum dicatat |
+| UI bagian 2. Header dan hero | 36 | Langkah 36 selesai, kecuali uji di URL preview Vercel (branch `feat/header-hero`, belum di-push) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna push `feat/produk-asli` (`git push -u origin feat/produk-asli`, branch baru) dan menguji seluruh Fase Produk Asli di URL preview Vercel di laptop dan HP (kriteria terakhir DoD 35); sesudah itu catat hasil uji, push, lalu merge. Branch `feat/produk-asli` belum di-push (pengguna push nanti, `git push -u origin feat/produk-asli`). Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push `feat/header-hero` (`git push -u origin feat/header-hero`), uji Langkah 36 di URL preview Vercel, lalu merge. Sesudah itu: halaman detail produk (ide pengguna 2026-12-03) sebagai fase baru di branch tersendiri, diawali draf PRD dan tata letak DESIGN. Fase Produk Asli sudah di-merge (PR #7); pengguna mengonfirmasi hasil uji akhirnya di URL preview Vercel agar kriteria terakhir DoD 35 bisa dicentang. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -746,6 +747,26 @@ Catatan:
 - `Viewer3D` (di dalam penanda `geometri-gelas`): `getBottleLevels` kini per gaya tutup dengan `top` (puncak lidah atau pegangan; semula `tabTop`), `createBottleProfile` memilih bahu `dome`/`cone`, fungsi baru `createBambooProfile` (piringan bambu bertepi bulat) dan `createBambooHandleCurve` (U terbalik bersudut bulat dari poros kiri ke kanan, `CatmullRomCurve3` centripetal). `BottleModel` dipecah: `LoopCapModel` (aluminium, isi sama) dan `BambooCapModel` (kerah baja, seal, tutup baja, piringan bambu, pegangan `tubeGeometry`, dua poros kecil). Bahan baja metalness 0,9 / kekasaran 0,3. Warna baru di `theme.ts`: `steel`, `seal`, `bamboo`.
 - Bentuk `tumbler` lama (`TumblerShape`, `TumblerModel`) kini tidak dipakai produk mana pun; dibiarkan karena masih dirujuk PRD sebagai riwayat produk demo.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; uji Node stainless 14/14 (titik terendah, dinding meliputi area cetak 17 cm, sisi lurus 17,2 cm, bahu kubah menyempit mulus tegak di awal 91 derajat, tanpa titik berimpit, tinggi 25,2 cm, tutup lebih lebar dari kerah dan seal lebih sempit, urutan ketinggian benar, piringan bambu, pegangan berujung di poros (x ±0,586, y 2,99), puncak = top 3,886, lebar 1,282, simetris); profil aluminium sama persis dengan sebelum Langkah 35; uji botol 18/18, mug 11/11, gagang 20/20, data produk 17/17 tetap lolos. Pengguna mengecek bentuk, bahan, dan diameter akhir di `npm run dev` (2026-12-03): sesuai; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji seluruh fase di URL preview Vercel (menunggu push).
+
+## Fase UI bagian 2: Header dan hero
+
+Acuan: PRD bagian 7 dan 8 (Langkah 36 dan DoD), `design/DESIGN.md` bagian 2, 4, dan 5.1. Branch: `feat/header-hero` (dibuat dari `main` setelah PR #7).
+
+Ide dan keputusan pengguna (2026-12-03): nama toko di header memakai font script seperti "Anda sendiri"; judul hero "Custom gelas impian Anda bareng Sanaci Project" dengan "Sanaci Project" font script (sapaan tetap "Anda", bukan "impianmu" usulan awal pengguna); font script di header katalog dan header studio desktop, ditulis "Sanaci Project"; tombol WhatsApp admin di header katalog (desktop kalimat + tombol "Chat admin", HP tombol ikon); dikerjakan di branch baru setelah Fase Produk Asli di-merge.
+
+### Langkah 36: Header script, hero baru, dan tombol WhatsApp admin
+- [x] Header katalog dan header studio desktop menampilkan "Sanaci Project" dengan `font-script`, tinggi header tetap (dicek pengguna)
+- [x] Judul hero baru rapi di 1280 px dan 360 px (dicek pengguna)
+- [x] Tombol "Chat admin" (desktop) dan ikon (HP) membuka WhatsApp admin dengan pesan awal di tab baru; 44 px; label aksesibilitas
+- [x] Tombol tidak tampil jika nomor admin kosong (logika: tautan hanya dirender jika `getAdminNumber()` tidak null; `parseAdminNumber` mengembalikan null untuk nilai kosong atau salah format)
+- [x] Tanpa hex di komponen; `tsc`, lint, build lolos
+- [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+
+Catatan:
+- `SiteHeader`: nama toko "Sanaci Project" `font-script` putih 24 / 26 px (setelah cek pengguna: diperkecil dari 28 / 32 dan warna diganti dari `accent` ke putih karena lebih jelas di latar hijau tua dan membedakan dari judul hero emas) (`leading-none`, `whitespace-nowrap`), tinggi header tetap `h-16` / `md:h-[72px]`. Kanan: kalimat (≥ 768 px) lalu tautan `wa.me` dari `getAdminNumber()` + `buildWhatsAppUrl()` (`whatsappGenerator.ts`, tidak diubah) dengan pesan awal konstanta `ADMIN_CHAT_MESSAGE`, `target="_blank" rel="noopener noreferrer"`, `aria-label="Chat admin lewat WhatsApp"`; HP `size-11` ikon saja, desktop `md:w-auto md:px-4` ikon + teks "Chat admin" (`aria-hidden`, label di `aria-label`); tepi `accent`, hover `brand-raised`. Ikon gelembung chat SVG inline (`ChatIcon`), bukan logo WhatsApp resmi. Tanpa nomor admin yang valid, tautan tidak dirender.
+- `StudioHeader` desktop: nama toko `font-script` 26 px putih (semula 32 `accent`). HP tetap logo saja.
+- `page.tsx` hero: "Custom gelas impian Anda bareng" Poppins 700 24 / 44 px lalu "Sanaci Project" `font-script` 48 / 96 px (sama dengan "Anda sendiri" sebelumnya). Kalimat hero diganti "Pilih produk, tata foto dan teks, lihat hasilnya dalam 3D, lalu kirim pesanan ke WhatsApp admin." (permintaan pengguna: tanpa "hingga 5 foto"; usulan agen menambah "dan teks" disetujui). Langkah "02 Tata foto" tidak diubah. Komentar usang di `globals.css` dan `layout.tsx` (font script "hanya Anda sendiri") diperbarui; nilai tidak berubah.
+- Diuji agen: `tsc`, lint, build lolos; tanpa hex di komponen; di `next start` katalog memuat judul baru, "Sanaci Project" font script, "Chat admin", label aksesibilitas, dan `href="https://wa.me/<nomor>?text=Halo%20Admin%20Sanaci%20Project%2C%20saya%20ingin%20bertanya."` (tanpa "Rancang gelas" dan "SANACI PROJECT"); header studio memuat `font-script`; `/editor/xyz` HTTP 200. Pengguna mengecek di `npm run dev` (2026-12-03), termasuk ukuran dan warna putih nama toko serta kalimat hero baru: sesuai; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel.
 
 ## Masalah terbuka
 

@@ -59,8 +59,9 @@ export default function StudioHeader({ productName }: StudioHeaderProps) {
             loading="eager"
             className="size-10 rounded-lg object-cover"
           />
-          <span className="font-heading text-lg font-bold tracking-wide text-white">
-            SANACI PROJECT
+          {/* Nama toko dengan font script, sama dengan header katalog (Langkah 36) */}
+          <span className="font-script text-[26px] leading-none whitespace-nowrap text-white">
+            Sanaci Project
           </span>
         </Link>
 
