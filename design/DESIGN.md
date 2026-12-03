@@ -84,7 +84,7 @@ Kontras sudah dihitung dan lolos 4,5:1 untuk: `foreground`, `muted`, `primary`, 
   - Garis pemisah krem `#F6F7EC` (`background`), tebal ±4 px di kotak 1024.
   - Strip bawah setinggi 8% sisi kotak, latar `brand`: "Sanaci Project" (`accent`, tebal) lalu " · {nama produk}" (`#D3E0C8`, `on-brand-muted`).
   - Ukuran 2048 x (2048 + 82) px (kotak 1024; turun ke 768 jika > 5 MB). Pengaturan render gelas (cahaya, tone mapping, kamera) tidak berubah. Tidak boleh ada sisa warna pink lama.
-- `TEXT_THEME` (teks di kanvas, Fase Studio bagian 2, PRD Langkah 25-28). Nilai awal; boleh disetel saat implementasi, nilai akhir dicatat di `PROGRESS.md`:
+- `TEXT_THEME` (teks di kanvas, Fase Studio bagian 2, PRD Langkah 25-29). Nilai awal; boleh disetel saat implementasi, nilai akhir dicatat di `PROGRESS.md`:
   - Palet 10 warna (urutan tampil, nama untuk label aksesibilitas "Warna {nama warna}"): Hitam `#1A1A1A`, Putih `#FFFFFF`, Hijau tua `#0A341B`, Emas `#C9A86A`, Merah `#C62828`, Merah muda `#D81B60`, Oranye `#EF6C00`, Kuning `#F9A825`, Biru `#1565C0`, Ungu `#6A1B9A`. Warna teks dicetak, jadi palet ini bebas dari palet situs.
   - Teks baru: Hitam. Garis tepi saat pertama dinyalakan: Putih, ketebalan Sedang.
   - Mode ketik di kanvas (`CANVAS_THEME`, Langkah 25): kursor dan garis tepi mode ketik = `selection` (primary), blok teks terpilih = `textSelection` `rgba(44, 100, 67, 0.25)` (primary transparan). Hanya di lapisan atas kanvas, tidak ikut ke 3D dan ekspor.
@@ -309,7 +309,7 @@ HP 360 px (sejak Langkah 25: dua baris, 6 kolom sama lebar, selebar kartu):
 - Digambar di lapisan atas Fabric (`contextTop`), bukan sebagai objek, sehingga tidak masuk JSON undo, tekstur 3D, gambar preview, atau file cetak. Dihapus saat `mouse:up`.
 - Catatan: di mug, garis tengah vertikal = sisi seberang gagang; di tumbler = bagian depan.
 
-### 5.8 Panel teks (Fase Studio bagian 2, Langkah 25-28)
+### 5.8 Panel teks (Fase Studio bagian 2, Langkah 25-29)
 
 ```
    (toolbar: [T+] Tambah teks)
@@ -325,6 +325,8 @@ HP 360 px (sejak Langkah 25: dua baris, 6 kolom sama lebar, selebar kartu):
    │ Warna                                         │  ← 27
    │ (●)(●)(●)(●)(●)(●)(●)(●)(●)(●)[+]            │
    │ [ B ][ I ]   [≡kiri][≡tengah][≡kanan]         │
+   │ Lengkung                                   0 │  ← 29
+   │ ∪ ──────────────●────────────── ∩             │
    │ Garis tepi                          [ ○━━ ]  │  ← 28
    │ (●)(●)(●)(●)(●)(●)(●)(●)(●)(●)[+]            │  (hanya saat menyala)
    │ [ Tipis ][ Sedang ][ Tebal ]                  │
@@ -342,6 +344,7 @@ HP 360 px (sejak Langkah 25: dua baris, 6 kolom sama lebar, selebar kartu):
 - **Font** (Langkah 26): tombol pembuka daftar setinggi 48 px, `rounded-lg border border-line`, nama font aktif dalam font itu sendiri, ikon panah bawah di kanan. Daftar tampil tepat di bawah tombol dalam alur halaman (tidak melayang), `role="listbox"`, 12 baris 44 px, nama tiap font 18 px dalam fontnya, font aktif bertanda centang dan `bg-soft`. Tertutup setelah memilih, lewat Esc, atau klik di luar. Panah atas/bawah memindah pilihan.
 - **Warna** (Langkah 27): kotak warna bulat 28 px di dalam area sentuh 44 px, urutan sesuai `TEXT_THEME`. Putih diberi tepi 1 px `line-strong` agar terlihat. Warna aktif: `ring-2 ring-primary ring-offset-2`. Tombol terakhir "Warna lain": ikon plus di dalam lingkaran bergaris, membuka `<input type="color">` bawaan browser. Jika warna aktif bukan dari palet, tombol "Warna lain" yang diberi cincin dan isinya berwarna itu. Desktop satu baris (11 x 44 + 10 x 4 px), HP grid 6 kolom.
 - **Gaya** (Langkah 27): satu baris tombol ikon 44 px bergaya toolbar (5.4): Tebal (huruf B), Miring (huruf I miring), lalu jarak 12 px, Rata kiri, Rata tengah, Rata kanan (tiga ikon garis). Tombol aktif bergaya "tombol aktif" 5.4 dengan `aria-pressed`. Keterangan (tooltip) desktop sama seperti toolbar. Tebal/Miring nonaktif (`opacity-50`) untuk font yang tidak punya gaya itu (bagian 2); jika font diganti ke font tanpa gaya itu, gaya tersebut dilepas.
+- **Lengkung** (Langkah 29): label "Lengkung" (Inter 500 13 px `foreground`) dengan nilai {n} (Inter 500 13 px `muted`, angka tabular) rata kanan sejajar label. Di bawahnya `<input type="range">` -100..100 langkah 1, selebar panel, area sentuh tinggi 44 px, warna jalur dan pegangan `accent-primary` (warna bawaan browser lain tidak dipakai). Di kiri dan kanan slider ikon kecil `muted` ∪ dan ∩ (`aria-hidden`) sebagai petunjuk arah. Teks lebih dari satu baris: slider nonaktif (`opacity-50`) dan di bawahnya keterangan "Lengkung hanya untuk teks satu baris." (12 px `muted`). Satu kali geser (sampai dilepas) satu langkah undo; panah keyboard tetap menggeser per langkah.
 - **Garis tepi** (Langkah 28): sakelar `role="switch"` di kanan label (44 px area sentuh; nyala `bg-primary`, mati `bg-line-strong`, bulatan putih). Saat menyala, di bawahnya tampil baris warna (sama seperti Warna) dan tiga tombol segmen "Tipis", "Sedang", "Tebal" (44 px, Inter 500 13 px, aktif `bg-soft border-primary text-primary`).
 - **Undo**: setiap pilihan font, warna, gaya, sakelar, dan ketebalan satu langkah. Menyeret di pemilih warna bebas digabung menjadi satu langkah (disimpan saat pemilih ditutup / `change`, bukan setiap `input`).
 - Teks di kanvas memakai pegangan sudut dan putar yang sama dengan foto (bagian 1); pegangan tengah sisi tetap disembunyikan, jadi teks tidak bisa melar. Lebar kotak teks mengikuti baris terpanjang (tidak membungkus otomatis); baris baru hanya dari Enter.
@@ -435,7 +438,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | `src/constants/theme.ts` | ada | Langkah 21: `CANVAS_THEME.guide` |
 | `src/constants/printLayout.ts` | baru | Perbaikan setelah bagian 1: `thetaStart` mug/tumbler (dipindah dari `Viewer3D.tsx`, nilai sama) dan `getPositionLabels` untuk label posisi. Diimpor `EditorWorkspace` (bundle halaman) agar kanvas tidak bergantung pada bundle three.js |
 
-**Fase Studio bagian 2 (Langkah 25-28):**
+**Fase Studio bagian 2 (Langkah 25-29):**
 
 | Komponen | Status | Perubahan |
 | --- | --- | --- |

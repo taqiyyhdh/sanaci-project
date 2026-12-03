@@ -136,6 +136,8 @@ export default function Canvas2D({
     toggleBold,
     toggleItalic,
     setTextAlign,
+    previewCurve,
+    commitCurve,
     remove,
     removeImagesBySrc,
     bringToFront,
@@ -376,6 +378,8 @@ export default function Canvas2D({
           onToggleBold={() => void toggleBold()}
           onToggleItalic={() => void toggleItalic()}
           onAlignChange={setTextAlign}
+          onCurvePreview={previewCurve}
+          onCurveCommit={commitCurve}
         />
       )}
 

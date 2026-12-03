@@ -5,6 +5,7 @@ import {
   Canvas,
   FabricImage,
   IText,
+  Path,
   Point,
   util,
   type FabricObject,
@@ -34,6 +35,78 @@ const ALIGN_EPSILON = 0.5; // px; geseran lebih kecil dianggap tidak bergeser
 export const TEXT_MAX_LENGTH = 100; // karakter per teks
 const TEXT_DEFAULT = "Teks Anda"; // teks contoh (PRD bagian 7)
 const TEXT_SIZE_RATIO = 0.15; // ukuran huruf awal = 15% tinggi kanvas
+
+// Teks melengkung (Langkah 29). Nilai lengkung -100..100 disimpan sebagai
+// sifat tambahan "curve" di objek teks. customProperties membuat Fabric
+// ikut menyimpannya di toObject(), jadi ikut ke JSON undo dan Duplikat.
+export const CURVE_MIN = -100;
+export const CURVE_MAX = 100;
+const CURVE_MAX_ANGLE = Math.PI; // nilai 100 = setengah lingkaran
+const CURVE_PAD_RATIO = 0.6; // bantalan kotak seleksi = 0,6 x ukuran huruf
+IText.customProperties = ["curve"];
+
+function getCurve(obj: IText): number {
+  const value = Number(obj.get("curve"));
+  return Number.isFinite(value) ? value : 0;
+}
+
+// Busur lingkaran sepanjang "length" untuk dilalui huruf. Positif = melengkung
+// ke atas (∩, huruf di luar busur), negatif = ke bawah (∪). Busur selalu
+// berjalan dari kiri ke kanan, jadi huruf tetap terbaca kiri ke kanan dan
+// tegak (Fabric menaruh huruf di sisi kiri arah jalan, pathSide "left").
+// Setelah busur ditambah dua titik "bantalan" (segmen L sepanjang nol) di
+// sudut luar: Fabric memakai ukuran path sebagai ukuran objek, dan tanpa
+// bantalan kotak seleksi busur yang hampir datar terlalu tipis untuk
+// menutupi huruf. Segmen nol tidak menggeser posisi huruf.
+function buildCurvePath(length: number, curve: number, fontSize: number) {
+  const angle = (Math.abs(curve) / CURVE_MAX) * CURVE_MAX_ANGLE;
+  const radius = length / angle;
+  const halfX = radius * Math.sin(angle / 2);
+  const endY = radius * Math.cos(angle / 2);
+  const pad = fontSize * CURVE_PAD_RATIO;
+  let d: string;
+  let top: number;
+  let bottom: number;
+  if (curve > 0) {
+    // ∩: dari kiri ke kanan lewat puncak (searah jarum jam di layar)
+    d = `M ${-halfX} ${-endY} A ${radius} ${radius} 0 0 1 ${halfX} ${-endY}`;
+    top = -radius;
+    bottom = -endY;
+  } else {
+    // ∪: dari kiri ke kanan lewat dasar (berlawanan jarum jam di layar)
+    d = `M ${-halfX} ${endY} A ${radius} ${radius} 0 0 0 ${halfX} ${endY}`;
+    top = endY;
+    bottom = radius;
+  }
+  const left = -halfX - pad;
+  const right = halfX + pad;
+  d += ` M ${left} ${top - pad} L ${left} ${top - pad}`;
+  d += ` M ${right} ${bottom + pad} L ${right} ${bottom + pad}`;
+  return new Path(d, { visible: false }); // busur tidak ikut digambar
+}
+
+// Pasang atau lepas busur sesuai nilai "curve" dan lebar teks saat ini.
+// Dipanggil setiap isi, font, gaya, atau garis tepi berubah, karena panjang
+// teks ikut berubah. Teks melengkung tidak bisa diketik langsung di kanvas
+// (kursor Fabric dihitung untuk teks lurus); isinya diubah lewat panel.
+function syncCurvePath(obj: IText) {
+  const curve = getCurve(obj);
+  if (curve === 0) {
+    if (obj.path) obj.set({ path: undefined });
+    obj.set({ editable: true });
+    return;
+  }
+  // Lebar teks lurus (diukur per huruf, tidak bergantung pada path)
+  const length = obj.calcTextWidth();
+  if (length <= 0) return;
+  obj.set({
+    path: buildCurvePath(length, curve, obj.fontSize),
+    pathSide: "left",
+    pathAlign: "center", // busur lewat tengah tinggi huruf
+    pathStartOffset: 0,
+    editable: false,
+  });
+}
 
 // Tunggu file font untuk gaya teks ini selesai dimuat (Langkah 26).
 // Fabric mengukur lebar huruf saat teks dibuat atau diubah; jika font
@@ -85,6 +158,8 @@ export type TextProps = {
   italic: boolean;
   align: TextAlign;
   outline: { on: boolean; color: string; width: OutlineWidth }; // garis tepi
+  curve: number; // lengkung -100..100, 0 = lurus (Langkah 29)
+  multiline: boolean; // lebih dari satu baris: lengkung tidak bisa dipakai
 };
 
 // Ketebalan garis tepi: rasio strokeWidth / fontSize yang paling dekat
@@ -107,6 +182,8 @@ function readTextProps(obj: IText): TextProps {
     bold: obj.fontWeight === "bold" || Number(obj.fontWeight) >= 600,
     italic: obj.fontStyle === "italic",
     align: align === "left" || align === "right" ? align : "center",
+    curve: getCurve(obj),
+    multiline: obj.text.includes("\n"),
     outline: {
       on: typeof obj.stroke === "string" && obj.stroke !== "",
       color: typeof obj.stroke === "string" && obj.stroke ? obj.stroke : TEXT_THEME.outline.defaultColor,
@@ -330,6 +407,8 @@ function styleObject(obj: FabricObject) {
     obj.set({
       cursorColor: CANVAS_THEME.selection,
       editingBorderColor: CANVAS_THEME.selection,
+      // Teks melengkung tidak bisa diketik langsung di kanvas (Langkah 29)
+      editable: getCurve(obj) === 0,
       selectionColor: CANVAS_THEME.textSelection,
     });
   }
@@ -817,6 +896,7 @@ export function useFabric({
     if (!canvas) return;
     const center = obj.getCenterPoint();
     obj.set(change); // ukuran dihitung ulang oleh Fabric
+    syncCurvePath(obj); // teks melengkung: busur mengikuti panjang teks baru
     obj.setPositionByOrigin(center, "center", "center");
     obj.setCoords();
     canvas.requestRenderAll();
@@ -828,7 +908,11 @@ export function useFabric({
   const updateText = useCallback(
     (value: string) => {
       const obj = getActiveText();
-      if (obj) applyTextChange(obj, { text: value.slice(0, TEXT_MAX_LENGTH) });
+      if (!obj) return;
+      let text = value.slice(0, TEXT_MAX_LENGTH);
+      // Teks melengkung hanya satu baris: baris baru (misalnya dari tempel) dibuang
+      if (getCurve(obj) !== 0) text = text.replace(/\n/g, " ");
+      applyTextChange(obj, { text });
     },
     [getActiveText, applyTextChange],
   );
@@ -1007,6 +1091,33 @@ export function useFabric({
 
   const toggleBold = useCallback(() => toggleTextStyle("bold"), [toggleTextStyle]);
   const toggleItalic = useCallback(() => toggleTextStyle("italic"), [toggleTextStyle]);
+
+  // Lengkung (Langkah 29): slider diseret = pratinjau tanpa undo; undo
+  // disimpan SEKALI saat slider dilepas (commitCurve). Hanya teks satu baris.
+  const curveSessionRef = useRef<{ obj: IText; original: number } | null>(null);
+
+  const previewCurve = useCallback(
+    (value: number) => {
+      const obj = getActiveText();
+      if (!obj || obj.text.includes("\n")) return;
+      exitTextEditing();
+      if (curveSessionRef.current?.obj !== obj) {
+        curveSessionRef.current = { obj, original: getCurve(obj) };
+      }
+      const curve = Math.round(Math.min(Math.max(value, CURVE_MIN), CURVE_MAX));
+      obj.set("curve", curve);
+      applyTextChange(obj, {}); // busur dihitung ulang, titik tengah tetap
+    },
+    [exitTextEditing, getActiveText, applyTextChange],
+  );
+
+  const commitCurve = useCallback(() => {
+    const canvas = canvasRef.current;
+    const session = curveSessionRef.current;
+    curveSessionRef.current = null;
+    if (!canvas || !session || !isStillOnCanvas(canvas, session.obj)) return;
+    if (getCurve(session.obj) !== session.original) saveHistory();
+  }, [saveHistory, isStillOnCanvas]);
 
   // Rata kiri / tengah / kanan (Langkah 27); terlihat pada teks beberapa
   // baris. Satu langkah undo; perataan sama = tanpa efek.
@@ -1301,6 +1412,8 @@ export function useFabric({
     toggleBold,
     toggleItalic,
     setTextAlign,
+    previewCurve,
+    commitCurve,
     remove,
     removeImagesBySrc,
     bringToFront,

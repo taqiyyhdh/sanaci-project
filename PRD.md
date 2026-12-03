@@ -42,7 +42,7 @@ MVP dianggap berhasil jika pelanggan bisa memilih produk, menata foto, melihat p
 - Form pesanan singkat: nama, jumlah, catatan.
 - Ekspor dua gambar (`cetakan-produksi.png` dan `preview-mockup.png`), upload ke Supabase Storage, lalu buka WhatsApp dengan pesan otomatis.
 - Fase UI (setelah MVP, v6.3): tampilan baru dengan identitas Sanaci Project dan form pesanan dalam drawer, tanpa fitur baru di luar yang tercantum di bagian 7 dan 8.
-- Fase Studio bagian 2 (setelah Fase 3D bagian 1): teks di kanvas dengan pilihan font, warna, gaya, dan garis tepi huruf (Langkah 25-28).
+- Fase Studio bagian 2 (setelah Fase 3D bagian 1): teks di kanvas dengan pilihan font, warna, gaya, garis tepi huruf, dan teks melengkung (Langkah 25-29).
 
 **Di luar cakupan (roadmap)**
 
@@ -359,7 +359,7 @@ Sejak v6.3, **tampilan** (warna, font, tata letak per halaman, dan perilaku komp
 | Mode ganti foto (di kartu Foto Anda) | Pilih foto pengganti di bawah. (tombol: Batal) |
 | Tombol toolbar teks (Fase Studio bagian 2) | Tambah teks (keterangan dan label aksesibilitas) |
 | Teks contoh saat teks baru ditambahkan | Teks Anda |
-| Panel teks (Fase Studio bagian 2) | Judul: Teks. Label: Isi teks · Font · Warna · Garis tepi. Penghitung isi: {n}/100. Tombol warna bebas: Warna lain. Gaya (keterangan dan label aksesibilitas): Tebal · Miring · Rata kiri · Rata tengah · Rata kanan. Ketebalan garis tepi: Tipis · Sedang · Tebal. Label aksesibilitas kotak palet: Warna {nama warna} |
+| Panel teks (Fase Studio bagian 2) | Judul: Teks. Label: Isi teks · Font · Warna · Garis tepi. Penghitung isi: {n}/100. Tombol warna bebas: Warna lain. Gaya (keterangan dan label aksesibilitas): Tebal · Miring · Rata kiri · Rata tengah · Rata kanan. Ketebalan garis tepi: Tipis · Sedang · Tebal. Label aksesibilitas kotak palet: Warna {nama warna}. Lengkung (Langkah 29): label Lengkung, nilai {n} di sebelah label; keterangan saat teks lebih dari satu baris: Lengkung hanya untuk teks satu baris. |
 
 ## 8. Alur Pengembangan (Fase 1-3, Fase UI, Fase Studio, Fase 3D, dan Fase Studio bagian 2)
 
@@ -423,6 +423,7 @@ Dikerjakan di branch `feat/teks`, satu langkah satu commit. Acuan tampilan: `des
 26. **Pilihan font.** Dua belas font: Poppins, Montserrat, Oswald, Bebas Neue, Playfair Display, Fredoka, Lobster, Pacifico, Caveat, Dancing Script, Great Vibes, Sacramento. Nama tiap font di daftar ditampilkan dalam font itu sendiri. Kanvas menunggu font selesai dimuat (`document.fonts.load`) sebelum menggambar teks, supaya kanvas, 3D, gambar preview, dan file cetak tidak memakai font cadangan.
 27. **Warna dan gaya teks.** Palet 10 warna tetap (nilainya di `src/constants/theme.ts`) ditambah pemilih warna bawaan browser (`<input type="color">`, tombol "Warna lain"). Gaya: Tebal, Miring, Rata kiri, Rata tengah, Rata kanan. Tebal dan Miring nonaktif untuk font yang tidak punya file gaya itu, supaya browser tidak membuat tebal atau miring palsu.
 28. **Garis tepi huruf.** Garis tepi bisa dinyalakan dan dimatikan, warnanya dipilih dengan cara yang sama seperti warna teks (palet dan "Warna lain"), dengan tiga ketebalan (Tipis, Sedang, Tebal) yang ikut membesar dan mengecil bersama teks. Garis digambar di belakang isi huruf (`paintFirst: 'stroke'`) agar huruf tidak menipis.
+29. **Teks melengkung.** Slider "Lengkung" dari -100 sampai 100 (0 = lurus): nilai positif melengkung ke atas (∩), negatif ke bawah (∪), dan 100 = setengah lingkaran. Huruf ditaruh di sepanjang busur lingkaran (`path` Fabric) yang panjangnya sama dengan panjang teks; nilai lengkung disimpan sebagai sifat `curve` objek teks sehingga ikut ke undo dan Duplikat. Satu kali geser slider = satu langkah undo. Lengkung hanya untuk teks satu baris: jika teks punya lebih dari satu baris, slider nonaktif dengan keterangan "Lengkung hanya untuk teks satu baris.", dan selama teks melengkung Enter tidak membuat baris baru. Teks melengkung diubah isinya lewat kolom panel Teks (mengetik langsung di kanvas hanya untuk teks lurus). Titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah (busur dihitung ulang). Keputusan pengguna (2026-12-03): ditambahkan di branch `feat/teks` sebelum merge; kontrol slider; nonaktif untuk teks beberapa baris.
 
 **Definition of Done per langkah.** Sebuah langkah dianggap selesai hanya jika semua kriterianya bisa ditunjukkan, bukan jika kodenya "sudah ditulis".
 
@@ -456,6 +457,7 @@ Dikerjakan di branch `feat/teks`, satu langkah satu commit. Acuan tampilan: `des
 | 26 | Kedua belas font tersimpan lokal beserta lisensi OFL; daftar font menampilkan nama dalam font masing-masing; mengganti font satu langkah undo dan undo memulihkan font; font benar di kanvas, 3D, `preview-mockup.png`, dan `cetakan-produksi.png`, termasuk saat sebuah font dipilih pertama kali (tidak ada font cadangan); tidak ada permintaan ke Google Fonts saat aplikasi berjalan |
 | 27 | Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna dihitung satu langkah); Tebal, Miring, dan ketiga perataan bekerja; Tebal dan Miring nonaktif untuk font tanpa gaya itu; perataan terlihat pada teks beberapa baris; semua gaya ikut ke 3D dan kedua file; kode hex palet hanya di `theme.ts` |
 | 28 | Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo; garis di belakang isi huruf; ketebalan tetap proporsional saat teks diperbesar atau diperkecil; garis tepi ikut ke 3D dan kedua file; seluruh fitur teks diuji di URL preview Vercel di laptop dan HP asli |
+| 29 | Slider "Lengkung" -100 sampai 100 melengkungkan teks satu baris ke atas (nilai positif) dan ke bawah (negatif), 0 kembali lurus; huruf tegak mengikuti busur, tidak terbalik, berurutan dari kiri ke kanan; satu geser slider satu langkah undo, dan undo memulihkan lengkung; Duplikat menyalin lengkung; titik tengah tetap saat lengkung, isi, font, gaya, atau garis tepi diubah; slider nonaktif dengan keterangan untuk teks lebih dari satu baris, dan Enter tidak membuat baris baru selama teks melengkung; isi teks melengkung bisa diubah lewat panel; garis tepi, warna, font, Tebal/Miring berlaku pada teks melengkung; tampil di 3D, `preview-mockup.png`, dan `cetakan-produksi.png`; sambungan tepi tumbler tetap berlaku; panel sesuai `DESIGN.md` 5.8 di 1280 px dan 360 px; diuji di URL preview Vercel di laptop dan HP asli |
 
 ## 9. Alur Pengguna End-to-End
 

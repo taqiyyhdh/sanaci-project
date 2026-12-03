@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CANVAS_FONTS, DEFAULT_FONT_ID, getCanvasFont } from "@/constants/canvasFonts";
 import { TEXT_THEME } from "@/constants/theme";
 import {
+  CURVE_MAX,
+  CURVE_MIN,
   TEXT_MAX_LENGTH,
   type OutlineWidth,
   type TextAlign,
@@ -19,7 +21,7 @@ import {
   TextAlignRightIcon,
 } from "./ToolbarIcons";
 
-// Panel Teks (Langkah 25-28, DESIGN.md 5.8). Tampil di dalam kartu Desain
+// Panel Teks (Langkah 25-29, DESIGN.md 5.8). Tampil di dalam kartu Desain
 // saat teks terpilih. Isi teks bisa diketik langsung di kanvas; kolom di
 // sini cadangannya dan selalu sinkron.
 
@@ -38,6 +40,8 @@ type TextPanelProps = {
   onToggleBold: () => void;
   onToggleItalic: () => void;
   onAlignChange: (align: TextAlign) => void;
+  onCurvePreview: (curve: number) => void; // slider diseret: tanpa undo
+  onCurveCommit: () => void; // slider dilepas: satu langkah undo
 };
 
 // Tiga perataan teks (keterangan = aria-label, PRD bagian 7)
@@ -61,6 +65,8 @@ export default function TextPanel({
   onToggleBold,
   onToggleItalic,
   onAlignChange,
+  onCurvePreview,
+  onCurveCommit,
 }: TextPanelProps) {
   const id = useId();
   const value = textProps.text;
@@ -96,6 +102,10 @@ export default function TextPanel({
           value={value}
           onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            // Teks melengkung hanya satu baris (Langkah 29)
+            if (event.key === "Enter" && textProps.curve !== 0) event.preventDefault();
+          }}
           onBlur={onCommit}
           className="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-base text-foreground focus:border-primary focus:outline-none"
         />
@@ -148,6 +158,13 @@ export default function TextPanel({
         ))}
       </div>
 
+      <CurveRow
+        curve={textProps.curve}
+        disabled={textProps.multiline}
+        onPreview={onCurvePreview}
+        onCommit={onCurveCommit}
+      />
+
       <OutlineRow
         outline={textProps.outline}
         onToggle={onToggleOutline}
@@ -157,6 +174,98 @@ export default function TextPanel({
         onWidthChange={onOutlineWidthChange}
       />
     </section>
+  );
+}
+
+// Baris Lengkung (Langkah 29, DESIGN.md 5.8): slider -100..100, 0 = lurus,
+// positif melengkung ke atas (∩), negatif ke bawah (∪). Hanya untuk teks
+// satu baris. Diseret = pratinjau (onChange React dipicu setiap gerakan);
+// event "change" asli (slider dilepas, atau satu tekan tombol panah) =
+// satu langkah undo.
+function CurveRow({
+  curve,
+  disabled,
+  onPreview,
+  onCommit,
+}: {
+  curve: number;
+  disabled: boolean; // teks lebih dari satu baris
+  onPreview: (curve: number) => void;
+  onCommit: () => void;
+}) {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const onCommitRef = useRef(onCommit);
+  useEffect(() => {
+    onCommitRef.current = onCommit;
+  }, [onCommit]);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const handleChange = () => onCommitRef.current();
+    input.addEventListener("change", handleChange);
+    return () => {
+      input.removeEventListener("change", handleChange);
+      // Panel hilang saat slider masih dipegang: lengkung tetap tersimpan
+      // ke undo. Aman dipanggil dua kali.
+      onCommitRef.current();
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={`${id}-curve`} className="text-[13px] font-medium text-foreground">
+          Lengkung
+        </label>
+        <span aria-hidden="true" className="text-[13px] font-medium text-muted tabular-nums">
+          {curve}
+        </span>
+      </div>
+      <div className={`flex items-center gap-2 ${disabled ? "opacity-50" : ""}`}>
+        <CurveIcon direction="down" />
+        <input
+          ref={inputRef}
+          id={`${id}-curve`}
+          type="range"
+          min={CURVE_MIN}
+          max={CURVE_MAX}
+          step={1}
+          value={curve}
+          disabled={disabled}
+          aria-describedby={disabled ? `${id}-hint` : undefined}
+          onChange={(event) => onPreview(Number(event.target.value))}
+          className="h-11 w-full cursor-pointer accent-primary disabled:cursor-not-allowed"
+        />
+        <CurveIcon direction="up" />
+      </div>
+      {disabled && (
+        <p id={`${id}-hint`} className="text-xs text-muted">
+          Lengkung hanya untuk teks satu baris.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Petunjuk arah lengkung di kiri (∪) dan kanan (∩) slider
+function CurveIcon({ direction }: { direction: "up" | "down" }) {
+  return (
+    <svg
+      width={20}
+      height={20}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      aria-hidden="true"
+      focusable="false"
+      className="shrink-0 text-muted"
+    >
+      <path d={direction === "up" ? "M4 17C7 7 17 7 20 17" : "M4 7c3 10 13 10 16 0"} />
+    </svg>
   );
 }
 
