@@ -143,7 +143,8 @@ Label kecil berhuruf kapital (eyebrow): Inter 600, 11-13 px, `tracking-[0.12em]`
 | Input teks | tinggi 48 px, teks 16 px (mencegah zoom otomatis di iPhone) |
 | Header | 72 px desktop, 64 px HP, garis bawah 2 px `accent` |
 | Lebar isi maksimum | 1120 px katalog, 1200 px studio, padding samping 32 px desktop / 16 px HP |
-| Logo | `public/images/logo-sanaci.jpg`, 40-48 px, `rounded-lg`, `object-cover` |
+| Logo | `public/images/logo-sanaci.jpg`, 40-48 px, `rounded-lg`, `object-cover`. Sejak Langkah 36 logo baru dari pengguna: simbol putih di latar hijau tua, JPEG persegi 939 x 939 |
+| Ikon tab browser | Sejak Langkah 36: `src/app/icon.jpg` dan `src/app/apple-icon.jpg` = salinan logo (konvensi file Next.js, dipasang otomatis); `favicon.ico` bawaan template dihapus |
 
 Hanya tema terang. Tanpa gradasi (kecuali di dalam ilustrasi hero `HeroIllustration`), tanpa emoji, ikon memakai SVG inline bergaris (stroke). Tidak ada library ikon baru.
 
