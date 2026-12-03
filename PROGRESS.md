@@ -18,11 +18,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-30 | Langkah 25-29 selesai (diuji di URL preview Vercel); Langkah 30 (tombol pintas di kanvas kosong) dikerjakan sebelum merge (branch `feat/teks`) |
+| Studio bagian 2. Teks dan font | 25-30 | Selesai (branch `feat/teks`, semua langkah diuji di URL preview Vercel; belum di-merge) |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: pengguna push `feat/teks` dan menguji Langkah 30 (tombol pintas di kanvas kosong) di URL preview Vercel di laptop dan HP; sesudah itu pengguna merge `feat/teks` ke `main` dan lanjut ke fase produk asli. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: pengguna push commit catatan ini lalu merge `feat/teks` ke `main`; sesudah itu fase produk asli (PRD perlu ditambah dulu, branch tersendiri). Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -666,7 +666,7 @@ Catatan:
 - [x] Tombol hilang begitu ada objek dan muncul lagi saat kanvas kosong kembali; area di luar tombol tidak menghalangi kanvas (dicek pengguna)
 - [x] Tombol muat di kanvas mug dan tumbler di 360 px dan 1280 px, target sentuh minimal 44 px (dicek pengguna)
 - [x] `tsc`, lint, build lolos
-- [ ] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
+- [x] Diuji di URL preview Vercel di laptop dan HP asli (dicek pengguna)
 
 Keputusan pengguna (2026-12-03): tombol hanya saat kanvas kosong (bukan selalu di pojok); dikerjakan di `feat/teks` sebelum merge (pilihan A), karena pengguna ingin segera lanjut ke fase produk asli.
 
@@ -675,7 +675,7 @@ Catatan:
 - "Tambah foto" memanggil fungsi tombol unggah galeri yang sama: `ImageGallery` mendaftarkan `handleUploadClick` ke prop `uploadRequestRef` (effect tiap render, karena status galeri penuh ikut berubah; dibersihkan saat dilepas). `EditorWorkspace` memegang ref dan meneruskan `onRequestUpload` ke `Canvas2D`. Validasi, pesan galeri penuh, dan foto langsung masuk kanvas tidak diubah. Klik tombol langsung memanggil `input.click()` di event yang sama, jadi browser tetap mengizinkan pemilih file.
 - "Tambah teks" memanggil `addText` yang sama dengan toolbar.
 - Diuji agen: `tsc`, lint, build lolos; tanpa hex di luar `theme.ts`; di `next start` 3 halaman editor HTTP 200 dan HTML tidak lagi memuat kalimat lama (kanvas kosong hanya dirender di browser). Pengguna mengecek tampilan dan perilaku tombol di `npm run dev` (2026-12-03), termasuk gaya akhir hijau muda: aman; kriteria dicentang berdasarkan konfirmasi itu, kecuali uji di URL preview Vercel (menunggu push).
-- Perbaikan setelah uji HP di URL preview Vercel: label "Tambah foto" dan "Tambah teks" patah jadi 2 baris di 360 px (dua tombol ±280 px, ruang ±264 px karena lapisan ber-padding 16 px). Kini HP: teks 13 px, `px-2.5`, `whitespace-nowrap`, lapisan `px-2` (±256 px dari ruang ±280 px); desktop tidak berubah. Teks label tetap sesuai PRD.
+- Perbaikan setelah uji HP di URL preview Vercel: label "Tambah foto" dan "Tambah teks" patah jadi 2 baris di 360 px (dua tombol ±280 px, ruang ±264 px karena lapisan ber-padding 16 px). Kini HP: teks 13 px, `px-2.5`, `whitespace-nowrap`, lapisan `px-2` (±256 px dari ruang ±280 px); desktop tidak berubah. Teks label tetap sesuai PRD. Pengguna push lalu mengecek ulang di HP lewat URL preview Vercel: aman.
 
 ## Masalah terbuka
 
