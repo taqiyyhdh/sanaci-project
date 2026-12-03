@@ -73,6 +73,40 @@ function kindOf(obj: FabricObject | undefined): SelectedKind {
   return null;
 }
 
+// Sifat teks terpilih yang ditampilkan panel Teks (Langkah 25-27)
+export type TextAlign = "left" | "center" | "right";
+export type TextProps = {
+  text: string;
+  fontId: string | null; // null = font tidak dikenal
+  fill: string; // warna huruf
+  bold: boolean;
+  italic: boolean;
+  align: TextAlign;
+};
+
+function readTextProps(obj: IText): TextProps {
+  const align = obj.textAlign;
+  return {
+    text: obj.text,
+    fontId: findFontIdByFamily(obj.fontFamily) ?? null,
+    fill: typeof obj.fill === "string" ? obj.fill : TEXT_THEME.defaultFill,
+    bold: obj.fontWeight === "bold" || Number(obj.fontWeight) >= 600,
+    italic: obj.fontStyle === "italic",
+    align: align === "left" || align === "right" ? align : "center",
+  };
+}
+
+// Sifat teks yang diubah lewat panel (semuanya tersimpan di JSON undo)
+type TextChange = Partial<
+  Pick<IText, "text" | "fontFamily" | "fontWeight" | "fontStyle" | "fill" | "textAlign">
+>;
+
+// Dua warna dianggap sama tanpa membedakan huruf besar/kecil (input warna
+// browser memberi huruf kecil, palet di theme.ts huruf besar)
+function sameColor(a: unknown, b: string) {
+  return typeof a === "string" && a.toLowerCase() === b.toLowerCase();
+}
+
 // Garis bantu tengah (Langkah 21, DESIGN.md 5.7). Ukuran dalam px LAYAR.
 const SNAP_DISTANCE = 8; // jarak tempel titik tengah foto ke garis tengah
 const GUIDE_DASH = [6, 4]; // putus-putus 6 px garis, 4 px celah
@@ -426,8 +460,9 @@ export function useFabric({
   const inlineEditRef = useRef<{ obj: IText; original: string; center: Point } | null>(null);
 
   const [selectedKind, setSelectedKind] = useState<SelectedKind>(null);
-  const [selectedText, setSelectedText] = useState(""); // isi teks terpilih
-  const [selectedFontId, setSelectedFontId] = useState<string | null>(null); // font teks terpilih
+  const [textProps, setTextProps] = useState<TextProps | null>(null); // teks terpilih
+  // Sesi pemilih "Warna lain": objek dan warna sebelum diseret
+  const fillSessionRef = useRef<{ obj: IText; original: unknown } | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [counts, setCounts] = useState<ObjectCounts>({ photos: 0, texts: 0 });
   const hasSelection = selectedKind !== null;
@@ -492,10 +527,7 @@ export function useFabric({
     const updateSelection = () => {
       const active = canvas.getActiveObject();
       setSelectedKind(kindOf(active));
-      setSelectedText(active instanceof IText ? active.text : "");
-      setSelectedFontId(
-        active instanceof IText ? (findFontIdByFamily(active.fontFamily) ?? null) : null,
-      );
+      setTextProps(active instanceof IText ? readTextProps(active) : null);
     };
     canvas.on("selection:created", updateSelection);
     canvas.on("selection:updated", updateSelection);
@@ -546,7 +578,7 @@ export function useFabric({
         target.setPositionByOrigin(edit.center, "center", "center");
         target.setCoords();
       }
-      if (canvas.getActiveObject() === target) setSelectedText(target.text);
+      if (canvas.getActiveObject() === target) setTextProps(readTextProps(target));
     });
     canvas.on("text:editing:exited", ({ target }) => {
       const edit = inlineEditRef.current;
@@ -558,7 +590,7 @@ export function useFabric({
       target.setPositionByOrigin(edit.center, "center", "center");
       target.setCoords();
       canvas.requestRenderAll();
-      if (canvas.getActiveObject() === target) setSelectedText(edit.original);
+      if (canvas.getActiveObject() === target) setTextProps(readTextProps(target));
       ignoreModified = true;
       setTimeout(() => {
         ignoreModified = false;
@@ -735,21 +767,35 @@ export function useFabric({
     saveHistory();
   }, [width, height, saveHistory, exitTextEditing]);
 
-  // Isi teks terpilih diubah dari panel. Langsung digambar (3D ikut
-  // berubah) tetapi BELUM masuk undo; undo disimpan di commitTextEdit.
-  // Titik tengah dipertahankan agar teks tumbuh ke kiri dan kanan.
-  const updateText = useCallback((value: string) => {
+  // Teks yang sedang terpilih (null jika yang terpilih bukan teks)
+  const getActiveText = useCallback(() => {
+    const obj = canvasRef.current?.getActiveObject();
+    return obj instanceof IText ? obj : null;
+  }, []);
+
+  // Pasang sifat teks dengan titik tengah tetap (ukuran teks bisa berubah
+  // karena isi, font, atau tebal), lalu gambar ulang dan perbarui panel.
+  // Tidak menyimpan undo; pemanggil yang menentukan.
+  const applyTextChange = useCallback((obj: IText, change: TextChange) => {
     const canvas = canvasRef.current;
-    const obj = canvas?.getActiveObject();
-    if (!canvas || !(obj instanceof IText)) return;
-    const text = value.slice(0, TEXT_MAX_LENGTH);
+    if (!canvas) return;
     const center = obj.getCenterPoint();
-    obj.set({ text }); // ukuran dihitung ulang oleh Fabric
+    obj.set(change); // ukuran dihitung ulang oleh Fabric
     obj.setPositionByOrigin(center, "center", "center");
     obj.setCoords();
     canvas.requestRenderAll();
-    setSelectedText(text);
+    if (canvas.getActiveObject() === obj) setTextProps(readTextProps(obj));
   }, []);
+
+  // Isi teks terpilih diubah dari panel. Langsung digambar (3D ikut
+  // berubah) tetapi BELUM masuk undo; undo disimpan di commitTextEdit.
+  const updateText = useCallback(
+    (value: string) => {
+      const obj = getActiveText();
+      if (obj) applyTextChange(obj, { text: value.slice(0, TEXT_MAX_LENGTH) });
+    },
+    [getActiveText, applyTextChange],
+  );
 
   // Kolom isi teks mendapat fokus: akhiri mode ketik di kanvas (jika ada),
   // lalu catat isi awal
@@ -770,40 +816,129 @@ export function useFabric({
     if (!canvas.getObjects().includes(obj)) return; // sudah dihapus
 
     if (obj.text.trim() === "") {
-      const center = obj.getCenterPoint();
-      obj.set({ text: original });
-      obj.setPositionByOrigin(center, "center", "center");
-      obj.setCoords();
-      canvas.requestRenderAll();
-      if (canvas.getActiveObject() === obj) setSelectedText(original);
+      applyTextChange(obj, { text: original });
       return;
     }
     if (obj.text !== original) saveHistory();
-  }, [saveHistory]);
+  }, [saveHistory, applyTextChange]);
+
+  // Objek masih ada di kanvas yang sama (setelah menunggu font dimuat)
+  const isStillOnCanvas = useCallback((canvas: Canvas, obj: FabricObject) => {
+    return canvasRef.current === canvas && canvas.getObjects().includes(obj);
+  }, []);
 
   // Ganti font teks terpilih (Langkah 26). Font dimuat dulu, baru dipasang,
   // dengan titik tengah tetap. Satu langkah undo; font sama = tanpa efek.
+  // Font tanpa file tebal/miring: gaya itu dilepas dalam langkah undo yang
+  // sama (Langkah 27), supaya browser tidak membuat tebal/miring palsu.
   const setFont = useCallback(
     async (fontId: string) => {
       const canvas = canvasRef.current;
-      const obj = canvas?.getActiveObject();
-      if (!canvas || !(obj instanceof IText)) return;
+      const obj = getActiveText();
+      if (!canvas || !obj) return;
       exitTextEditing();
-      const { family } = getCanvasFont(fontId);
-      if (obj.fontFamily === family) return;
+      const font = getCanvasFont(fontId);
+      if (obj.fontFamily === font.family) return;
 
-      await loadFont({ fontFamily: family, fontWeight: obj.fontWeight, fontStyle: obj.fontStyle });
-      if (canvasRef.current !== canvas || !canvas.getObjects().includes(obj)) return;
+      const change: TextChange = { fontFamily: font.family };
+      if (!font.hasBold) change.fontWeight = "normal";
+      if (!font.hasItalic) change.fontStyle = "normal";
+      await loadFont({
+        fontFamily: font.family,
+        fontWeight: change.fontWeight ?? obj.fontWeight,
+        fontStyle: change.fontStyle ?? obj.fontStyle,
+      });
+      if (!isStillOnCanvas(canvas, obj)) return;
 
-      const center = obj.getCenterPoint();
-      obj.set({ fontFamily: family }); // ukuran dihitung ulang oleh Fabric
-      obj.setPositionByOrigin(center, "center", "center");
-      obj.setCoords();
-      canvas.requestRenderAll();
-      if (canvas.getActiveObject() === obj) setSelectedFontId(fontId);
+      applyTextChange(obj, change);
       saveHistory();
     },
-    [saveHistory, exitTextEditing],
+    [saveHistory, exitTextEditing, getActiveText, applyTextChange, isStillOnCanvas],
+  );
+
+  // Warna dari kotak palet (Langkah 27). Satu langkah undo.
+  const setTextFill = useCallback(
+    (color: string) => {
+      const obj = getActiveText();
+      if (!obj) return;
+      exitTextEditing();
+      fillSessionRef.current = null;
+      if (sameColor(obj.fill, color)) return;
+      applyTextChange(obj, { fill: color });
+      saveHistory();
+    },
+    [saveHistory, exitTextEditing, getActiveText, applyTextChange],
+  );
+
+  // "Warna lain" (<input type="color">): selama diseret hanya pratinjau,
+  // undo disimpan SEKALI saat pemilih ditutup (commitTextFill).
+  const previewTextFill = useCallback(
+    (color: string) => {
+      const obj = getActiveText();
+      if (!obj) return;
+      exitTextEditing();
+      if (fillSessionRef.current?.obj !== obj) {
+        fillSessionRef.current = { obj, original: obj.fill };
+      }
+      applyTextChange(obj, { fill: color });
+    },
+    [exitTextEditing, getActiveText, applyTextChange],
+  );
+
+  const commitTextFill = useCallback(() => {
+    const canvas = canvasRef.current;
+    const session = fillSessionRef.current;
+    fillSessionRef.current = null;
+    if (!canvas || !session || !isStillOnCanvas(canvas, session.obj)) return;
+    const { obj, original } = session;
+    if (typeof obj.fill === "string" && sameColor(original, obj.fill)) return;
+    saveHistory();
+  }, [saveHistory, isStillOnCanvas]);
+
+  // Tebal / Miring (Langkah 27). Nonaktif untuk font tanpa file gaya itu.
+  // File gaya dimuat dulu, baru dipasang. Satu langkah undo.
+  const toggleTextStyle = useCallback(
+    async (style: "bold" | "italic") => {
+      const canvas = canvasRef.current;
+      const obj = getActiveText();
+      if (!canvas || !obj) return;
+      exitTextEditing();
+      const font = getCanvasFont(findFontIdByFamily(obj.fontFamily) ?? DEFAULT_FONT_ID);
+      const props = readTextProps(obj);
+      const change: TextChange =
+        style === "bold"
+          ? { fontWeight: props.bold ? "normal" : "bold" }
+          : { fontStyle: props.italic ? "normal" : "italic" };
+      const turningOn = style === "bold" ? !props.bold : !props.italic;
+      if (turningOn && !(style === "bold" ? font.hasBold : font.hasItalic)) return;
+
+      await loadFont({
+        fontFamily: obj.fontFamily,
+        fontWeight: change.fontWeight ?? obj.fontWeight,
+        fontStyle: change.fontStyle ?? obj.fontStyle,
+      });
+      if (!isStillOnCanvas(canvas, obj)) return;
+      applyTextChange(obj, change);
+      saveHistory();
+    },
+    [saveHistory, exitTextEditing, getActiveText, applyTextChange, isStillOnCanvas],
+  );
+
+  const toggleBold = useCallback(() => toggleTextStyle("bold"), [toggleTextStyle]);
+  const toggleItalic = useCallback(() => toggleTextStyle("italic"), [toggleTextStyle]);
+
+  // Rata kiri / tengah / kanan (Langkah 27); terlihat pada teks beberapa
+  // baris. Satu langkah undo; perataan sama = tanpa efek.
+  const setTextAlign = useCallback(
+    (align: TextAlign) => {
+      const obj = getActiveText();
+      if (!obj) return;
+      exitTextEditing();
+      if (obj.textAlign === align) return;
+      applyTextChange(obj, { textAlign: align });
+      saveHistory();
+    },
+    [saveHistory, exitTextEditing, getActiveText, applyTextChange],
   );
 
   const remove = useCallback(() => {
@@ -1043,8 +1178,7 @@ export function useFabric({
     canvas.discardActiveObject();
     canvas.requestRenderAll();
     setSelectedKind(null);
-    setSelectedText("");
-    setSelectedFontId(null);
+    setTextProps(null);
     setCanUndo(history.length > 1);
     setCounts(countObjects(canvas));
   }, [saveHistory, exitTextEditing]);
@@ -1078,6 +1212,12 @@ export function useFabric({
     commitTextEdit,
     exitTextEditing,
     setFont,
+    setTextFill,
+    previewTextFill,
+    commitTextFill,
+    toggleBold,
+    toggleItalic,
+    setTextAlign,
     remove,
     removeImagesBySrc,
     bringToFront,
@@ -1094,8 +1234,7 @@ export function useFabric({
     exportThumbnail,
     hasSelection,
     selectedKind,
-    selectedText,
-    selectedFontId,
+    textProps,
     canUndo,
     counts,
   };

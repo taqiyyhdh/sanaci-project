@@ -440,6 +440,7 @@ Gambar: `form-drawer-desktop.png`, `form-sheet-hp.png`. Satu komponen `OrderDraw
 | Komponen | Status | Perubahan |
 | --- | --- | --- |
 | `src/components/editor/TextPanel.tsx` | baru | Panel Teks (bagian 5.8): isi, daftar font, warna, gaya, garis tepi |
+| `src/components/editor/ToolButton.tsx` | baru | Langkah 27 (disetujui pengguna): `ToolButton` dipindah dari `Canvas2D.tsx` tanpa mengubah perilaku, supaya baris Gaya di panel Teks memakai tombol dan keterangan yang sama dengan toolbar. Prop baru `square` = lebar 44 px di semua layar |
 | `src/constants/canvasFonts.ts` | baru | Langkah 26: memuat 12 font kanvas lewat `next/font/local` dan daftar gaya yang tersedia per font (bagian 2) |
 | `src/app/fonts/*.woff2` dan file lisensi OFL | baru | Langkah 26: file font kanvas (Sacramento dipakai ulang) |
 | `src/components/editor/ToolbarIcons.tsx` | ada | Ikon Tambah teks, Tebal, Miring, tiga perataan |

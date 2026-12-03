@@ -18,10 +18,25 @@ export const CANVAS_THEME = {
 } as const;
 
 // Teks pelanggan di kanvas (Fase Studio bagian 2, DESIGN.md bagian 1).
-// Warna teks ikut dicetak, jadi bebas dari palet situs. Palet lengkap
-// ditambah di Langkah 27.
+// Warna teks ikut dicetak, jadi bebas dari palet situs.
+// Palet 10 warna (Langkah 27), urutan sesuai tampilan di panel Teks;
+// name dipakai untuk label aksesibilitas "Warna {name}".
+const TEXT_PALETTE = [
+  { name: "Hitam", value: "#1A1A1A" },
+  { name: "Putih", value: "#FFFFFF" },
+  { name: "Hijau tua", value: "#0A341B" },
+  { name: "Emas", value: "#C9A86A" },
+  { name: "Merah", value: "#C62828" },
+  { name: "Merah muda", value: "#D81B60" },
+  { name: "Oranye", value: "#EF6C00" },
+  { name: "Kuning", value: "#F9A825" },
+  { name: "Biru", value: "#1565C0" },
+  { name: "Ungu", value: "#6A1B9A" },
+] as const;
+
 export const TEXT_THEME = {
-  defaultFill: "#1A1A1A", // teks baru: Hitam
+  palette: TEXT_PALETTE,
+  defaultFill: TEXT_PALETTE[0].value, // teks baru: Hitam
 } as const;
 
 // Warna scene 3D (Viewer3D)

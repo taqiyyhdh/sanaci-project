@@ -2,31 +2,59 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CANVAS_FONTS, DEFAULT_FONT_ID, getCanvasFont } from "@/constants/canvasFonts";
-import { TEXT_MAX_LENGTH } from "@/hooks/useFabric";
+import { TEXT_THEME } from "@/constants/theme";
+import { TEXT_MAX_LENGTH, type TextAlign, type TextProps } from "@/hooks/useFabric";
+import ToolButton from "./ToolButton";
+import {
+  BoldIcon,
+  ItalicIcon,
+  TextAlignCenterIcon,
+  TextAlignLeftIcon,
+  TextAlignRightIcon,
+} from "./ToolbarIcons";
 
-// Panel Teks (Langkah 25-26, DESIGN.md 5.8). Tampil di dalam kartu Desain
+// Panel Teks (Langkah 25-27, DESIGN.md 5.8). Tampil di dalam kartu Desain
 // saat teks terpilih. Isi teks bisa diketik langsung di kanvas; kolom di
-// sini cadangannya dan selalu sinkron. Baris warna, gaya, dan garis tepi
-// ditambah di Langkah 27-28.
+// sini cadangannya dan selalu sinkron. Baris garis tepi ditambah di
+// Langkah 28.
 
 type TextPanelProps = {
-  value: string; // isi teks terpilih
-  onChange: (value: string) => void; // langsung tampil di kanvas dan 3D
+  textProps: TextProps; // sifat teks terpilih
+  onChange: (value: string) => void; // isi: langsung tampil di kanvas dan 3D
   onFocus: () => void; // awal sesi mengetik
   onCommit: () => void; // akhir sesi mengetik: satu langkah undo
-  fontId: string | null; // font teks terpilih (null = tidak dikenal)
   onFontChange: (fontId: string) => void; // satu langkah undo
+  onFillChange: (color: string) => void; // kotak palet: satu langkah undo
+  onFillPreview: (color: string) => void; // "Warna lain" diseret: tanpa undo
+  onFillCommit: () => void; // "Warna lain" ditutup: satu langkah undo
+  onToggleBold: () => void;
+  onToggleItalic: () => void;
+  onAlignChange: (align: TextAlign) => void;
 };
 
+// Tiga perataan teks (keterangan = aria-label, PRD bagian 7)
+const ALIGN_OPTIONS = [
+  { value: "left", label: "Rata kiri", Icon: TextAlignLeftIcon },
+  { value: "center", label: "Rata tengah", Icon: TextAlignCenterIcon },
+  { value: "right", label: "Rata kanan", Icon: TextAlignRightIcon },
+] as const;
+
 export default function TextPanel({
-  value,
+  textProps,
   onChange,
   onFocus,
   onCommit,
-  fontId,
   onFontChange,
+  onFillChange,
+  onFillPreview,
+  onFillCommit,
+  onToggleBold,
+  onToggleItalic,
+  onAlignChange,
 }: TextPanelProps) {
   const id = useId();
+  const value = textProps.text;
+  const font = getCanvasFont(textProps.fontId ?? DEFAULT_FONT_ID);
 
   // Panel hilang (seleksi berpindah) sebelum kolom sempat kehilangan
   // fokus: sesi mengetik tetap ditutup. Aman dipanggil dua kali.
@@ -63,8 +91,174 @@ export default function TextPanel({
         />
       </div>
 
-      <FontPicker fontId={fontId} onFontChange={onFontChange} />
+      <FontPicker fontId={textProps.fontId} onFontChange={onFontChange} />
+
+      <ColorRow
+        fill={textProps.fill}
+        onFillChange={onFillChange}
+        onFillPreview={onFillPreview}
+        onFillCommit={onFillCommit}
+      />
+
+      {/* Gaya: Tebal, Miring, lalu tiga perataan (DESIGN.md 5.8). Tebal dan
+          Miring nonaktif untuk font tanpa file gaya itu (DESIGN.md bagian 2),
+          kecuali untuk melepas gaya yang sudah terpasang. */}
+      <div role="group" aria-label="Gaya teks" className="flex flex-wrap items-center gap-1.5">
+        <ToolButton
+          label="Tebal"
+          onClick={onToggleBold}
+          disabled={!font.hasBold && !textProps.bold}
+          pressed={textProps.bold}
+          square
+        >
+          <BoldIcon />
+        </ToolButton>
+        <ToolButton
+          label="Miring"
+          onClick={onToggleItalic}
+          disabled={!font.hasItalic && !textProps.italic}
+          pressed={textProps.italic}
+          square
+        >
+          <ItalicIcon />
+        </ToolButton>
+        <span aria-hidden="true" className="w-1.5" />
+        {ALIGN_OPTIONS.map(({ value: align, label, Icon }) => (
+          <ToolButton
+            key={align}
+            label={label}
+            onClick={() => onAlignChange(align)}
+            disabled={false}
+            pressed={textProps.align === align}
+            square
+          >
+            <Icon />
+          </ToolButton>
+        ))}
+      </div>
     </section>
+  );
+}
+
+// Baris Warna (Langkah 27, DESIGN.md 5.8): 10 kotak palet bulat lalu
+// "Warna lain" (pemilih warna bawaan browser). Desktop satu baris, HP
+// grid 6 kolom. Lingkaran 28 px di dalam area sentuh 44 px.
+function ColorRow({
+  fill,
+  onFillChange,
+  onFillPreview,
+  onFillCommit,
+}: {
+  fill: string;
+  onFillChange: (color: string) => void;
+  onFillPreview: (color: string) => void;
+  onFillCommit: () => void;
+}) {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isPaletteColor = TEXT_THEME.palette.some(
+    (color) => color.value.toLowerCase() === fill.toLowerCase(),
+  );
+
+  // Event "change" asli (pemilih ditutup) = satu langkah undo. onChange
+  // React dipicu setiap warna diseret, jadi hanya dipakai untuk pratinjau.
+  const onFillCommitRef = useRef(onFillCommit);
+  useEffect(() => {
+    onFillCommitRef.current = onFillCommit;
+  }, [onFillCommit]);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const handleChange = () => onFillCommitRef.current();
+    input.addEventListener("change", handleChange);
+    return () => {
+      input.removeEventListener("change", handleChange);
+      // Panel hilang saat pemilih masih terbuka (seleksi berpindah): warna
+      // yang sudah diseret tetap tersimpan ke undo. Aman dipanggil dua kali.
+      onFillCommitRef.current();
+    };
+  }, []);
+
+  const ring = "ring-2 ring-primary ring-offset-2 ring-offset-surface";
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span id={`${id}-label`} className="text-[13px] font-medium text-foreground">
+        Warna
+      </span>
+      <div
+        role="group"
+        aria-labelledby={`${id}-label`}
+        className="grid grid-cols-6 justify-items-center lg:flex lg:gap-1"
+      >
+        {TEXT_THEME.palette.map((color) => {
+          const isActive = color.value.toLowerCase() === fill.toLowerCase();
+          return (
+            <button
+              key={color.value}
+              type="button"
+              aria-label={`Warna ${color.name}`}
+              aria-pressed={isActive}
+              onClick={() => onFillChange(color.value)}
+              className="group flex size-11 items-center justify-center rounded-full"
+            >
+              {/* Warna dari data palet (theme.ts), bukan hex di komponen */}
+              <span
+                aria-hidden="true"
+                className={`size-7 rounded-full border border-line-strong group-hover:scale-110 motion-reduce:group-hover:scale-100 ${isActive ? ring : ""}`}
+                style={{ backgroundColor: color.value }}
+              />
+            </button>
+          );
+        })}
+
+        {/* Warna lain: input warna transparan menutupi lingkaran, supaya
+            tetap bisa dibuka di HP (input display:none tidak bisa dibuka
+            di sebagian browser) */}
+        <label className="group relative flex size-11 cursor-pointer items-center justify-center rounded-full">
+          <span
+            aria-hidden="true"
+            className={`flex size-7 items-center justify-center rounded-full border border-dashed border-line-strong text-muted group-hover:border-primary ${isPaletteColor ? "" : ring}`}
+            style={isPaletteColor ? undefined : { backgroundColor: fill }}
+          >
+            {isPaletteColor && <PlusIcon />}
+          </span>
+          <input
+            ref={inputRef}
+            type="color"
+            aria-label="Warna lain"
+            value={toColorInputValue(fill)}
+            onChange={(event) => onFillPreview(event.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
+// <input type="color"> hanya menerima "#rrggbb" huruf kecil; warna lain
+// diganti warna teks bawaan
+function toColorInputValue(color: string) {
+  const value = /^#[0-9a-f]{6}$/i.test(color) ? color : TEXT_THEME.defaultFill;
+  return value.toLowerCase();
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      width={14}
+      height={14}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.25}
+      strokeLinecap="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   );
 }
 

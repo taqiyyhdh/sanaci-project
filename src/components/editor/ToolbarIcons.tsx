@@ -65,6 +65,62 @@ export function TextAddIcon() {
   );
 }
 
+// --- Gaya teks di panel Teks (Langkah 27) ---
+
+// Huruf B tebal (Tebal)
+export function BoldIcon() {
+  return (
+    <Icon>
+      <path d="M7 4h6a4 4 0 0 1 0 8H7z" strokeWidth={2.25} />
+      <path d="M7 12h7a4 4 0 0 1 0 8H7z" strokeWidth={2.25} />
+    </Icon>
+  );
+}
+
+// Huruf I miring (Miring)
+export function ItalicIcon() {
+  return (
+    <Icon>
+      <path d="M10 4h8" />
+      <path d="M6 20h8" />
+      <path d="M14 4 10 20" />
+    </Icon>
+  );
+}
+
+// Tiga garis rata kiri (Rata kiri)
+export function TextAlignLeftIcon() {
+  return (
+    <Icon>
+      <path d="M4 6h16" />
+      <path d="M4 12h10" />
+      <path d="M4 18h13" />
+    </Icon>
+  );
+}
+
+// Tiga garis rata tengah (Rata tengah)
+export function TextAlignCenterIcon() {
+  return (
+    <Icon>
+      <path d="M4 6h16" />
+      <path d="M7 12h10" />
+      <path d="M5.5 18h13" />
+    </Icon>
+  );
+}
+
+// Tiga garis rata kanan (Rata kanan)
+export function TextAlignRightIcon() {
+  return (
+    <Icon>
+      <path d="M4 6h16" />
+      <path d="M10 12h10" />
+      <path d="M7 18h13" />
+    </Icon>
+  );
+}
+
 // Dua kotak bertumpuk bergaris (salinan)
 export function DuplicateIcon() {
   return (

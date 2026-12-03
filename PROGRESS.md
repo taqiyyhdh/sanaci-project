@@ -18,11 +18,11 @@ Catatan kemajuan proyek. Sumber kebenaran tetap `PRD.md` (bagian 8 untuk langkah
 | UI. Tampilan baru Sanaci Project | 13-17 | Selesai (di-merge ke `main` lewat PR #2) |
 | Studio bagian 1. Pelengkap editor | 18-21 | Selesai, termasuk perbaikan studio dari pengguna (di-merge ke `main` lewat PR #3) |
 | 3D bagian 1. Model gelas mirip foto katalog | 22-24 | Selesai (di-merge ke `main` lewat PR #4, `be6670a`) |
-| Studio bagian 2. Teks dan font | 25-28 | Langkah 25-26 selesai (branch `feat/teks`, belum di-merge); Langkah 27-28 berikutnya |
+| Studio bagian 2. Teks dan font | 25-28 | Langkah 25-27 selesai (branch `feat/teks`, belum di-merge); Langkah 28 berikutnya |
 
 MVP (Langkah 1-12) selesai dan sudah di-deploy ke Vercel.
 
-Langkah berikutnya: Langkah 27 (warna dan gaya teks) di branch `feat/teks`. Commit Langkah 26 belum di-push. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
+Langkah berikutnya: Langkah 28 (garis tepi huruf) di branch `feat/teks`, lalu uji seluruh fitur teks di URL preview Vercel (laptop dan HP). Commit Langkah 26-27 belum di-push. Sesudah Fase Studio bagian 2 di-merge: produk asli di branch tersendiri setelah ukurannya tersedia. Fase UI sudah di-merge ke `main` (PR #2, `9c2093c`); deploy produksi perlu dicek pengguna. Urutan kerja besar (keputusan pengguna, brainstorming 2026-12-01 dan 2026-12-02): Fase Studio bagian 1 (pelengkap editor, Langkah 18-21) → Fase 3D bagian 1 (Langkah 22-24, produk demo mirip foto katalog: bayangan, mug berlubang, tutup tumbler, bentuk dari data produk; keputusan pengguna 2026-12-02, dikerjakan sebelum teks + font) → teks + font → produk asli setelah ukuran asli tersedia (data produk baru, kanvas 300 DPI, branch tersendiri) → template (menunggu kanvas final). Ditunda: melengkapi form pesanan WhatsApp (field belum ditentukan). Tugas terpisah lain ada di "Masalah terbuka". Acuan tampilan ada di `design/DESIGN.md`.
 
 ---
 
@@ -612,10 +612,18 @@ Catatan:
 - Diuji agen: `tsc`, lint, build lolos; CSS build berisi 15 `@font-face` `canvas*` dengan `font-display:block`; tidak ada `fonts.googleapis.com`/`gstatic` di `.next/static`; di `next start` 3 halaman editor HTTP 200 dan 15/15 file `.woff2` HTTP 200. Undo font dan tampilan font perlu dicek pengguna di browser.
 
 ### Langkah 27: Warna dan gaya teks
-- [ ] Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna satu langkah)
-- [ ] Tebal, Miring, dan ketiga perataan bekerja; Tebal dan Miring nonaktif untuk font tanpa gaya itu
-- [ ] Perataan terlihat pada teks beberapa baris; semua gaya ikut ke 3D dan kedua file (dicek pengguna)
-- [ ] Kode hex palet hanya di `theme.ts`
+- [x] Kotak palet dan "Warna lain" mengubah warna teks, masing-masing satu langkah undo (menyeret pemilih warna satu langkah)
+- [x] Tebal, Miring, dan ketiga perataan bekerja; Tebal dan Miring nonaktif untuk font tanpa gaya itu
+- [x] Perataan terlihat pada teks beberapa baris; semua gaya ikut ke 3D dan kedua file (dicek pengguna)
+- [x] Kode hex palet hanya di `theme.ts`
+
+Catatan:
+- `TEXT_THEME.palette` di `theme.ts`: 10 `{ name, value }` sesuai DESIGN bagian 1; `defaultFill` = palet Hitam (`#1A1A1A`, tidak berubah).
+- `useFabric`: `selectedText` dan `selectedFontId` dilebur jadi `textProps` (`text`, `fontId`, `fill`, `bold`, `italic`, `align`), dibaca `readTextProps` saat seleksi, setelah aksi, mengetik, dan undo. Helper `applyTextChange` (set sifat dengan titik tengah tetap, render, perbarui panel) dipakai `updateText`, `commitTextEdit`, `setFont`, dan fungsi baru: `setTextFill` (palet, satu undo), `previewTextFill` + `commitTextFill` (Warna lain: pratinjau saat diseret, undo sekali saat event `change` asli), `toggleBold`/`toggleItalic` (file gaya dimuat dulu; nonaktif jika font tidak punya; `fontWeight: "bold"` / `fontStyle: "italic"`), `setTextAlign`. Pilihan sama dengan keadaan sekarang tidak memakai slot undo. Semua fungsi panel memanggil `exitTextEditing()` dulu.
+- `setFont` kini melepas Tebal/Miring jika font baru tidak punya file gaya itu, dalam langkah undo yang sama (DESIGN 5.8).
+- `TextPanel`: baris Warna (10 lingkaran 28 px di area 44 px, Putih bertepi `line-strong`, aktif `ring-2 ring-primary ring-offset-2` + `aria-pressed`, label "Warna {nama}"; "Warna lain" = `<input type="color">` transparan menutupi lingkaran bergaris dengan ikon plus, diberi cincin dan berisi warnanya jika warna aktif di luar palet; desktop satu baris, HP `grid-cols-6`) dan baris Gaya (`ToolButton` Tebal, Miring, jarak, Rata kiri/tengah/kanan, `aria-pressed`, keterangan desktop). Sesi "Warna lain" juga ditutup saat panel hilang (seleksi berpindah ketika pemilih masih terbuka).
+- File baru `ToolButton.tsx` (disetujui pengguna): dipindah dari `Canvas2D.tsx` apa adanya, ditambah prop `square`. Ikon baru di `ToolbarIcons.tsx`: `BoldIcon`, `ItalicIcon`, `TextAlignLeftIcon`/`CenterIcon`/`RightIcon` (nama `AlignLeftIcon`/`AlignRightIcon` sudah dipakai menu Posisi).
+- Diuji agen: `tsc`, lint, build lolos; tidak ada hex di luar `theme.ts` pada perubahan; di `next start` 3 halaman editor HTTP 200. Pengguna mengecek warna, gaya, undo, dan tampilan (2026-12-03): aman; kriteria dicentang berdasarkan konfirmasi itu.
 
 ### Langkah 28: Garis tepi huruf
 - [ ] Garis tepi bisa dinyalakan dan dimatikan, warna dan ketiga ketebalan bisa diganti, masing-masing satu langkah undo
